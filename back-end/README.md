@@ -1,0 +1,55 @@
+# List of API Backend Functions
+### Login Function:
+	Pass:
+		login:(email, password)
+	Return: 
+		Object: { {status: success/failure},
+			data: 
+			{	isAdmin: true/false,
+				jwt: token
+			}
+		
+### Upload CSV Function:
+	Pass:
+		uploadCsvFile: (Full file path:) // Get userId: from the session
+	Return:
+		Object: { {status: success/failure},
+		data: {	
+				attendanceCsvDetected: boolean,
+				newCourseAdd: boolean,
+				newStudents: [],
+				missingStudents: [], // Support later functionality
+				attendanceRecordAdded: [],
+				gradeItemsAdded: []
+			} }
+### Load Students
+	Pass:
+		getStudents: (Course Offering code / optional) // Get userId: from the session
+	Return:
+		studentsObject: [
+			org_defined_id: id,
+			first_name: string,
+			last_name: string,
+			date_added: Date,
+			coursesObject: [
+				course_offering_code: int [pk],
+				course_code: varchar [not  null],
+				course_name: varchar [not  null],
+				faculty_user_id: int [not  null,  ref: > User.user_id]
+				is_archived: boolean [not  null],
+				date_added: datetime [not  null],
+				calculated_final_grade: float,
+				attendanceReportObject: [// WE NEED to DEFINE this BETTER
+					prcentageAttendance: float,
+					currentStreak: string	
+				],
+				gradeReportObject: [// WE NEED to DEFINE this BETTER
+					category_id int [pk,  increment]
+					category_name varchar [not  null]
+				],
+			], [] // Array of Courses Object, 
+		],[] // Array of Students Object
+		
+### 
+		
+> Written with [StackEdit](https://stackedit.io/).
