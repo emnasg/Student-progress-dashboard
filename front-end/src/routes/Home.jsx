@@ -10,8 +10,8 @@ export default function Home() {
             <div>
                 {
                     courseOfferings.length > 0 ?
-                    <h1>Courses go here</h1> :
-                    <h1>Upload screen for first user go here</h1>
+                    <h1>Courses go here!</h1> :
+                    <h1>Upload screen for first user go here!</h1>
                 }
             </div>
         </>
