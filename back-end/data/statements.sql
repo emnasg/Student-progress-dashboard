@@ -15,7 +15,7 @@ CREATE TABLE User (
     admin BOOLEAN DEFAULT FALSE
 );
 
-CREATE TABLE Course (
+CREATE TABLE Course_offering (
     course_offering_code TEXT PRIMARY KEY,
     course_code TEXT, -- e.g., WEBBD5000
     course_name TEXT,
@@ -89,3 +89,22 @@ CREATE TABLE Student_Note (
 );
 
 ALTER TABLE Course RENAME TO Course_offering;
+
+INSERT INTO Student (org_defined_id, first_name, last_name) VALUES
+(1001, 'John', 'Doe'),
+(1002, 'Jane', 'Smith'),
+(1003, 'Alice', 'Johnson'),
+(1004, 'Bob', 'Brown'),
+(1005, 'Charlie', 'Green'),
+(1006, 'Diana', 'Prince'),
+(1007, 'Ethan', 'Hunt'),
+(1008, 'Fiona', 'Gallagher'),
+(1009, 'George', 'Martin'),
+(1010, 'Hannah', 'Lee');
+
+INSERT INTO Course_offering (course_offering_code, course_code, course_name, user_id) VALUES
+('COF1001', 'WEBBD5000', 'Web Development Fundamentals', 1),
+('COF1002', 'PROGD6000', 'Programming with JavaScript', 1),
+('COF1003', 'DBASD7000', 'Database Systems and Design', 2),
+('COF1004', 'NETWD8000', 'Networking and Security Basics', 2),
+('COF1005', 'DEVOP9000', 'DevOps and Cloud Deployment', 3);
