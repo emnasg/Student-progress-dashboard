@@ -1,8 +1,20 @@
 const express = require('express');
 const app = express();
 const PORT = 5000; // Or any port you prefer
+const sqlite3 = require('sqlite3').verbose(); // Import sqlite3
+
 // hello YASH
 app.use(express.json());
+
+// console.log("q"
+// Connect to the SQLite database (or create it if it doesn't exist)
+const db = new sqlite3.Database('./data/database.db', (err) => {
+    if (err) {
+        console.error("Error opening database:", err);
+    } else {
+        console.log("Connected to SQLite database.");
+    }
+});
 
 // Sample route
 app.get('/', (req, res) => {
@@ -100,6 +112,35 @@ app.get('/', (req, res) => {
     ];
 
     res.send({ students });
+});
+
+app.get('/test', (req, res) => {
+    res.json({ message: 'Hello from the server!' });
+});
+
+// Get All students from database
+app.get('/students', (req, res) => {
+    const sql = 'SELECT * FROM Student'; 
+    db.all(sql, [], (err, rows) => {
+        if (err) {
+            console.error(err);  // Log error
+            res.status(500).json({ error: 'Failed to fetch Students' });
+        }
+        res.json({ users: rows });
+    });
+});
+
+// Get all course offerings from database
+app.get('/course_offerings', (req, res) => {
+    const sql = 'SELECT * FROM Course_offering';
+    db.all(sql, [], (err, rows) => {
+        if (err) {
+            console.error(err);  // Log error
+            res.status(500).json({ error: 'Failed to fetch course offerings' });
+        } else {
+            res.json({ course_offerings: rows });
+        }
+    });
 });
 
 
