@@ -87,3 +87,5 @@ CREATE TABLE Student_Note (
     FOREIGN KEY (student_id) REFERENCES Student(org_defined_id),
     FOREIGN KEY (course_offering_code) REFERENCES Course(course_offering_code)
 );
+
+ALTER TABLE Course RENAME TO Course_offering;

@@ -1,0 +1,40 @@
+name: Node.js CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [22.x]
+        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        cache-dependency-path: '**/package-lock.json'
+        node-version: ${{ matrix.node-version }}
+
+    - name: Install back-end dependencies
+      working-directory: ./back-end
+      run: npm install
+
+    #- name: Install front-end dependencies
+      #working-directory: ./front-end
+      #run: npm install
+
+    - name: Build back-end
+      working-directory: ./back-end
+      run: npm run build --if-present
+
+    #- name: Build front-end
+      #working-directory: ./front-end
+      #run: npm run build --if-present
