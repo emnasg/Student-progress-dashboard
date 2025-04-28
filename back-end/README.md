@@ -1,3 +1,27 @@
+# Student Progress Dashboard - Yash
+
+Welcome to the **Student Progress Dashboard** project! This repository is dedicated to tracking and visualizing student progress efficiently.
+
+### 🔄 Steps to Sync and Commit Changes
+
+```bash
+# 1. Switch to your working branch
+git switch your-branch-name
+
+# 2. Pull the latest changes from the main branch
+git pull origin main
+
+# 3. Stage your changes
+git add .
+
+# 4. Commit your changes with a meaningful message
+git commit -m "Describe your changes here"
+
+# 5. Push your changes to your branch
+git push origin your-branch-name
+
+
+
 # List of API Backend Functions
 ### Login Function:
 	Pass:
