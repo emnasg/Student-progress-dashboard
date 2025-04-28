@@ -25,7 +25,7 @@ jobs:
       uses: actions/setup-node@v4
       with:
         #cache: 'npm'
-        #cache-dependency-path: package-lock.json
+        cache-dependency-path: back-end/package-lock.json
         node-version: ${{ matrix.node-version }}
 
     - run: npm install
