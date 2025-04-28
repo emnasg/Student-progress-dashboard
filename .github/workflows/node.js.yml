@@ -1,6 +1,3 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
-# updated
 name: Node.js CI
 
 on:
@@ -11,7 +8,6 @@ on:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
 
     strategy:
@@ -24,9 +20,21 @@ jobs:
     - name: Use Node.js ${{ matrix.node-version }}
       uses: actions/setup-node@v4
       with:
-        #cache: 'npm'
-        cache-dependency-path: back-end/package-lock.json
+        cache-dependency-path: '**/package-lock.json'
         node-version: ${{ matrix.node-version }}
 
-    - run: npm install
-    - run: npm run build --if-present
+    - name: Install back-end dependencies
+      working-directory: ./back-end
+      run: npm install
+
+    - name: Install front-end dependencies
+      working-directory: ./front-end
+      run: npm install
+
+    - name: Build back-end
+      working-directory: ./back-end
+      run: npm run build --if-present
+
+    - name: Build front-end
+      working-directory: ./front-end
+      run: npm run build --if-present
