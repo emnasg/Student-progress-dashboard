@@ -3,7 +3,7 @@ const app = express();
 const PORT = 5000; // Or any port you prefer
 // hello YASH
 app.use(express.json());
-console.log( ;.
+//console.log( ;.
 // Sample route
 app.get('/', (req, res) => {
     const students = [
