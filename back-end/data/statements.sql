@@ -1,0 +1,89 @@
+CREATE TABLE Student (
+    org_defined_id INTEGER PRIMARY KEY,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE User (
+    user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    first_name TEXT,
+    last_name TEXT,
+    email TEXT,
+    password TEXT, -- hashed
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    admin BOOLEAN DEFAULT FALSE
+);
+
+CREATE TABLE Course (
+    course_offering_code TEXT PRIMARY KEY,
+    course_code TEXT, -- e.g., WEBBD5000
+    course_name TEXT,
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_id INTEGER,
+    archived BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (user_id) REFERENCES User(user_id)
+);
+
+CREATE TABLE Course_Student (
+    enrollment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    org_defined_id INTEGER,
+    course_offering_code TEXT,
+    calculated_final_grade REAL,
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (org_defined_id) REFERENCES Student(org_defined_id),
+    FOREIGN KEY (course_offering_code) REFERENCES Course(course_offering_code)
+);
+
+CREATE TABLE Grade_Category (
+    category_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category_name TEXT,
+    category_weight REAL,
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    points REAL,
+    max_points REAL
+);
+
+CREATE TABLE Grade_Item (
+    item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_name TEXT,
+    points REAL,
+    max_points REAL,
+    item_weight REAL,
+    category_id INTEGER,
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    enrollment_id INTEGER,
+    FOREIGN KEY (category_id) REFERENCES Grade_Category(category_id),
+    FOREIGN KEY (enrollment_id) REFERENCES Course_Student(enrollment_id)
+);
+
+CREATE TABLE Attendance_Status (
+    attendance_status_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    status_code TEXT CHECK (status_code IN ('P', 'AA', 'L', 'A', 'CC', 'SD')),
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE Attendance_Item (
+    attendance_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_name TEXT,
+    attendance_status_id INTEGER,
+    enrollment_id INTEGER,
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (attendance_status_id) REFERENCES Attendance_Status(attendance_status_id),
+    FOREIGN KEY (enrollment_id) REFERENCES Course_Student(enrollment_id)
+);
+
+CREATE TABLE Student_Note (
+    note_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL,
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    date_modified TIMESTAMP,
+    user_id INTEGER NOT NULL,
+    student_id INTEGER NOT NULL,
+    course_offering_code TEXT,
+    attachments BLOB,
+    private BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (user_id) REFERENCES User(user_id),
+    FOREIGN KEY (student_id) REFERENCES Student(org_defined_id),
+    FOREIGN KEY (course_offering_code) REFERENCES Course(course_offering_code)
+);
