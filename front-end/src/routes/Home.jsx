@@ -12,6 +12,7 @@ export default function Home() {
     ]; // Replace with actual course data
     console.log("Course Offerings:", courseOfferings);
 
+
     const students = [
         { org_defined_id: "0000001", first_name: "Test", last_name: "One" },
         { org_defined_id: "0000002", first_name: "Test", last_name: "Two" },
@@ -139,6 +140,7 @@ export default function Home() {
                                                 <span className="w-32">{student.first_name}</span>
                                                 <span className="w-32">{student.last_name}</span>
                                                 <span className="w-32">W{student.org_defined_id}</span>
+
                                             </Link>
                                         </li>
                                         {index < filteredStudents.length - 1 && (
@@ -194,5 +196,6 @@ export default function Home() {
                 </div>
             )}
         </>
-    )
+    );
 }
+
