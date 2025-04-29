@@ -2,6 +2,9 @@
   "scripts": {
     "lint": "eslint .",
     "start": "nodemon src/server.js",
+    "dev": "nodemon src/server.js && npm run prisma-build",
+    "prisma-build" : "npx prisma generate",
+    "prisma-migrate" : "npx prisma migrate dev --name init",
     "build": "npm run lint",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
