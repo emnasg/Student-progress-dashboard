@@ -1,14 +1,17 @@
+
 import React, { useState, useEffect } from "react";
 import Navbar from "../ui/NavBar";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArchive, faReply, faCaretDown, faCaretRight } from "@fortawesome/free-solid-svg-icons";
+
 import { Link } from "react-router-dom";
+import Navbar from "../ui/NavBar";
 
 export default function Home() {
-
     // Student and Course Offerings State
     const [students, setStudents] = useState([]);
     const [courseOfferings, setCourseOfferings] = useState([]);
+
 
     // Search Terms State
     const [courseSearchTerm, setCourseSearchTerm] = useState("");
@@ -238,7 +241,14 @@ export default function Home() {
                                 <ul className="list-none pl-0">
                                     {filteredStudents.map((student, index) => (
                                         <React.Fragment key={index}>
-                                            <li className="mb-2 flex items-center">
+                                        <li className="mb-2">
+                                            <Link
+                                                to={{
+                                                    pathname: `/student/${student.org_defined_id}`,
+                                                    state: { studentData: student } // Passing the student object as state
+                                                }}
+                                                className="flex items-center hover:underline cursor-pointer"
+                                            >
                                                 <span className="mr-2">•</span> {/* Bullet point */}
                                                 <span className="w-2/6">{student.first_name}</span>
                                                 <span className="w-2/6">{student.last_name}</span>
@@ -248,6 +258,7 @@ export default function Home() {
                                                 <hr className="border-t border-gray-300 my-2" />
                                             )}
                                         </React.Fragment>
+
                                     ))}
                                 </ul>
                             ) : (
