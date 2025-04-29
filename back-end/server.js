@@ -1,10 +1,13 @@
 const express = require('express');
 const app = express();
+const cors = require('cors');
 const PORT = 5000; // Or any port you prefer
 const sqlite3 = require('sqlite3').verbose(); // Import sqlite3
 
 // hello YASH
 app.use(express.json());
+
+app.use(cors());
 
 // console.log("q"
 // Connect to the SQLite database (or create it if it doesn't exist)
@@ -120,7 +123,7 @@ app.get('/test', (req, res) => {
 
 // Get All students from database
 app.get('/students', (req, res) => {
-    const sql = 'SELECT * FROM Student'; 
+    const sql = 'SELECT * FROM Student';
     db.all(sql, [], (err, rows) => {
         if (err) {
             console.error(err);  // Log error
