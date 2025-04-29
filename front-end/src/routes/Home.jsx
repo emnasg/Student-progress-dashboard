@@ -1,8 +1,8 @@
-import React, { useState } from "react";
-import Navbar from "../ui/NavBar";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArchive } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import Navbar from "../ui/NavBar";
 
 export default function Home() {
 
@@ -10,11 +10,13 @@ export default function Home() {
         { course_offering_code: "0001", course_code: "TEST1000", course_name: "Test Course One", is_archived: false },
         { course_offering_code: "0002", course_code: "TEST2000", course_name: "Test Course Two", is_archived: false },
     ]; // Replace with actual course data
+    console.log("Course Offerings:", courseOfferings);
+
 
     const students = [
         { org_defined_id: "0000001", first_name: "Test", last_name: "One" },
         { org_defined_id: "0000002", first_name: "Test", last_name: "Two" },
-        { org_defined_id: "0000001", first_name: "Test", last_name: "Three" }
+        { org_defined_id: "0476765", first_name: "Adrian", last_name: "Demontigny" }
     ]; // Replace with actual student data
 
     const [courseSearchTerm, setCourseSearchTerm] = useState("");
@@ -126,16 +128,25 @@ export default function Home() {
                                 <ul className="list-none pl-0">
                                     {filteredStudents.map((student, index) => (
                                         <React.Fragment key={index}>
-                                            <li className="mb-2 flex items-center">
+                                        <li className="mb-2">
+                                            <Link
+                                                to={{
+                                                    pathname: `/student/${student.org_defined_id}`,
+                                                    state: { studentData: student } // Passing the student object as state
+                                                }}
+                                                className="flex items-center hover:underline cursor-pointer"
+                                            >
                                                 <span className="mr-2">•</span> {/* Bullet point */}
                                                 <span className="w-32">{student.first_name}</span>
                                                 <span className="w-32">{student.last_name}</span>
                                                 <span className="w-32">W{student.org_defined_id}</span>
-                                            </li>
-                                            {index < filteredStudents.length - 1 && (
-                                                <hr className="border-t border-gray-300 my-2" />
-                                            )}
-                                        </React.Fragment>
+
+                                            </Link>
+                                        </li>
+                                        {index < filteredStudents.length - 1 && (
+                                            <hr className="border-t border-gray-300 my-2" />
+                                        )}
+                                    </React.Fragment>
                                     ))}
                                 </ul>
                             ) : (
