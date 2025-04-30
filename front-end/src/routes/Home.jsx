@@ -60,7 +60,7 @@ export default function Home() {
 
     return (
         <>
-            <Navbar />
+            <Navbar students={students} />
             {courseOfferings.length > 0 ? (
                 <>
                     <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
@@ -129,10 +129,8 @@ export default function Home() {
                                         <React.Fragment key={index}>
                                         <li className="mb-2">
                                             <Link
-                                                to={{
-                                                    pathname: `/student/${student.org_defined_id}`,
-                                                    state: { studentData: student } // Passing the student object as state
-                                                }}
+                                                to={`/student/${student.org_defined_id}`}
+                                                state={{ studentData: student }}
                                                 className="flex items-center hover:underline cursor-pointer"
                                             >
                                                 <span className="mr-2">•</span> {/* Bullet point */}
