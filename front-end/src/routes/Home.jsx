@@ -107,7 +107,7 @@ export default function Home() {
 
     return (
         <>
-            <Navbar />
+            <Navbar students={students} />
             {courseOfferings.length > 0 ? (
                 <>
                     <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
@@ -240,26 +240,23 @@ export default function Home() {
                                 <ul className="list-none pl-0">
                                     {filteredStudents.map((student, index) => (
                                         <React.Fragment key={index}>
-                                            <li className="mb-2">
-                                                <Link
-                                                    to={{
-                                                        pathname: `/student/${student.org_defined_id}`,
-                                                        state: { studentData: student } // Passing the student object as state
-                                                    }}
-                                                    className="flex items-center hover:underline cursor-pointer"
-                                                >
-                                                    <span className="mr-2">•</span> {/* Bullet point */}
-                                                    <span className="w-2/6">{student.first_name}</span>
-                                                    <span className="w-2/6">{student.last_name}</span>
-                                                    <span className="w-1/6">W{student.org_defined_id}</span>
-                                                </Link>
-                                            </li>
+                                        <li className="mb-2">
+                                            <Link
+                                                to={`/student/${student.org_defined_id}`}
+                                                state={{ studentData: student }}
+                                                className="flex items-center hover:underline cursor-pointer"
+                                            >
+                                                <span className="mr-2">•</span> {/* Bullet point */}
+                                                <span className="w-32">{student.first_name}</span>
+                                                <span className="w-32">{student.last_name}</span>
+                                                <span className="w-32">W{student.org_defined_id}</span>
 
-                                            {index < filteredStudents.length - 1 && (
-                                                <hr className="border-t border-gray-300 my-2" />
-                                            )}
-                                        </React.Fragment>
-
+                                            </Link>
+                                        </li>
+                                        {index < filteredStudents.length - 1 && (
+                                            <hr className="border-t border-gray-300 my-2" />
+                                        )}
+                                    </React.Fragment>
                                     ))}
                                 </ul>
                             ) : (

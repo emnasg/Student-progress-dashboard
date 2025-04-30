@@ -1,6 +1,7 @@
-import { Link } from "react-router-dom";
+import { Link } from 'react-router-dom';
 
-export default function Navbar() {
+
+export default function Navbar({ students }) {
     return (
         <nav className="bg-cyan-500 border-b">
             <div className="max-w-screen-lg mx-auto flex items-center justify-between p-4">
@@ -20,10 +21,9 @@ export default function Navbar() {
                         </li>
                         <li>
                             <Link
-
-                                to="/students" //Added the link to the Students page
-                                className="block py-2 px-3 text-gray-900 rounded-sm hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 dark:text-white md:dark:hover:text-blue-500 dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent"
-                            >
+                                to={`/students`}
+                                state={{ allStudents: students }}
+                                className="block py-2 px-3 text-gray-900 rounded-sm hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 dark:text-white md:dark:hover:text-blue-500 dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent">
                                 Students
                             </Link>
                         </li>
