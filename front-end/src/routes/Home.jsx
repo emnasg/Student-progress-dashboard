@@ -1,8 +1,8 @@
 
-import { faArchive, faCaretDown, faCaretRight, faReply } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
 import Navbar from "../ui/NavBar";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faArchive, faReply, faCaretDown, faCaretRight } from "@fortawesome/free-solid-svg-icons";
 
 import { Link } from "react-router-dom";
 
@@ -31,12 +31,12 @@ export default function Home() {
     useEffect(() => {
         const fetchStudents = async () => {
             try {
-                const response = await fetch("http://localhost:5000/students");
+                const response = await fetch("http://localhost:3000/students");
                 if (!response.ok) {
                     throw new Error("Failed to fetch students");
                 }
                 const data = await response.json();
-                setStudents(data.users); // Access the 'users' array
+                setStudents(data);
             } catch (error) {
                 console.error("Error fetching students:", error);
             }
@@ -49,12 +49,12 @@ export default function Home() {
     useEffect(() => {
         const fetchCourses = async () => {
             try {
-                const response = await fetch("http://localhost:5000/course_offerings");
+                const response = await fetch("http://localhost:3000/course-offerings" );
                 if (!response.ok) {
                     throw new Error("Failed to fetch courses");
                 }
                 const data = await response.json();
-                setCourseOfferings([...data.course_offerings, {
+                setCourseOfferings([...data, {
                     course_offering_code: "CO123",
                     course_code: "CS101",
                     course_name: "Introduction to Computer Science",
@@ -195,7 +195,7 @@ export default function Home() {
                                                     {course.course_offering_code} - {course.course_code}: {course.course_name}
                                                 </span>
 
-                                                {course.archived === 0 ? (
+                                                {course.archived === false ? (
                                                     <FontAwesomeIcon
                                                         icon={faArchive}
                                                         style={{ color: "#c02121" }}

@@ -5,6 +5,11 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 // Components
 import Home from './routes/Home';
+import Login from './routes/Login';  // <-- 👈 Add this import
+
+import Csv from './routes/Csv';
+import StudentDetails from './routes/StudentDetails';
+import Students from './routes/Students';
 
 import Csv from './routes/Csv';
 import StudentDetails from './routes/StudentDetails';
@@ -15,8 +20,12 @@ import './index.css';
 
 const router = createBrowserRouter([
   {
-    path: "/",
+    path: "/home",
     element: <Home />
+  },
+  {
+    path: "/",         
+    element: <Login />
   },
   {
     path: "/students",
@@ -30,7 +39,6 @@ const router = createBrowserRouter([
   {
     path: "/student/:id",
     element: <StudentDetails />
-
   }
 ])
 
