@@ -1,8 +1,8 @@
 
-import React, { useState, useEffect } from "react";
-import Navbar from "../ui/NavBar";
+import { faArchive, faCaretDown, faCaretRight, faReply } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArchive, faReply, faCaretDown, faCaretRight } from "@fortawesome/free-solid-svg-icons";
+import React, { useEffect, useState } from "react";
+import Navbar from "../ui/NavBar";
 
 import { Link } from "react-router-dom";
 
