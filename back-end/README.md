@@ -14,7 +14,7 @@ Welcome to the **Student Progress Dashboard** project! This repository is dedica
 
 ### 🔄 Steps to Sync and Commit Changes
 
-```bash
+<!-- ```bash -->
 # 1. Switch to your working branch
 git switch your-branch-name
 
