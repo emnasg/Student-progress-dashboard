@@ -3,17 +3,16 @@ const swaggerSetup = require('./swagger');
 
 const app = express();
 
-// Middleware setup
+// Middleware
 app.use(express.json());
 
-// Setup Swagger
 swaggerSetup(app);
 
-// Middleware for parsing JSON
-app.use(express.json());
+// Set up routes
+const courseOfferingRoutes = require('./routes/courseOfferingRoutes');
+const studentRoutes = require('./routes/studentRoutes');
 
-// Import and use routes
-// const userRoutes = require('./routes/userRoutes');
-// app.use('/users', userRoutes);
+app.use('/course-offerings', courseOfferingRoutes);
+app.use('/students', studentRoutes);
 
 module.exports = app;
