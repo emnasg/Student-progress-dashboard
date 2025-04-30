@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:../data/database.db"
+}
+
+model Attendance_Item {
+  attendance_id        Int                @id @default(autoincrement())
+  session_name         String?
+  attendance_status_id Int?
+  enrollment_id        Int?
+  date_added           DateTime?          @default(now())
+  Course_Student       Course_Student?    @relation(fields: [enrollment_id], references: [enrollment_id], onDelete: NoAction, onUpdate: NoAction)
+  Attendance_Status    Attendance_Status? @relation(fields: [attendance_status_id], references: [attendance_status_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model Attendance_Status {
+  attendance_status_id Int               @id @default(autoincrement())
+  status_code          String?
+  date_added           DateTime?         @default(now())
+  Attendance_Item      Attendance_Item[]
+}
+
+model Course_Student {
+  enrollment_id          Int               @id @default(autoincrement())
+  org_defined_id         Int?
+  course_offering_code   String?
+  calculated_final_grade Float?
+  date_added             DateTime?         @default(now())
+  Attendance_Item        Attendance_Item[]
+  Course_offering        Course_offering?  @relation(fields: [course_offering_code], references: [course_offering_code], onDelete: NoAction, onUpdate: NoAction)
+  Student                Student?          @relation(fields: [org_defined_id], references: [org_defined_id], onDelete: NoAction, onUpdate: NoAction)
+  Grade_Item             Grade_Item[]
+}
+
+model Course_offering {
+  course_offering_code String           @id
+  course_code          String?
+  course_name          String?
+  date_added           DateTime?        @default(now())
+  user_id              Int?
+  archived             Boolean?         @default(false)
+  Course_Student       Course_Student[]
+  Student_Note         Student_Note[]
+}
+
+model Grade_Category {
+  category_id     Int          @id @default(autoincrement())
+  category_name   String?
+  category_weight Float?
+  date_added      DateTime?    @default(now())
+  points          Float?
+  max_points      Float?
+  Grade_Item      Grade_Item[]
+}
+
+model Grade_Item {
+  item_id        Int             @id @default(autoincrement())
+  item_name      String?
+  points         Float?
+  max_points     Float?
+  item_weight    Float?
+  category_id    Int?
+  date_added     DateTime?       @default(now())
+  enrollment_id  Int?
+  Course_Student Course_Student? @relation(fields: [enrollment_id], references: [enrollment_id], onDelete: NoAction, onUpdate: NoAction)
+  Grade_Category Grade_Category? @relation(fields: [category_id], references: [category_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model Student {
+  org_defined_id Int              @id @default(autoincrement())
+  first_name     String
+  last_name      String
+  date_added     DateTime?        @default(now())
+  Course_Student Course_Student[]
+  Student_Note   Student_Note[]
+}
+
+model Student_Note {
+  note_id              Int              @id @default(autoincrement())
+  text                 String
+  date_added           DateTime?        @default(now())
+  date_modified        DateTime?
+  user_id              Int
+  student_id           Int
+  course_offering_code String?
+  attachments          Bytes?
+  private              Boolean?         @default(false)
+  Course_offering      Course_offering? @relation(fields: [course_offering_code], references: [course_offering_code], onDelete: NoAction, onUpdate: NoAction)
+  Student              Student          @relation(fields: [student_id], references: [org_defined_id], onDelete: NoAction, onUpdate: NoAction)
+  User                 User             @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model User {
+  user_id      Int            @id @default(autoincrement())
+  first_name   String?
+  last_name    String?
+  email        String?
+  password     String?
+  date_added   DateTime?      @default(now())
+  admin        Boolean?       @default(false)
+  Student_Note Student_Note[]
+}
