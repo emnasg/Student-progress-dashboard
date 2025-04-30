@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from "../ui/NavBar";
@@ -31,3 +32,4 @@ export default function Students() {
     </>
   );
 }
+
