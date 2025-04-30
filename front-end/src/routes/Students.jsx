@@ -1,3 +1,4 @@
+
 import React from 'react';
 import Navbar from "../ui/NavBar";
 
@@ -13,3 +14,4 @@ export default function Students() {
     </>
   );
 }
+
