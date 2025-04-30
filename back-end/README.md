@@ -15,24 +15,37 @@ Welcome to the **Student Progress Dashboard** project! This repository is dedica
 ### 🔄 Steps to Sync and Commit Changes
 
 <!-- ```bash -->
-# 1. Switch to your working branch
+
+
+# 1. Switch to the main branch to ensure it's up to date
+git switch main
+
+# 2. Pull the latest changes from the remote main branch
+git pull main
+
+# 3. Now switch to your working (feature) branch
 git switch your-branch-name
 
-# 2. Pull the latest changes from the main branch
-git pull origin main
+# 4. Merge the latest changes from main into your branch
+git merge main
 
-# 3. Check Build status
+# 5. Check build status to ensure nothing is broken
 npm run build
 
-# 4. Stage your changes
+# 6. Stage your changes
 git add .
 
-# 5. Commit your changes with a meaningful message
+# 7. Commit your changes with a meaningful message
 git commit -m "Describe your changes here"
 
-# 6. Push your changes to your branch
+# 8. Push your changes to your remote feature branch
 git push origin your-branch-name
 
+# 9. Switch back to the main branch
+git switch main
+
+# 10. Merge your feature branch into main
+git merge your-branch-name
 
 
 # List of API Backend Functions
