@@ -11,6 +11,10 @@ import Csv from './routes/Csv';
 import StudentDetails from './routes/StudentDetails';
 import Students from './routes/Students';
 
+import Csv from './routes/Csv';
+import StudentDetails from './routes/StudentDetails';
+import Students from './routes/Students';
+
 // CSS
 import './index.css';
 
@@ -35,8 +39,6 @@ const router = createBrowserRouter([
   {
     path: "/student/:id",
     element: <StudentDetails />
-
-
   }
 ])
 
