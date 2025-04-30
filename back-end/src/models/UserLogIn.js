@@ -2,7 +2,7 @@
 // Include: user_id, first_name, last_name, email, password, admin.
 // Add optional logic for password hashing and role-based flag validation.
 
-const bcrypt = require('bcrypt');
+// const bcrypt = require('bcrypt');
 
 class UserDTO {
   constructor(data) {
@@ -39,11 +39,14 @@ class UserDTO {
     return this.errors.length === 0;
   }
 
-  async hashPassword() {
-    if (this.password) {
-      this.password = await bcrypt.hash(this.password, 10);
-    }
-  }
+  //we can skip this part and add this in the service later so that 
+  // 
+  // we do not have to use the npm package in the models
+  // async hashPassword() {
+  //   if (this.password) {
+  //     this.password = await bcrypt.hash(this.password, 10);
+  //   }
+  // }
 
   getData() {
     return {
