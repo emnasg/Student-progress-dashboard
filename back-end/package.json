@@ -1,7 +1,9 @@
 {
   "scripts": {
     "lint": "eslint .",
-    "start": "node server.js",
+    "start": "node src/server.js",
+    "dev": "npx prisma generate && nodemon src/server.js",
+    "prisma-migrate": "npx prisma migrate dev --name init",
     "build": "npm run lint",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -9,11 +11,15 @@
     "@prisma/client": "^6.6.0",
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "sqlite3": "^5.1.7"
+    "papaparse": "^5.5.2",
+    "sqlite3": "^5.1.7",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "eslint": "^9.25.1",
     "globals": "^16.0.0",
-    "nodemon": "^3.1.10"
+    "nodemon": "^3.1.10",
+    "prisma": "^6.6.0"
   }
 }
