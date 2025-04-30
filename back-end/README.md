@@ -11,13 +11,16 @@ git switch your-branch-name
 # 2. Pull the latest changes from the main branch
 git pull origin main
 
-# 3. Stage your changes
+# 3. Check Build status
+npm run build
+
+# 4. Stage your changes
 git add .
 
-# 4. Commit your changes with a meaningful message
+# 5. Commit your changes with a meaningful message
 git commit -m "Describe your changes here"
 
-# 5. Push your changes to your branch
+# 6. Push your changes to your branch
 git push origin your-branch-name
 
 
