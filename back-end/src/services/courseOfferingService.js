@@ -11,7 +11,7 @@ const getAllCourseOfferings = async () => {
 const archiveCourseOffering = async (id) => {
   try {
     const result = await prisma.course_offering.update({
-      where: { course_offering_code: id,}, 
+      where: { course_offering_code: id }, 
       data: { archived: 1 },
     });
     return result;
@@ -20,7 +20,7 @@ const archiveCourseOffering = async (id) => {
   }
 };
 
-
 module.exports = {
   getAllCourseOfferings,
+  archiveCourseOffering,
 };
