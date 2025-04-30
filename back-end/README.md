@@ -1,3 +1,13 @@
+# Steps to Start the server for front-end folks
+
+# step-1
+	cd back-end
+
+# step-2
+	npm run dev	//(if you are starting for first time)
+	npm run start //(if you are starting second time)
+
+
 # Student Progress Dashboard - Yash
 
 Welcome to the **Student Progress Dashboard** project! This repository is dedicated to tracking and visualizing student progress efficiently.
