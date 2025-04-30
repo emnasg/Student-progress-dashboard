@@ -1,11 +1,12 @@
 const express = require('express');
 const swaggerSetup = require('./swagger');
+const cors = require('cors');
 
 const app = express();
 
 // Middleware
 app.use(express.json());
-
+app.use(cors());
 swaggerSetup(app);
 
 // Set up routes
