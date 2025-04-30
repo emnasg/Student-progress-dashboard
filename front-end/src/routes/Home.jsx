@@ -6,6 +6,8 @@ import { faArchive, faReply, faCaretDown, faCaretRight } from "@fortawesome/free
 
 import { Link } from "react-router-dom";
 
+
+// This is home page
 export default function Home() {
     // Student and Course Offerings State
     const [students, setStudents] = useState([]);
