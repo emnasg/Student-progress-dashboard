@@ -1,0 +1,14 @@
+const courseOfferingService = require('../services/courseOfferingService');
+
+const getAllCourseOfferings = async (req, res) => {
+  try {
+    const courseOfferings = await courseOfferingService.getAllCourseOfferings();
+    res.status(200).json(courseOfferings);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+module.exports = {
+  getAllCourseOfferings,
+};

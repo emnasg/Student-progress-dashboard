@@ -1,14 +1,18 @@
 // Modules
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 // Components
 import Home from './routes/Home';
 import Login from './routes/Login';  // <-- 👈 Add this import
 
+import Csv from './routes/Csv';
+import StudentDetails from './routes/StudentDetails';
+import Students from './routes/Students';
+
 // CSS
-import './index.css'
+import './index.css';
 
 const router = createBrowserRouter([
   {
@@ -18,6 +22,21 @@ const router = createBrowserRouter([
   {
     path: "/",         
     element: <Login />
+  },
+  {
+    path: "/students",
+    element: <Students />
+  },
+  {
+
+    path: "/csv",
+    element: <Csv />
+  },
+  {
+    path: "/student/:id",
+    element: <StudentDetails />
+
+
   }
 ])
 
