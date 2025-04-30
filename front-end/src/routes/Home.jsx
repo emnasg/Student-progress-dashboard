@@ -5,7 +5,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArchive, faReply, faCaretDown, faCaretRight } from "@fortawesome/free-solid-svg-icons";
 
 import { Link } from "react-router-dom";
-import Navbar from "../ui/NavBar";
 
 export default function Home() {
     // Student and Course Offerings State
@@ -133,7 +132,7 @@ export default function Home() {
                                         <li>Course 1</li>
                                         <li>Course 2</li>
                                         <li>Course 3</li>
-                                    </ul>  
+                                    </ul>
                                 )}
                             </div>
                         </div>
@@ -168,7 +167,7 @@ export default function Home() {
                         <div className="flex-grow">
                             <h1 className="text-2xl font-bold mb-4">Courses</h1>
                             <div className="flex space-x-4 mb-4">
-                            {/* Search Bar */}
+                                {/* Search Bar */}
                                 <input
                                     type="text"
                                     placeholder="Search courses..."
@@ -241,19 +240,21 @@ export default function Home() {
                                 <ul className="list-none pl-0">
                                     {filteredStudents.map((student, index) => (
                                         <React.Fragment key={index}>
-                                        <li className="mb-2">
-                                            <Link
-                                                to={{
-                                                    pathname: `/student/${student.org_defined_id}`,
-                                                    state: { studentData: student } // Passing the student object as state
-                                                }}
-                                                className="flex items-center hover:underline cursor-pointer"
-                                            >
-                                                <span className="mr-2">•</span> {/* Bullet point */}
-                                                <span className="w-2/6">{student.first_name}</span>
-                                                <span className="w-2/6">{student.last_name}</span>
-                                                <span className="w-1/6">W{student.org_defined_id}</span>
+                                            <li className="mb-2">
+                                                <Link
+                                                    to={{
+                                                        pathname: `/student/${student.org_defined_id}`,
+                                                        state: { studentData: student } // Passing the student object as state
+                                                    }}
+                                                    className="flex items-center hover:underline cursor-pointer"
+                                                >
+                                                    <span className="mr-2">•</span> {/* Bullet point */}
+                                                    <span className="w-2/6">{student.first_name}</span>
+                                                    <span className="w-2/6">{student.last_name}</span>
+                                                    <span className="w-1/6">W{student.org_defined_id}</span>
+                                                </Link>
                                             </li>
+
                                             {index < filteredStudents.length - 1 && (
                                                 <hr className="border-t border-gray-300 my-2" />
                                             )}
