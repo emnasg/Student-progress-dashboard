@@ -12,7 +12,9 @@ swaggerSetup(app);
 // Set up routes
 const courseOfferingRoutes = require('./routes/courseOfferingRoutes');
 const studentRoutes = require('./routes/studentRoutes');
+const authRoutes = require('./routes/authRoutes');
 
+app.use('/auth', authRoutes);
 app.use('/course-offerings', courseOfferingRoutes);
 app.use('/students', studentRoutes);
 
