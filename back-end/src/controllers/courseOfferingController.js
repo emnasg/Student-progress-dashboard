@@ -9,6 +9,17 @@ const getAllCourseOfferings = async (req, res) => {
   }
 };
 
+const archiveCourseOffering = async (req, res) => {
+  const id = req.params.id
+  try {
+    const response = await courseOfferingService.archiveCourseOffering(id);
+    res.status(200).json(response);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 module.exports = {
   getAllCourseOfferings,
+  archiveCourseOffering,
 };

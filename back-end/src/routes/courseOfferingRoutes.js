@@ -4,10 +4,7 @@ const courseOfferingController = require('../controllers/courseOfferingControlle
 
 router.get('/', courseOfferingController.getAllCourseOfferings);
 
-
-
-
-
+router.patch('/archive/:id', courseOfferingController.archiveCourseOffering);
 
 /**
  * @swagger
