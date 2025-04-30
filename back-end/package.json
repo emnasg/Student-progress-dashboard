@@ -1,8 +1,8 @@
 {
   "scripts": {
     "lint": "eslint .",
-    "start": "nodemon src/server.js",
-    "dev": "nodemon src/server.js && npm run prisma-build",
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
     "prisma-build" : "npx prisma generate",
     "prisma-migrate" : "npx prisma migrate dev --name init",
     "build": "npm run lint",
