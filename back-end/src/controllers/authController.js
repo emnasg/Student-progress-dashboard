@@ -1,29 +1,24 @@
-const prisma = require('../prismaClient'); // adjust if your client path differs
+const authService = require('../services/authService');
+const { sendSuccessResponse, sendErrorResponse } = require('../helpers/responseHelper');
+const messages = require('../helpers/messagesHelper');
 
-exports.loginUser = async (req, res) => {
-  const { email, password } = req.body;
-
+const loginUser = async (req, res) => {
   try {
-    // Find user by email
-    const user = await prisma.user.findFirst({ where: { email } });
+    const { email, password } = req.body;
 
-    if (!user || user.password !== password) {
-      return res.status(401).json({ message: 'Invalid email or password' });
+    const response = await authService.loginUser({ email, password });
+
+    if (response.status === 401) {
+      return sendErrorResponse(res, 'AUTH_FAILED', messages.auth.INVALID_CREDENTIALS, 401);
     }
 
-    // Success
-    res.json({
-      message: 'Login successful',
-      user: {
-        user_id: user.user_id,
-        first_name: user.first_name,
-        last_name: user.last_name,
-        email: user.email,
-        admin: user.admin,
-      },
-    });
+    return sendSuccessResponse(res, { user: response.user }, messages.auth.LOGIN_SUCCESS, 200);
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ message: 'Server error' });
+    sendErrorResponse(res, 'INTERNAL_SERVER_ERROR', messages.error.INTERNAL_SERVER_ERROR, 500);
   }
+};
+
+module.exports = {
+  loginUser
 };

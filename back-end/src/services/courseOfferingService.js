@@ -8,6 +8,33 @@ const getAllCourseOfferings = async () => {
   }
 };
 
+/**
+ * @swagger
+ * /course-offerings:
+ *   get:
+ *     summary: Retrieve a list of course offerings
+ *     responses:
+ *       200:
+ *         description: A list of course offerings
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   course_offering_code:
+ *                     type: string
+ *                   course_code:
+ *                     type: string
+ *                   course_name:
+ *                     type: string
+ *                   date_added:
+ *                     type: string
+ *                     format: date-time
+ *                   archived:
+ *                     type: boolean
+ */
 
 module.exports = {
   getAllCourseOfferings,
