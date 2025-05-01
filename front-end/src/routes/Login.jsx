@@ -6,17 +6,32 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-
-    if (email === 'admin@example.com' && password === 'password123') {
-      const token = 'sample-token-123456';
-      sessionStorage.setItem('authToken', token);
-      navigate('/home');
-    } else {
-      alert('Invalid credentials');
+  
+    try {
+      const response = await fetch('http://localhost:3000/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email, password })
+      });
+  
+      const data = await response.json();
+  
+      if (response.ok) {
+        //sessionStorage.setItem('authToken', data.token); 
+        navigate('/home');
+      } else {
+        alert(data.message || 'Login failed');
+      }
+    } catch (error) {
+      console.error('Error logging in:', error);
+      alert('Something went wrong');
     }
   };
+  
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-white">
