@@ -1,7 +1,3 @@
-// Create models/User.js to represent the user schema.
-// Include: user_id, first_name, last_name, email, password, admin.
-// Add optional logic for password hashing and role-based flag validation.
-
 // const bcrypt = require('bcrypt');
 
 class UserDTO {
