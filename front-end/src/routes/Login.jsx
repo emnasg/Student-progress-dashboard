@@ -12,7 +12,9 @@ export default function Login() {
     if (email === 'admin@example.com' && password === 'password123') {
       const token = 'sample-token-123456';
       sessionStorage.setItem('authToken', token);
-      navigate('/home');
+      navigate('/home', {
+        state: { fromLogin: true }
+      });
     } else {
       alert('Invalid credentials');
     }

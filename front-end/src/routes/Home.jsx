@@ -1,14 +1,23 @@
-
 import React, { useState, useEffect } from "react";
-import Navbar from "../ui/NavBar";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArchive, faReply, faCaretDown, faCaretRight } from "@fortawesome/free-solid-svg-icons";
-
 import { Link } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import Navbar from "../ui/NavBar";
+import StudentTable from "../ui/StudentTable";
+import FailingGradesReport from "../ui/FailingGradesReport";
+import FailingAttendanceReport from "../ui/FailingAttendanceReport";
+import CourseUpdatesReport from "../ui/CourseUpdatesReport";
+import CourseList from "../ui/CourseList";
 
 
 // This is home page
 export default function Home() {
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    // State for CSV upload modal
+    const [showCsvModal, setShowCsvModal] = useState(false);
+
     // Student and Course Offerings State
     const [students, setStudents] = useState([]);
     const [courseOfferings, setCourseOfferings] = useState([]);
@@ -28,6 +37,22 @@ export default function Home() {
     // Failing Courses and Attendance Collapsible State
     const [showFailingCourses, setShowFailingCourses] = useState(false);
     const [showAttendanceCourses, setShowAttendanceCourses] = useState(false);
+
+    useEffect(() => {
+        // Check if coming from the login page
+        if (location.state?.fromLogin) {
+            setShowCsvModal(true);
+        }
+    }, [location.state]);
+
+    const handleCsvUploadNav = () => {
+        setShowCsvModal(false);
+        navigate("/csv");
+    };
+
+    const handleSkipCsvUpload = () => {
+        setShowCsvModal(false);
+    };
 
     // Fetch students from the API
     useEffect(() => {
@@ -51,17 +76,28 @@ export default function Home() {
     useEffect(() => {
         const fetchCourses = async () => {
             try {
-                const response = await fetch("http://localhost:3000/course-offerings" );
+                const response = await fetch("http://localhost:3000/course-offerings");
                 if (!response.ok) {
                     throw new Error("Failed to fetch courses");
                 }
                 const data = await response.json();
-                setCourseOfferings([...data, {
-                    course_offering_code: "CO123",
-                    course_code: "CS101",
-                    course_name: "Introduction to Computer Science",
-                    is_archived: 1,
-                }])
+                setCourseOfferings([
+                    ...data,
+                    {
+                        course_offering_code: "CO123",
+                        course_code: "CS101",
+                        course_name: "Introduction to Computer Science",
+                        date_added: "2025-04-01T12:24:54.964Z", // More than two weeks ago
+                        archived: true,
+                    },
+                    {
+                        course_offering_code: "CO124",
+                        course_code: "CS102",
+                        course_name: "Data Structures",
+                        date_added: "2025-03-15T10:00:00.000Z", // More than two weeks ago
+                        archived: false, // Not archived
+                    },
+                ]);
             } catch (error) {
                 console.error("Error fetching courses:", error);
             }
@@ -79,13 +115,16 @@ export default function Home() {
     );
 
     // Filter course offerings based on the search term
-    const filteredCourseOfferings = courseOfferings.filter(
-        (course) =>
-            (course.course_offering_code.toLowerCase().includes(courseSearchTerm.toLowerCase()) ||
-                course.course_code.toLowerCase().includes(courseSearchTerm.toLowerCase()) ||
-                course.course_name.toLowerCase().includes(courseSearchTerm.toLowerCase())) &&
-            (showArchived || !course.is_archived) // Show archived courses based on dropdown state
-    );
+    const filteredCourseOfferings = courseOfferings.filter((course) => {
+        const matchesSearchTerm =
+            course.course_offering_code.toLowerCase().includes(courseSearchTerm.toLowerCase()) ||
+            course.course_code.toLowerCase().includes(courseSearchTerm.toLowerCase()) ||
+            course.course_name.toLowerCase().includes(courseSearchTerm.toLowerCase());
+
+        const matchesArchivedFilter = showArchived || !course.archived;
+
+        return matchesSearchTerm && matchesArchivedFilter;
+    });
 
     const handleArchiveClick = (course) => {
         setSelectedCourse(course);
@@ -109,6 +148,31 @@ export default function Home() {
 
     return (
         <>
+            {/* CSV Upload Modal */}
+            {showCsvModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white p-6 rounded shadow-lg max-w-sm w-full">
+                        <h2 className="text-xl font-bold mb-4">Upload CSV</h2>
+                        <p className="mb-4">Would you like to upload a CSV file?</p>
+                        <div className="flex justify-end space-x-4">
+                            <button
+                                onClick={handleSkipCsvUpload}
+                                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+                            >
+                                No
+                            </button>
+                            <button
+                                onClick={handleCsvUploadNav}
+                                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                            >
+                                Yes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+
             <Navbar students={students} />
             {courseOfferings.length > 0 ? (
                 <>
@@ -116,117 +180,37 @@ export default function Home() {
                         <h1 className="text-3xl font-bold mt-5">Flash Report</h1>
                     </div>
                     <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
-                        <div>
-                            <p className="text-lg">
-                                There are <span className="font-bold">NUMBER</span> students with grades that are cause for concern.
-                            </p>
+                        <FailingGradesReport
+                            showFailingCourses={showFailingCourses}
+                            setShowFailingCourses={setShowFailingCourses}
+                        />
 
-                            {/* Collapsible section for Failing Grades */}
-                            <div className="max-w-screen-lg mx-auto p-5">
-                                <button
-                                    className="w-full text-left px-4 py-2 rounded font-semibold bg-cyan-500 text-white"
-                                    onClick={() => setShowFailingCourses(!showFailingCourses)}
-                                >
-                                    {showFailingCourses ? (<FontAwesomeIcon icon={faCaretDown} />) : (<FontAwesomeIcon icon={faCaretRight} />)} Courses with Failing Students
-                                </button>
-                                {showFailingCourses && (
-                                    <ul className="mt-2 list-disc list-inside">
-                                        <li>Course 1</li>
-                                        <li>Course 2</li>
-                                        <li>Course 3</li>
-                                    </ul>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="border-l border-gray-300 pl-5">
-                            <p className="text-lg">
-                                There are <span className="font-bold">NUMBER</span> courses with students having attendance issues.
-                            </p>
-
-                            {/* Collapsible section for Attendance Issues */}
-                            <div className="max-w-screen-lg mx-auto p-5">
-                                <button
-                                    className="w-full text-left px-4 py-2 rounded font-semibold bg-cyan-500 text-white"
-                                    onClick={() => setShowAttendanceCourses(!showAttendanceCourses)}
-                                >
-                                    {showAttendanceCourses ? (<FontAwesomeIcon icon={faCaretDown} />) : (<FontAwesomeIcon icon={faCaretRight} />)} Courses with Failing Students
-                                </button>
-                                {showAttendanceCourses && (
-                                    <ul className="mt-2 list-disc list-inside">
-                                        <li>Course 1</li>
-                                        <li>Course 2</li>
-                                    </ul>
-                                )}
-                            </div>
-                        </div>
+                        <FailingAttendanceReport
+                            showAttendanceCourses={showAttendanceCourses}
+                            setShowAttendanceCourses={setShowAttendanceCourses}
+                        />
                     </div>
+
+                    <hr className="border-t border-gray-300 my-2" />
+
+                    <CourseUpdatesReport courseOfferings={courseOfferings} />
 
                     <hr className="border-t border-gray-300 my-2" />
 
                     <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
                         {/* Courses Section */}
-                        <div className="flex-grow">
-                            <h1 className="text-2xl font-bold mb-4">Courses</h1>
-                            <div className="flex space-x-4 mb-4">
-                                {/* Search Bar */}
-                                <input
-                                    type="text"
-                                    placeholder="Search courses..."
-                                    value={courseSearchTerm}
-                                    onChange={(e) => setCourseSearchTerm(e.target.value)}
-                                    className="w-full mb-4 p-2 border border-gray-300 rounded"
-                                />
-
-                                {/* Dropdown Menu */}
-                                <select
-                                    value={showArchived ? "show" : "hide"}
-                                    onChange={(e) => setShowArchived(e.target.value === "show")}
-                                    className="w-full mb-4 p-2 border border-gray-300 rounded"
-                                >
-                                    <option value="hide">Hide Archived Courses</option>
-                                    <option value="show">Show Archived Courses</option>
-                                </select>
-                            </div>
-                            {filteredCourseOfferings.length > 0 ? (
-                                <ul className="list-disc pl-5">
-                                    {filteredCourseOfferings.map((course, index) => (
-                                        <React.Fragment key={index}>
-                                            <li className="mb-2 flex justify-between items-center">
-                                                <span>
-                                                    {course.course_offering_code} - {course.course_code}: {course.course_name}
-                                                </span>
-
-                                                {course.archived === false ? (
-                                                    <FontAwesomeIcon
-                                                        icon={faArchive}
-                                                        style={{ color: "#c02121" }}
-                                                        className="ml-auto cursor-pointer"
-                                                        onClick={() => handleArchiveClick(course)} // Archive action
-                                                    />
-                                                ) : (
-                                                    <FontAwesomeIcon
-                                                        icon={faReply}
-                                                        style={{ color: "#74C0FC" }}
-                                                        className="ml-auto cursor-pointer"
-                                                        onClick={() => handleUnarchiveClick(course)} // Unarchive action
-                                                    />
-                                                )}
-                                            </li>
-
-                                            {index < filteredCourseOfferings.length - 1 && (
-                                                <hr className="border-t border-gray-300 my-2" />
-                                            )}
-                                        </React.Fragment>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <p className="text-gray-500">No courses found</p>
-                            )}
-                        </div>
+                        <CourseList
+                            filteredCourseOfferings={filteredCourseOfferings}
+                            courseSearchTerm={courseSearchTerm}
+                            setCourseSearchTerm={setCourseSearchTerm}
+                            showArchived={showArchived}
+                            setShowArchived={setShowArchived}
+                            handleArchiveClick={handleArchiveClick}
+                            handleUnarchiveClick={handleUnarchiveClick}
+                        />
 
                         {/* Sidebar for Students */}
-                        <div className="w-9/20 border-l border-gray-300 pl-5">
+                        <div className="w-1/2 border-l border-gray-300 pl-5">
                             <h2 className="text-xl font-bold mb-4">Students</h2>
 
                             {/* Search Bar */}
@@ -239,28 +223,7 @@ export default function Home() {
                             />
 
                             {filteredStudents.length > 0 ? (
-                                <ul className="list-none pl-0">
-                                    {filteredStudents.map((student, index) => (
-                                        <React.Fragment key={index}>
-                                        <li className="mb-2">
-                                            <Link
-                                                to={`/student/${student.org_defined_id}`}
-                                                state={{ studentData: student }}
-                                                className="flex items-center hover:underline cursor-pointer"
-                                            >
-                                                <span className="mr-2">•</span> {/* Bullet point */}
-                                                <span className="w-32">{student.first_name}</span>
-                                                <span className="w-32">{student.last_name}</span>
-                                                <span className="w-32">W{student.org_defined_id}</span>
-
-                                            </Link>
-                                        </li>
-                                        {index < filteredStudents.length - 1 && (
-                                            <hr className="border-t border-gray-300 my-2" />
-                                        )}
-                                    </React.Fragment>
-                                    ))}
-                                </ul>
+                                <StudentTable students={filteredStudents} />
                             ) : (
                                 <p className="text-gray-500">No students found</p>
                             )}
