@@ -2,6 +2,7 @@ const express = require('express');
 const swaggerSetup = require('./swagger');
 const cors = require('cors');
 const {verifyAndRefreshToken} = require('./middleware/authMiddleware');
+// const uploadRoutes = require('./routes/uploadRoutes')
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use((req, res, next) => {
 const courseOfferingRoutes = require('./routes/courseOfferingRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const loginRoutes = require('./routes/loginRoutes');
+const uploadRoutes = require('./routes/uploadRoutes')
 
 app.use('/login', loginRoutes);
 app.use('/course-offerings', courseOfferingRoutes);
