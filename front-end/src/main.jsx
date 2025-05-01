@@ -4,13 +4,12 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 // Components
-import Home from './routes/Home';
-import Login from './routes/Login';  // <-- 👈 Add this import
-
+import Courses from './routes/Courses';
 import Csv from './routes/Csv';
+import Home from './routes/Home';
+import Login from './routes/Login'; // <-- 👈 Add this import
 import StudentDetails from './routes/StudentDetails';
 import Students from './routes/Students';
-import Courses from './routes/Courses'; // ✅ YOU FORGOT THIS LINE!
 
 // CSS
 import './index.css';
@@ -21,7 +20,7 @@ const router = createBrowserRouter([
     element: <Home />
   },
   {
-    path: "/",         
+    path: "/",
     element: <Login />
   },
   {
@@ -38,7 +37,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/courses",
-    element: <Courses /> 
+    element: <Courses />
   }
 ]);
 
