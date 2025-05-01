@@ -1,7 +1,8 @@
 const prisma = require('../prismaClient');
 const messages = require('../helpers/messagesHelper');
+const { generateToken } = require('../middleware/authMiddleware'); // Import generateToken
 
-const loginUser = async ({ email, password }) => {
+const userLogin = async ({ email, password }) => {
   try {
     const user = await prisma.user.findFirst({ where: { email } });
 
@@ -9,16 +10,20 @@ const loginUser = async ({ email, password }) => {
       return { status: 401, message: messages.auth.INVALID_CREDENTIALS };
     }
 
+    // Generate a JWT token using the generateToken function
+    const token = generateToken({
+      user_id: user.user_id,
+      email: user.email,
+      admin: user.admin,
+    });
+
     return {
       status: 200,
       message: messages.auth.LOGIN_SUCCESS,
+      // Include the token in the response
       user: {
-        user_id: user.user_id,
-        first_name: user.first_name,
-        last_name: user.last_name,
-        email: user.email,
-        admin: user.admin
-      }
+        token, 
+      },
     };
   } catch (error) {
     console.error('Database error:', error);
@@ -26,7 +31,6 @@ const loginUser = async ({ email, password }) => {
   }
 };
 
-
 module.exports = {
-  loginUser
+  userLogin,
 };

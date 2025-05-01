@@ -8,7 +8,10 @@ function verifyAndRefreshToken(req, res, next) {
     return res.status(403).json({ error: 'No token provided' });
   }
 
-  jwt.verify(token, process.env.JWT_SECRET_KEY, (err, decoded) => {
+  // Remove 'Bearer ' prefix if present
+  const tokenWithoutBearer = token.startsWith('Bearer ') ? token.slice(7) : token;
+
+  jwt.verify(tokenWithoutBearer, process.env.JWT_SECRET_KEY, (err, decoded) => {
     if (err) {
       return res.status(401).json({ error: 'Failed to authenticate token' });
     }
@@ -26,4 +29,13 @@ function verifyAndRefreshToken(req, res, next) {
   });
 }
 
-module.exports = verifyAndRefreshToken;
+function generateToken(userData) {
+  return jwt.sign(userData, process.env.JWT_SECRET_KEY, {
+    expiresIn: '5m', // Token expiration time
+  });
+}
+
+module.exports = {
+  verifyAndRefreshToken,
+  generateToken,
+};

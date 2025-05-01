@@ -1,14 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const { loginUser } = require('../controllers/authController');
+const { userLogin } = require('../controllers/loginController');
 
-router.post('/login', loginUser);
+router.post('/userLogin', userLogin);
 
 
 
 /**
  * @swagger
- * /auth/login:
+ * /login/userLogin:
  *   post:
  *     summary: Login a user
  *     description: Authenticates a user with their email and password.
@@ -28,11 +28,11 @@ router.post('/login', loginUser);
  *                 type: string
  *                 format: email
  *                 description: The user's email address.
- *                 example: user@example.com
+ *                 example: test@example.com
  *               password:
  *                 type: string
  *                 description: The user's password.
- *                 example: password123
+ *                 example: 123456
  *     responses:
  *       200:
  *         description: Login successful.
