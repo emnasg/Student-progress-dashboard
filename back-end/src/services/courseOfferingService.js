@@ -11,6 +11,9 @@ const getAllCourseOfferings = async () => {
 /**
  * @swagger
  * /course-offerings:
+ * post:
+    security: 
+      - BearerAuth: []
  *   get:
  *     summary: Retrieve a list of course offerings
  *     responses:

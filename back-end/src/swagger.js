@@ -14,6 +14,19 @@ const swaggerDefinition = {
       url: 'http://localhost:3000', // Update this with your server's URL
     },
   ],
+  components: {
+    securitySchemes: {
+      BearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+      },
+    },
+  },
+  security: [
+    {
+      BearerAuth: [], // Apply BearerAuth globally to all endpoints
+    },
+  ],
 };
 
 // Options for the Swagger docs
