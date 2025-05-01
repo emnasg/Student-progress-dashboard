@@ -6,7 +6,7 @@ import Navbar from "../ui/NavBar";
 export default function Students() {
   const location = useLocation();
   const allStudents = location.state?.allStudents || [];
-
+  
   return (
     <>
       <Navbar />
