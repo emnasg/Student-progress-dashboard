@@ -21,8 +21,9 @@ export default function Login() {
   
       const data = await response.json();
   
+
       if (response.ok) {
-        //sessionStorage.setItem('authToken', data.token); 
+        sessionStorage.setItem('authToken', data.token); 
         navigate('/home');
       } else {
         alert(data.message || 'Login failed');
