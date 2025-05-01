@@ -111,8 +111,8 @@ export default function StudentDetails() {
     ],
   };
 
-  const dbasAssignmentWeight = 0.2;
-  const dbasQuizWeight = 0.02;
+  const dbasAssignmentWeight = 0.2; //20% weight for assignments
+  const dbasQuizWeight = 0.02; //2% weight for quizzes
 
   //calculate the total dbas assignment grade
   const totalDbasAssignmentGrade = dbasStudentGrades.assignments.reduce((total, assignment) =>
@@ -235,19 +235,19 @@ export default function StudentDetails() {
     { date: "2025-04-16", present: false },
   ];
 
-  const currentDate = new Date(); // Use current date for filtering
+  const currentDate = new Date();
   const filteredDBASAttendanceRecords = dbasAttendanceRecords.map(record => {
     const recordDate = new Date(record.date);
     return { ...record, present: recordDate > currentDate ? null : record.present };
   });
 
   // Calculate attendance summary
-  const totalDBASClasses = filteredDBASAttendanceRecords.length; // Updated variable name
-  const dbasClassesAttended = filteredDBASAttendanceRecords.filter(record => record.present === true).length; // Updated variable name
+  const totalDBASClasses = filteredDBASAttendanceRecords.length;
+  const dbasClassesAttended = filteredDBASAttendanceRecords.filter(record => record.present === true).length;
   const dbasAttendancePercentage = totalDBASClasses > 0 ? (dbasClassesAttended / totalDBASClasses) * 100 : 0;
 
   // Prepare data for attendance chart (group by week, Sunday to Saturday)
-  const dbasWeeklyAttendance = filteredDBASAttendanceRecords.reduce((acc, record) => { // Updated variable name
+  const dbasWeeklyAttendance = filteredDBASAttendanceRecords.reduce((acc, record) => {
     const recordDate = new Date(record.date);
     const sundayOfWeek = getSundayOfWeek(recordDate);
     const weekKey = sundayOfWeek.toISOString().split('T')[0];
@@ -275,7 +275,7 @@ export default function StudentDetails() {
     return acc;
   }, {});
 
-  const dbasAttendanceChartData = Object.values(dbasWeeklyAttendance).map(weekData => ({ // Updated variable name
+  const dbasAttendanceChartData = Object.values(dbasWeeklyAttendance).map(weekData => ({
     weekRange: weekData.weekRange,
     percentage: weekData.total > 0 ? (weekData.present / weekData.total) * 100 : 0,
     hasData: weekData.hasData,
@@ -321,7 +321,7 @@ export default function StudentDetails() {
     { date: "2025-04-16", present: true },
   ];
 
-  const filteredINFTAttendanceRecords = inftAttendanceRecords.map(record => { // Corrected line
+  const filteredINFTAttendanceRecords = inftAttendanceRecords.map(record => {
     const recordDate = new Date(record.date);
     return { ...record, present: recordDate > currentDate ? null : record.present };
   });
@@ -331,8 +331,8 @@ export default function StudentDetails() {
   const inftClassesAttended = filteredINFTAttendanceRecords.filter(record => record.present === true).length;
   const inftAttendancePercentage = totalINFTClasses > 0 ? (inftClassesAttended / totalINFTClasses) * 100 : 0;
 
-  // Prepare data for attendance chart (group by week, Sunday to Saturday)
-  const inftWeeklyAttendance = filteredINFTAttendanceRecords.reduce((acc, record) => { // Corrected line
+  // Prepare data for attendance chart
+  const inftWeeklyAttendance = filteredINFTAttendanceRecords.reduce((acc, record) => {
     const recordDate = new Date(record.date);
     const sundayOfWeek = getSundayOfWeek(recordDate);
     const weekKey = sundayOfWeek.toISOString().split('T')[0];
@@ -600,7 +600,6 @@ export default function StudentDetails() {
         {/* Tab Content for INFT2100 */}
         {activeTab === 'inft2100' && (
           <div className="mt-4">
-            {/* Grades for INFT2100-1234 */}
             <div
               className={`bg-gray-100 p-4 rounded cursor-pointer mb-4 ${
                 inftFinalGrade < 60
