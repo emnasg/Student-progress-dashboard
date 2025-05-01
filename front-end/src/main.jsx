@@ -4,10 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 // Components
-import Courses from './routes/Courses'; // ✅ YOU FORGOT THIS LINE!
-import Csv from './routes/Csv';
 import Home from './routes/Home';
 import Login from './routes/Login'; // <-- 👈 Add this import
+
 import StudentDetails from './routes/StudentDetails';
 import Students from './routes/Students';
 
