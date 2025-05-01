@@ -4,13 +4,13 @@ const messages = require('../helpers/messagesHelper');
 
 const uploadFile = async (req, res) => {
     try {
-      const fileInfo = await uploadService.uploadFile();
+        const fileInfo = await uploadService.uploadFile(req, res);
   
-      sendSuccessResponse(res, fileInfo, messages.upload.UPLOAD_COMPLETE, 200);
+        sendSuccessResponse(res, fileInfo, messages.upload.UPLOAD_COMPLETE, 200);
     } catch (error) {
-      console.error('Upload Error:', error);
+        console.error('Upload Error:', error);
   
-      sendErrorResponse(res, 'UPLOAD_FAILED', messages.upload.UPLOAD_FAILED, 400, { error: error.message });
+        sendErrorResponse(res, 'UPLOAD_FAILED', messages.upload.UPLOAD_FAILED, 400, { error: error.message });
     }
 };
 
