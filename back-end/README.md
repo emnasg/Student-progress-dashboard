@@ -39,7 +39,7 @@ git add .
 git commit -m "Describe your changes here"
 
 # 8. Push your changes to your remote feature branch
-git push origin your-branch-name
+git push --set-upstream origin your-branch-name
 
 # 9. Switch back to the main branch
 git switch main
