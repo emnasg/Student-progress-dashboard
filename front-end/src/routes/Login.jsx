@@ -8,6 +8,7 @@ export default function Login() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+
   
     try {
       const response = await fetch('http://localhost:3000/auth/login', {
@@ -29,6 +30,9 @@ export default function Login() {
     } catch (error) {
       console.error('Error logging in:', error);
       alert('Something went wrong');
+
+
+  
     }
   };
   
