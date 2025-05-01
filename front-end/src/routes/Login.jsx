@@ -23,7 +23,7 @@ export default function Login() {
   
 
       if (response.ok) {
-        sessionStorage.setItem('authToken', data.token); 
+        sessionStorage.setItem('authToken', data.token);
         navigate('/home');
       } else {
         alert(data.message || 'Login failed');
