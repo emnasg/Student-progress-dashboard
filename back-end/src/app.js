@@ -26,5 +26,6 @@ const loginRoutes = require('./routes/loginRoutes');
 app.use('/login', loginRoutes);
 app.use('/course-offerings', courseOfferingRoutes);
 app.use('/students', studentRoutes);
+app.use('/upload-csv', uploadRoutes);
 
 module.exports = app;
