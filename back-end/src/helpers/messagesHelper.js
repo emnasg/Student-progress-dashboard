@@ -13,6 +13,10 @@ const messages = {
     NOT_FOUND: 'Resource not found',
     INVALID_REQUEST: 'Invalid request parameters'
   },
+  upload: {
+    UPLOAD_COMPLETE: 'File upload complete',
+    UPLOAD_FAILED: 'File upload failed',
+  },
   
   success: 'Operation successful',
 };
