@@ -9,6 +9,8 @@ import FailingAttendanceReport from "../ui/FailingAttendanceReport";
 import CourseUpdatesReport from "../ui/CourseUpdatesReport";
 import CourseList from "../ui/CourseList";
 
+
+// This is home page
 export default function Home() {
     const location = useLocation();
     const navigate = useNavigate();
