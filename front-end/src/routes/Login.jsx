@@ -24,7 +24,7 @@ export default function Login() {
 
       if (response.ok) {
         sessionStorage.setItem('authToken', data.token);
-        navigate('/home');
+        navigate('/home', { state: { fromLogin: true } }); // Pass state
       } else {
         alert(data.message || 'Login failed');
       }
