@@ -1,13 +1,12 @@
-import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { useLocation, useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import CourseList from "../ui/CourseList";
+import CourseUpdatesReport from "../ui/CourseUpdatesReport";
+import FailingAttendanceReport from "../ui/FailingAttendanceReport";
+import FailingGradesReport from "../ui/FailingGradesReport";
 import Navbar from "../ui/NavBar";
 import StudentTable from "../ui/StudentTable";
-import FailingGradesReport from "../ui/FailingGradesReport";
-import FailingAttendanceReport from "../ui/FailingAttendanceReport";
-import CourseUpdatesReport from "../ui/CourseUpdatesReport";
-import CourseList from "../ui/CourseList";
 
 
 // This is home page
