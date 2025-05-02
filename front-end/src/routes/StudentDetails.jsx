@@ -275,11 +275,9 @@ export default function StudentDetails() {
     return acc;
   }, {});
 
-  const dbasAttendanceChartData = Object.values(dbasWeeklyAttendance).map(weekData => ({
-    weekRange: weekData.weekRange,
-    percentage: weekData.total > 0 ? (weekData.present / weekData.total) * 100 : 0,
-    hasData: weekData.hasData,
-    absentDates: weekData.absentDates,
+  const dbasDailyAttendanceChartData = filteredDBASAttendanceRecords.map(record => ({
+    date: record.date,
+    attended: record.present === true ? 1 : 0, // 1 for present, 0 for absent/null
   }));
 
   const handleToggleDBASAttendance = () => {
@@ -360,11 +358,9 @@ export default function StudentDetails() {
     return acc;
   }, {});
 
-  const inftAttendanceChartData = Object.values(inftWeeklyAttendance).map(weekData => ({
-    weekRange: weekData.weekRange,
-    percentage: weekData.total > 0 ? (weekData.present / weekData.total) * 100 : 0,
-    hasData: weekData.hasData,
-    absentDates: weekData.absentDates,
+  const inftDailyAttendanceChartData = filteredINFTAttendanceRecords.map(record => ({
+    date: record.date,
+    attended: record.present === true ? 1 : 0,
   }));
 
   const handleToggleInftAttendance = () => {
@@ -375,44 +371,16 @@ export default function StudentDetails() {
 
   //#region Combined Attendance chart for summary tab
   // Get all unique week keys from both attendance objects
-  const allWeeks = [...new Set([...Object.keys(dbasWeeklyAttendance), ...Object.keys(inftWeeklyAttendance)])].sort();
+  const allDates = [...new Set([...filteredDBASAttendanceRecords.map(r => r.date), ...filteredINFTAttendanceRecords.map(r => r.date)])].sort();
 
-  const finalCombinedAttendanceData = allWeeks.map(weekKey => {
-    const dbasData = dbasWeeklyAttendance[weekKey];
-    const inftData = inftWeeklyAttendance[weekKey];
-    let weekRange;
-    let dbasPercentage = 0;
-    let inftPercentage = 0;
-    let dbasAbsentDates = [];
-    let inftAbsentDates = [];
-
-    // Try to get the week range from either DBAS or INFT data
-    if (dbasData?.weekRange) {
-      weekRange = dbasData.weekRange;
-    } else if (inftData?.weekRange) {
-      weekRange = inftData.weekRange;
-    } else {
-      weekRange = getWeekRangeFromKey(weekKey); // Fallback to generating if not in either
-    }
-
-    // Calculate DBAS percentage and get absent dates if data exists
-    if (dbasData?.total > 0) {
-      dbasPercentage = (dbasData.present / dbasData.total) * 100;
-      dbasAbsentDates = dbasData.absentDates || [];
-    }
-
-    // Calculate INFT percentage and get absent dates if data exists
-    if (inftData?.total > 0) {
-      inftPercentage = (inftData.present / inftData.total) * 100;
-      inftAbsentDates = inftData.absentDates || [];
-    }
+  const finalCombinedAttendanceData = allDates.map(date => {
+    const dbaRecord = filteredDBASAttendanceRecords.find(r => r.date === date);
+    const inftRecord = filteredINFTAttendanceRecords.find(r => r.date === date);
 
     return {
-      weekRange: weekRange,
-      DBAS: dbasPercentage,
-      INFT: inftPercentage,
-      DBASAbsentDates: dbasAbsentDates,
-      INFTAbsentDates: inftAbsentDates,
+      date: date,
+      DBAS: dbaRecord?.present === true ? 1 : 0,
+      INFT: inftRecord?.present === true ? 1 : 0,
     };
   });
 
@@ -578,13 +546,13 @@ export default function StudentDetails() {
 
             {isDBASAttendanceVisible && filteredDBASAttendanceRecords.length > 0 && (
               <div className="mt-4 mb-4">
-                <h3 className="text-lg font-semibold mb-2">Weekly Attendance</h3>
-                <LineChart width={1500} height={300} data={dbasAttendanceChartData}>
+                <h3 className="text-lg font-semibold mb-2">Daily Attendance</h3>
+                <LineChart width={1500} height={300} data={dbasDailyAttendanceChartData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="weekRange" />
-                  <YAxis domain={[0, 100]} unit="%" />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Line type="monotone" dataKey="percentage" stroke="#82ca9d" strokeWidth={2} dot={true} />
+                  <XAxis dataKey="date" tickFormatter={(date) => new Date(date).toLocaleDateString()} /> {/* Format date */}
+                  <YAxis domain={[0, 1]} ticks={[0, 1]} tickFormatter={(value) => value === 1 ? 'Present' : 'Absent'} />
+                  <Tooltip formatter={(value, name, props) => [value === 1 ? 'Present' : 'Absent', 'Attendance']} labelFormatter={(value) => new Date(value).toLocaleDateString()} />
+                  <Line type="monotone" dataKey="attended" stroke="#82ca9d" strokeWidth={2} dot={true} />
                 </LineChart>
                 <p className="mt-2">
                   <strong>Overall Attendance:</strong> {dbasAttendancePercentage.toFixed(2)}% ({dbasClassesAttended} / {totalDBASClasses} classes)
@@ -692,13 +660,13 @@ export default function StudentDetails() {
 
             {isInftAttendanceVisible && filteredINFTAttendanceRecords.length > 0 && (
               <div className="mt-4 mb-4">
-                <h3 className="text-lg font-semibold mb-2">Weekly Attendance</h3>
-                <LineChart width={1500} height={300} data={inftAttendanceChartData}>
+                <h3 className="text-lg font-semibold mb-2">Daily Attendance</h3>
+                <LineChart width={1500} height={300} data={inftDailyAttendanceChartData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="weekRange" />
-                  <YAxis domain={[0, 100]} unit="%" />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Line type="monotone" dataKey="percentage" stroke="#82ca9d" strokeWidth={2} dot={true} />
+                  <XAxis dataKey="date" tickFormatter={(date) => new Date(date).toLocaleDateString()} /> {/* Format date */}
+                  <YAxis domain={[0, 1]} ticks={[0, 1]} tickFormatter={(value) => value === 1 ? 'Present' : 'Absent'} />
+                  <Tooltip formatter={(value, name, props) => [value === 1 ? 'Present' : 'Absent', 'Attendance']} labelFormatter={(value) => new Date(value).toLocaleDateString()} />
+                  <Line type="monotone" dataKey="attended" stroke="#82ca9d" strokeWidth={2} dot={true} />
                 </LineChart>
                 <p className="mt-2">
                   <strong>Overall Attendance:</strong> {inftAttendancePercentage.toFixed(2)}% ({inftClassesAttended} / {totalINFTClasses} classes)
@@ -746,19 +714,19 @@ export default function StudentDetails() {
             </div>
             {/* Combined Attendance Chart */}
             <div>
-              <h2 className="text-xl font-semibold mb-2">Attendance Comparison</h2>
+              <h2 className="text-xl font-semibold mb-2">Daily Attendance Comparison</h2>
               {finalCombinedAttendanceData.length > 0 ? (
                 <LineChart width={1500} height={300} data={finalCombinedAttendanceData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="weekRange" />
-                  <YAxis domain={[0, 100]} unit="%" />
-                  <Tooltip content={<CustomTooltip />} />
+                  <XAxis dataKey="date" tickFormatter={(date) => new Date(date).toLocaleDateString()} />
+                  <YAxis domain={[0, 1]} ticks={[0, 1]} tickFormatter={(value) => value === 1 ? 'Present' : 'Absent'} />
+                  <Tooltip labelFormatter={(value) => new Date(value).toLocaleDateString()} />
                   <Legend verticalAlign="top" height={36} />
                   <Line type="monotone" dataKey="DBAS" stroke="#82ca9d" strokeWidth={2} dot={true} name={dbasCourseName} />
                   <Line type="monotone" dataKey="INFT" stroke="#8884d8" strokeWidth={2} dot={true} name={inftCourseName} />
                 </LineChart>
               ) : (
-                <p className="mt-4 text-lg font-semibold">No attendance data available.</p>
+                <p className="mt-4 text-lg font-semibold">No attendance data available for comparison.</p>
               )}
             </div>
           </div>
@@ -767,3 +735,4 @@ export default function StudentDetails() {
     </>
   );
 }
+
