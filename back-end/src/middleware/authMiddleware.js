@@ -31,7 +31,7 @@ function verifyAndRefreshToken(req, res, next) {
 
 function generateToken(userData) {
   return jwt.sign(userData, process.env.JWT_SECRET_KEY, {
-    expiresIn: '5m', // Token expiration time
+    expiresIn: '24h', // Token expiration time
   });
 }
 
