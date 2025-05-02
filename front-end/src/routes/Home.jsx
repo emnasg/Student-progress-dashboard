@@ -105,25 +105,24 @@ export default function Home() {
 
         const data = await response.json();
         setCourseOfferings([
-            ...data.data,
-            {
-              course_offering_code: "2001",
-              course_code: "ICOM1000",
-              course_name: "Professional Practices for IT",
-              date_added: "2025-03-02T16:03:17.838Z",
-              archived: true,
-              user_id: 0,
-            },
-            {
-              course_offering_code: "2002",
-              course_code: "INFT4100",
-              course_name: "Work Experience",
-              date_added: "2025-04-02T16:03:17.838Z",
-              archived: false,
-              user_id: 0,
-            },
-          ]);
-   
+          ...data.data,
+          {
+            course_offering_code: "2001",
+            course_code: "ICOM1000",
+            course_name: "Professional Practices for IT",
+            date_added: "2025-03-02T16:03:17.838Z",
+            archived: true,
+            user_id: 0,
+          },
+          {
+            course_offering_code: "2002",
+            course_code: "INFT4100",
+            course_name: "Work Experience",
+            date_added: "2025-04-02T16:03:17.838Z",
+            archived: false,
+            user_id: 0,
+          },
+        ]);
       } catch (error) {
         console.error("Error fetching courses:", error);
       }
