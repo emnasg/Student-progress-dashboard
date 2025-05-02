@@ -30,7 +30,7 @@ const uploadCSVFiles = async (req, res) => {
           file_name: fileName,
           faculty_user_id: userId,
           upload_date: new Date(),
-          status: 'processing',
+          status: 'Pending',
           date_added: new Date()
         },
       });
@@ -41,11 +41,14 @@ const uploadCSVFiles = async (req, res) => {
         let parsedData;
         let recordCount = 0;
 
-        if (fileDetails.type.toLowerCase() === 'attendance') {
+        const fileType = fileDetails.type.toLowerCase();
+        console.log('Detected file type:', fileType);
+        
+        if (fileType === 'attendance') {
           // Process as attendance CSV
           parsedData = await parseAttendanceCsv(fileContent);
           recordCount = await processAttendanceData(parsedData, fileDetails);
-        } else if (fileDetails.type.toLowerCase() === 'grades') {
+        } else if (fileType === 'grades' || fileType === 'gradesexport' || fileType.includes('grades')) {
           // Process as grades CSV
           parsedData = await parseGradesCsv(fileContent);
           recordCount = await processGradesData(parsedData, fileDetails);
@@ -57,7 +60,7 @@ const uploadCSVFiles = async (req, res) => {
         await prisma.upload_CSV_History.update({
           where: { upload_id: uploadRecord.upload_id },
           data: {
-            status: 'completed',
+            status: 'Completed',
             record_count: recordCount,
           },
         });
@@ -76,7 +79,7 @@ const uploadCSVFiles = async (req, res) => {
         await prisma.upload_CSV_History.update({
           where: { upload_id: uploadRecord.upload_id },
           data: {
-            status: 'error',
+            status: 'Failed',
             error_log: error.message,
           },
         });
@@ -189,32 +192,52 @@ async function processAttendanceData(attendanceData, fileDetails) {
 
     // Process attendance records
     for (const [date, status] of Object.entries(student.attendance)) {
-      if (status) {
-        // Find or create attendance status
-        const attendanceStatus = await prisma.attendance_Status.upsert({
-          where: { status_code: status },
-          update: {},
-          create: {
-            status_code: status,
-          },
-        });
-
-        // Create attendance item
-        await prisma.attendance_Item.create({
-          data: {
-            session_name: date,
-            attendance_status_id: attendanceStatus.attendance_status_id,
-            enrollment_id: enrollment.enrollment_id,
-          },
-        });
-
-        recordCount++;
+      // Skip empty or dash status values
+      if (!status || status === '-' || status.trim() === '') {
+        continue;
       }
+      
+      // Map the status to a valid status code if needed
+      // Valid status codes: 'P', 'AA', 'L', 'A', 'CC', 'SD'
+      let validStatusCode = status;
+      
+      // If the status is not in the allowed list, map it to a default value
+      const allowedStatusCodes = ['P', 'AA', 'L', 'A', 'CC', 'SD'];
+      if (!allowedStatusCodes.includes(validStatusCode)) {
+        console.log(`Mapping invalid status code '${status}' to default 'P'`);
+        validStatusCode = 'P'; // Default to Present if unknown status
+      }
+      
+      // Find or create attendance status
+      let attendanceStatus = await prisma.attendance_Status.findFirst({
+        where: { status_code: validStatusCode }
+      });
+      
+      // If status doesn't exist, create it
+      if (!attendanceStatus) {
+        attendanceStatus = await prisma.attendance_Status.create({
+          data: {
+            status_code: validStatusCode,
+          },
+        });
+      }
+
+      // Create attendance item
+      await prisma.attendance_Item.create({
+        data: {
+          session_name: date,
+          attendance_status_id: attendanceStatus.attendance_status_id,
+          enrollment_id: enrollment.enrollment_id,
+        },
+      });
+
+      recordCount++;
     }
   }
 
   return recordCount;
 }
+
 
 // Process grades data and save to database
 async function processGradesData(gradesData, fileDetails) {
@@ -259,16 +282,26 @@ async function processGradesData(gradesData, fileDetails) {
   const categoryMap = new Map();
   for (const item of gradeItems) {
     if (!categoryMap.has(item.category)) {
-      const category = await prisma.grade_Category.upsert({
-        where: { category_name: item.category },
-        update: {
-          category_weight: item.categoryWeight,
-        },
-        create: {
-          category_name: item.category,
-          category_weight: item.categoryWeight,
-        },
+      // Find category by name
+      let category = await prisma.grade_Category.findFirst({
+        where: { category_name: item.category }
       });
+      
+      // If category doesn't exist, create it
+      if (!category) {
+        category = await prisma.grade_Category.create({
+          data: {
+            category_name: item.category,
+            category_weight: item.categoryWeight,
+          },
+        });
+      } else {
+        // Update category weight if it exists
+        category = await prisma.grade_Category.update({
+          where: { category_id: category.category_id },
+          data: { category_weight: item.categoryWeight },
+        });
+      }
       categoryMap.set(item.category, category.category_id);
     }
   }
