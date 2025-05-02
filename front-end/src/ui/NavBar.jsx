@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 
 
-export default function Navbar({ students }) {
+export default function Navbar({ students, courses }) {
     return (
         <nav className="bg-cyan-500 border-b">
             <div className="max-w-screen-lg mx-auto flex items-center justify-between p-4">
@@ -27,7 +27,7 @@ export default function Navbar({ students }) {
                                 Students
                             </Link>
                         </li>
-                        {/*
+                        
                         <li>
                             <Link
                                 to={`/courses`}
@@ -36,7 +36,7 @@ export default function Navbar({ students }) {
                                 Courses
                             </Link>
                         </li>
-                        */}
+                        
                         <li>
                             <Link
                                 to="/csv"
