@@ -1,11 +1,19 @@
 const courseOfferingService = require('../services/courseOfferingService');
+const { sendSuccessResponse, sendErrorResponse } = require('../helpers/responseHelper');
+const messages = require('../helpers/messagesHelper');
 
 const getAllCourseOfferings = async (req, res) => {
   try {
+    // Fetch all course offerings from the service
     const courseOfferings = await courseOfferingService.getAllCourseOfferings();
-    res.status(200).json(courseOfferings);
+
+    // Send a success response with the data
+    sendSuccessResponse(res, courseOfferings, messages.courseOffering.FETCH_SUCCESS,200);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Error fetching course offerings:', error);
+
+    // Send an error response
+    sendErrorResponse(res, 'FETCH_FAILED', messages.courseOffering.FETCH_FAILED, 500, { error: error.message });
   }
 };
 
