@@ -88,7 +88,7 @@ export default function Home() {
                         course_code: "CS101",
                         course_name: "Introduction to Computer Science",
                         date_added: "2025-04-01T12:24:54.964Z", // More than two weeks ago
-                        archived: true,
+                        archived: false,
                     },
                     {
                         course_offering_code: "CO124",
