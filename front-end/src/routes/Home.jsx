@@ -1,13 +1,12 @@
-import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { useLocation, useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import CourseList from "../ui/CourseList";
+import CourseUpdatesReport from "../ui/CourseUpdatesReport";
+import FailingAttendanceReport from "../ui/FailingAttendanceReport";
+import FailingGradesReport from "../ui/FailingGradesReport";
 import Navbar from "../ui/NavBar";
 import StudentTable from "../ui/StudentTable";
-import FailingGradesReport from "../ui/FailingGradesReport";
-import FailingAttendanceReport from "../ui/FailingAttendanceReport";
-import CourseUpdatesReport from "../ui/CourseUpdatesReport";
-import CourseList from "../ui/CourseList";
 
 // This is home page
 export default function Home() {
@@ -206,7 +205,7 @@ export default function Home() {
         </div>
       )}
 
-      <Navbar students={students} />
+      <Navbar students={students} courses={courseOfferings} />
       {courseOfferings.length > 0 ? (
         <>
           <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
