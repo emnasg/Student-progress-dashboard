@@ -17,6 +17,8 @@ router.get('/', courseOfferingController.getAllCourseOfferings);
  *     responses:
  *       200:
  *         description: A list of course offerings
+ *         security:
+ *           - authentication: []
  *         content:
  *           application/json:
  *             schema:

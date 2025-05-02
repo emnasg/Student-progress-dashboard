@@ -108,3 +108,15 @@ INSERT INTO Course_offering (course_offering_code, course_code, course_name, use
 ('COF1003', 'DBASD7000', 'Database Systems and Design', 2),
 ('COF1004', 'NETWD8000', 'Networking and Security Basics', 2),
 ('COF1005', 'DEVOP9000', 'DevOps and Cloud Deployment', 3);
+
+CREATE TABLE Upload_CSV_History (
+    upload_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    file_name TEXT NOT NULL,
+    faculty_user_id INTEGER NOT NULL,
+    upload_date DATETIME NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('Pending', 'Completed', 'Failed')),
+    record_count INTEGER,
+    error_log TEXT,
+    date_added DATETIME NOT NULL,
+    FOREIGN KEY (faculty_user_id) REFERENCES User(user_id)
+);
