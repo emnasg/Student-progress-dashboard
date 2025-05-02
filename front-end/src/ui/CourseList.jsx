@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArchive, faReply } from "@fortawesome/free-solid-svg-icons";
 
@@ -39,9 +40,12 @@ export default function CourseList({
                     {filteredCourseOfferings.map((course, index) => (
                         <React.Fragment key={index}>
                             <li className="mb-2 flex justify-between items-center">
-                                <span>
+                                <Link
+                                    to={`/course/${course.course_offering_code}`}
+                                    className="text-blue-500 hover:underline"
+                                >
                                     {course.course_offering_code} - {course.course_code}: {course.course_name}
-                                </span>
+                                </Link>
 
                                 {course.archived === false ? (
                                     <FontAwesomeIcon

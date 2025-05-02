@@ -10,6 +10,7 @@ import Home from './routes/Home';
 import Login from './routes/Login'; // <-- 👈 Add this import
 import StudentDetails from './routes/StudentDetails';
 import Students from './routes/Students';
+import CourseDetails from './routes/CourseDetails';
 
 // CSS
 import './index.css';
@@ -38,7 +39,11 @@ const router = createBrowserRouter([
   {
     path: "/courses",
     element: <Courses />
-  }
+  },
+  {
+    path: "/course/:courseOfferingCode",
+    element: <CourseDetails />
+}
 ]);
 
 createRoot(document.getElementById('root')).render(
