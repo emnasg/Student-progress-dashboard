@@ -1,9 +1,11 @@
 import React from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useLocation } from "react-router-dom";
 import Navbar from "../ui/NavBar";
 
 export default function CourseDetails() {
   const { courseOfferingCode } = useParams();
+  const location = useLocation();
+  const { course } = location.state || {};
 
   return (
     <>
@@ -14,7 +16,16 @@ export default function CourseDetails() {
           <p>
             <strong>Course Offering Code:</strong> {courseOfferingCode}
           </p>
-          {/* Add more details here as needed */}
+          <p>
+            <strong>Course Code:</strong> {course?.course_code || "N/A"}
+          </p>
+          <p>
+            <strong>Course Name:</strong> {course?.course_name || "N/A"}
+          </p>
+          <p>
+            <strong>Archived:</strong> {course?.archived ? "Yes" : "No"}
+          </p>
+          {/* Add more course details here as needed */}
         </div>
       </div>
     </>
