@@ -2,7 +2,14 @@ const fs = require("fs");
 const Papa = require("papaparse"); 
 
 // Returns an object with the following properties:
-// { courseCode: string, section: string | null, courseName: string, teacherName: string, type: string, date: string }
+// { 
+//   courseCode: string, 
+//   section: string, 
+//   courseName: string, 
+//   teacherName: string, 
+//   type: string, 
+//   date: string 
+// }
 function parseFileName(filePath) {
   // Find the last dot in the file path to remove the file extension
   const lastDotIndex = filePath.lastIndexOf(".");
@@ -13,15 +20,16 @@ function parseFileName(filePath) {
   // Extract the first 8 characters as the course code
   const courseCode = filePath.slice(0, 8);
 
-  let section = null; // Initialize section as null
   let courseDetails = filePath.slice(8); // Extract the remaining part of the file name
 
-  // Check if the next 4 characters represent a section
+  // Check if the next 4 characters represent a section (offering code)
   const possibleSection = courseDetails.slice(0, 4);
-  if (/^\d{4}$/.test(possibleSection)) {
-    section = possibleSection; // Assign section if it matches the pattern
-    courseDetails = courseDetails.slice(4); // Remove the section from course details
+  if (!/^\d{4}$/.test(possibleSection)) {
+    throw new Error("Missing or invalid course offering code. Expected format: 4 digits");
   }
+  
+  const section = possibleSection; // Assign the section (now required)
+  courseDetails = courseDetails.slice(4); // Remove the section from course details
 
   // Find the first underscore to separate course and teacher names
   const firstUnderscorePos = courseDetails.indexOf("_");
@@ -60,15 +68,21 @@ function parseFileName(filePath) {
 }
 
 // Returns a Promise that resolves to an array of student objects with the following structure:
-// [{ firstName: string, lastName: string, username: string, orgDefinedId: string, attendance: object, ...summaryFields }]
-function parseAttendanceCsv(filePath) {
+// [{ 
+//    firstName: string, 
+//    lastName: string, 
+//    username: string, 
+//    orgDefinedId: string, 
+//    attendance: object, 
+//    ...summaryFields 
+// }]
+function parseAttendanceCsv(fileContent) {
   return new Promise((resolve, reject) => {
-    const fileStream = fs.createReadStream(filePath); // Create a readable stream for the file
 
     const results = []; // Array to store parsed student data
     let headers = []; // Array to store CSV headers
 
-    Papa.parse(fileStream, {
+    Papa.parse(fileContent, {
       header: true, // Treat the first row as headers
       skipEmptyLines: true, // Skip empty lines in the CSV
       transformHeader: (header) => header.trim().replace(/^"|"$/g, ""), // Clean up headers
@@ -113,16 +127,35 @@ function parseAttendanceCsv(filePath) {
 }
 
 // Returns a Promise that resolves to an object with the following structure:
-// { students: array of student objects, gradeItems: array of grade item metadata }
-function parseGradesCsv(filePath) {
+// { 
+//   students: array of student objects, 
+//   gradeItems: array of grade item metadata 
+// }
+// Each student object has the following structure:
+// {
+//   orgDefinedId: string,
+//   lastName: string,
+//   firstName: string,
+//   grades: array of grade objects
+//   ...summaryFields
+// }
+// Each grade object has the following structure:
+// {
+//   itemName: string,
+//   score: number,
+//   maxPoints: number,
+//   weight: number,
+//   category: string,
+//   categoryWeight: number
+// }
+function parseGradesCsv(fileContent) {
   return new Promise((resolve, reject) => {
-    const fileStream = fs.createReadStream(filePath); // Create a readable stream for the file
 
     let headers = []; // Array to store CSV headers
     const gradeItems = []; // Array to store grade item metadata
     const results = []; // Array to store parsed student data
 
-    Papa.parse(fileStream, {
+    Papa.parse(fileContent, {
       header: true, // Treat the first row as headers
       skipEmptyLines: true, // Skip empty lines in the CSV
       transformHeader: (header) => header.trim().replace(/^"|"$/g, ""), // Clean up headers
