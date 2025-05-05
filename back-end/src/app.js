@@ -2,7 +2,6 @@ const express = require('express');
 const swaggerSetup = require('./swagger');
 const cors = require('cors');
 const {verifyAndRefreshToken} = require('./middleware/authMiddleware');
-// const uploadRoutes = require('./routes/uploadRoutes')
 
 const app = express();
 
