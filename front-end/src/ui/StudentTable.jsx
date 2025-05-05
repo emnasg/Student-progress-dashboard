@@ -44,7 +44,6 @@ export default function StudentTable({ students }) {
         }));
     };
 
-    const maxAvgGrade = Math.max(...studentsWithGrades.map(student => student.avg_grade)); // Highest average grade
     const maxGrade = Math.max(...gradesMatrix.flat()); // Maximum grade across all grades
 
     const getGradeColor = (grade, maxGrade) => {
@@ -120,7 +119,7 @@ export default function StudentTable({ students }) {
                                     {student.last_name}
                                 </Link>
                             </td>
-                            <td className={`px-4 py-2 text-center ${getGradeColor(student.avg_grade, maxAvgGrade)}`}>
+                            <td className={`px-4 py-2 text-center`}>
                                 <b>{student.avg_grade}</b>
                             </td>
                             <td className={`px-4 py-2 text-center ${getGradeColor(student.lowest_grade, maxGrade)}`}>
