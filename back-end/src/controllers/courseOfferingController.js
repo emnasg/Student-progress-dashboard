@@ -24,7 +24,6 @@ const getCourseOfferingById = async (req, res) => {
     
     // Fetch all course offerings from the service
     const courseOfferings = await courseOfferingService.getCourseOfferingById(id);
-    console.log("🚀 ~ getCourseOfferingById ~ courseOfferings:", courseOfferings)
 
     // Send a success response with the data
     sendSuccessResponse(res, courseOfferings, messages.courseOffering.FETCH_SUCCESS, 200);
