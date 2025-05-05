@@ -98,7 +98,7 @@ export default function Csv() {
 
     for (const file of filesToUpload) {
       const formData = new FormData();
-      formData.append("files", file); // Ensure the field name matches the backend
+      formData.append("files", file);
 
       try {
         setCurrentFile(file.name); // Set the current file being uploaded
