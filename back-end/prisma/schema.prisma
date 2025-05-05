@@ -33,8 +33,8 @@ model Course {
 }
 
 model Course_Student {
-  enrollment_id          Int                  @id @default(autoincrement())
-  org_defined_id         Int?
+  enrollment_id          Int               @id @default(autoincrement())
+  org_defined_id         String?
   course_offering_code   String?
   calculated_final_grade Float?
   date_added             DateTime?            @default(now())
@@ -42,6 +42,14 @@ model Course_Student {
   Course_offering_old    Course_offering_old? @relation(fields: [course_offering_code], references: [course_offering_code], onDelete: NoAction, onUpdate: NoAction)
   Student                Student?             @relation(fields: [org_defined_id], references: [org_defined_id], onDelete: NoAction, onUpdate: NoAction)
   Grade_Item             Grade_Item[]
+}
+
+model Course {
+  course_id     Int              @id @default(autoincrement())
+  course_code   String           @unique
+  course_name   String?
+  date_added    DateTime?        @default(now())
+  Course_offering Course_offering[]
 }
 
 model Course_offering {
@@ -56,13 +64,14 @@ model Course_offering {
 
 model Course_offering_old {
   course_offering_code String           @id
-  course_code          String?
-  course_name          String?
-  date_added           DateTime?        @default(now())
-  user_id              Int?
-  archived             Boolean?         @default(false)
-  Course_Student       Course_Student[]
-  Student_Note         Student_Note[]
+  course_id           Int?
+  course_code         String?
+  date_added          DateTime?        @default(now())
+  user_id             Int?
+  archived            Boolean?         @default(false)
+  Course              Course?          @relation(fields: [course_id], references: [course_id], onDelete: NoAction, onUpdate: NoAction)
+  Course_Student      Course_Student[]
+  Student_Note        Student_Note[]
 }
 
 model Grade_Category {
@@ -89,7 +98,7 @@ model Grade_Item {
 }
 
 model Student {
-  org_defined_id Int              @id @default(autoincrement())
+  org_defined_id String           @id
   first_name     String
   last_name      String
   date_added     DateTime?        @default(now())
@@ -103,7 +112,7 @@ model Student_Note {
   date_added           DateTime?            @default(now())
   date_modified        DateTime?
   user_id              Int
-  student_id           Int
+  student_id           String
   course_offering_code String?
   attachments          Bytes?
   private              Boolean?             @default(false)
