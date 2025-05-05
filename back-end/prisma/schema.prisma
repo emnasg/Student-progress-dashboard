@@ -13,8 +13,8 @@ model Attendance_Item {
   attendance_status_id Int?
   enrollment_id        Int?
   date_added           DateTime?          @default(now())
-  Course_Student       Course_Student?    @relation(fields: [enrollment_id], references: [enrollment_id], onDelete: NoAction, onUpdate: NoAction)
   Attendance_Status    Attendance_Status? @relation(fields: [attendance_status_id], references: [attendance_status_id], onDelete: NoAction, onUpdate: NoAction)
+  Course_Student       Course_Student?    @relation(fields: [enrollment_id], references: [enrollment_id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 model Attendance_Status {
@@ -26,42 +26,33 @@ model Attendance_Status {
 
 model Course {
   course_id       Int               @id @default(autoincrement())
-  course_code     String
-  course_name     String
+  course_code     String            @unique
+  course_name     String?
   date_added      DateTime?         @default(now())
   Course_offering Course_offering[]
 }
 
 model Course_Student {
-  enrollment_id          Int                  @id @default(autoincrement())
-  org_defined_id         Int?
+  enrollment_id          Int               @id @default(autoincrement())
+  org_defined_id         String?
   course_offering_code   String?
   calculated_final_grade Float?
-  date_added             DateTime?            @default(now())
+  date_added             DateTime?         @default(now())
   Attendance_Item        Attendance_Item[]
-  Course_offering_old    Course_offering_old? @relation(fields: [course_offering_code], references: [course_offering_code], onDelete: NoAction, onUpdate: NoAction)
-  Student                Student?             @relation(fields: [org_defined_id], references: [org_defined_id], onDelete: NoAction, onUpdate: NoAction)
+  Student                Student?          @relation(fields: [org_defined_id], references: [org_defined_id], onDelete: NoAction, onUpdate: NoAction)
+  Course_offering        Course_offering?  @relation(fields: [course_offering_code], references: [course_offering_code], onDelete: NoAction, onUpdate: NoAction)
   Grade_Item             Grade_Item[]
 }
 
 model Course_offering {
-  course_offering_code String    @id
-  course_id            Int?
-  date_added           DateTime?
-  user_id              Int?
-  archived             Boolean?
-  User                 User?     @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
-  Course               Course?   @relation(fields: [course_id], references: [course_id], onDelete: NoAction, onUpdate: NoAction)
-}
-
-model Course_offering_old {
   course_offering_code String           @id
+  course_id            Int?
   course_code          String?
-  course_name          String?
   date_added           DateTime?        @default(now())
   user_id              Int?
   archived             Boolean?         @default(false)
   Course_Student       Course_Student[]
+  Course               Course?          @relation(fields: [course_id], references: [course_id], onDelete: NoAction, onUpdate: NoAction)
   Student_Note         Student_Note[]
 }
 
@@ -84,12 +75,12 @@ model Grade_Item {
   category_id    Int?
   date_added     DateTime?       @default(now())
   enrollment_id  Int?
-  Course_Student Course_Student? @relation(fields: [enrollment_id], references: [enrollment_id], onDelete: NoAction, onUpdate: NoAction)
   Grade_Category Grade_Category? @relation(fields: [category_id], references: [category_id], onDelete: NoAction, onUpdate: NoAction)
+  Course_Student Course_Student? @relation(fields: [enrollment_id], references: [enrollment_id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 model Student {
-  org_defined_id Int              @id @default(autoincrement())
+  org_defined_id String           @id
   first_name     String
   last_name      String
   date_added     DateTime?        @default(now())
@@ -98,18 +89,18 @@ model Student {
 }
 
 model Student_Note {
-  note_id              Int                  @id @default(autoincrement())
+  note_id              Int              @id @default(autoincrement())
   text                 String
-  date_added           DateTime?            @default(now())
+  date_added           DateTime?        @default(now())
   date_modified        DateTime?
   user_id              Int
-  student_id           Int
+  student_id           String
   course_offering_code String?
   attachments          Bytes?
-  private              Boolean?             @default(false)
-  Course_offering_old  Course_offering_old? @relation(fields: [course_offering_code], references: [course_offering_code], onDelete: NoAction, onUpdate: NoAction)
-  Student              Student              @relation(fields: [student_id], references: [org_defined_id], onDelete: NoAction, onUpdate: NoAction)
-  User                 User                 @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  private              Boolean?         @default(false)
+  User                 User             @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  Student              Student          @relation(fields: [student_id], references: [org_defined_id], onDelete: NoAction, onUpdate: NoAction)
+  Course_offering      Course_offering? @relation(fields: [course_offering_code], references: [course_offering_code], onDelete: NoAction, onUpdate: NoAction)
 }
 
 model Upload_CSV_History {
@@ -132,7 +123,6 @@ model User {
   password           String?
   date_added         DateTime?            @default(now())
   admin              Boolean?             @default(false)
-  Course_offering    Course_offering[]
   Student_Note       Student_Note[]
   Upload_CSV_History Upload_CSV_History[]
 }
