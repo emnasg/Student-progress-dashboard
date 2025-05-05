@@ -23,8 +23,18 @@ const messages = {
     FETCH_SUCCESS: 'Attendance status(es) fetched successfully',
     FETCH_FAILED: 'Failed to fetch attendance status record(s)',
   },
-  
-  success: 'Operation successful',
+  student: {
+    FETCH_SUCCESS: 'Student fetched successfully',
+    FETCH_FAILED: 'Failed to fetch student',
+    NOT_FOUND: 'Student not found',
+  },
+
+  SUCCESS: 'Operation successful',
+  NO_DATA_FOUND: 'No data found',
+  ERROR: 'An error occurred',
+  NOT_FOUND: 'NOT_FOUND',
+  FETCH_FAILED: 'Failed to fetch data',
+
 };
 
 module.exports = messages;
