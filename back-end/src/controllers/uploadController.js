@@ -119,6 +119,19 @@ const getUploadHistory = async (req, res) => {
   }
 };
 
+// Get 1 upload history record
+const getOneUploadHistoryRecord = async (req, res) => {
+  const uploadId = Number(req.params.uploadId)
+  try {
+    const record = await prisma.upload_CSV_History.findUnique({
+      where: { upload_id: uploadId }
+    });
+    sendSuccessResponse(res, record, 'Upload record retrieved successfully', 200);
+  } catch (error) {
+    sendErrorResponse(res, 'HISTORY_FAILED', 'Failed to retrieve upload history record', 500, { error: error.message });
+  }
+};
+
 // Process attendance data and save to database
 async function processAttendanceData(attendanceData, fileDetails) {
   let recordCount = 0;
@@ -454,5 +467,6 @@ async function processGradesData(gradesData, fileDetails) {
 
 module.exports = {
   uploadCSVFiles,
-  getUploadHistory
+  getUploadHistory,
+  getOneUploadHistoryRecord
 };
