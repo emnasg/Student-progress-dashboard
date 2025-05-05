@@ -136,3 +136,10 @@ model User {
   Student_Note       Student_Note[]
   Upload_CSV_History Upload_CSV_History[]
 }
+
+model Course {
+  course_id     Int      @id @default(autoincrement())
+  course_code   String
+  course_name   String
+  date_added    DateTime @default(now())
+}
