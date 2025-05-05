@@ -129,13 +129,11 @@ CREATE TABLE Course (
     date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-ALTER TABLE Course_offering RENAME TO Course_offering_old;
+ALTER TABLE Course_offering RENAME TO Course_offering_ignore;
 
 CREATE TABLE Course_offering (
     course_offering_code TEXT PRIMARY KEY,
     course_id INTEGER,
-    course_code TEXT,
-    course_name TEXT,
     date_added DATETIME,
     user_id INTEGER,
     archived BOOLEAN,
