@@ -120,3 +120,25 @@ CREATE TABLE Upload_CSV_History (
     date_added DATETIME NOT NULL,
     FOREIGN KEY (faculty_user_id) REFERENCES User(user_id)
 );
+
+
+CREATE TABLE Course (
+    course_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    course_code TEXT NOT NULL,
+    course_name TEXT NOT NULL,
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE Course_offering RENAME TO Course_offering_old;
+
+CREATE TABLE Course_offering (
+    course_offering_code TEXT PRIMARY KEY,
+    course_id INTEGER,
+    course_code TEXT,
+    course_name TEXT,
+    date_added DATETIME,
+    user_id INTEGER,
+    archived BOOLEAN,
+    FOREIGN KEY (course_id) REFERENCES Course(course_id),
+    FOREIGN KEY (user_id) REFERENCES User(user_id)
+);
