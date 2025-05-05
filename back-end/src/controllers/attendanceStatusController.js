@@ -19,16 +19,16 @@ const getAllAttendanceStatuses = async (req, res) => {
 
 const getAttendanceStatus = async (req, res) => {
   try {
-    // Fetch all courses from the service
-    const attendanceStatus = await attendanceStatusService.getAttendanceStatus();
+    const attendanceStatusId = Number(req.params.attendanceStatusId);
+    const attendanceStatus = await attendanceStatusService.getAttendanceStatus(attendanceStatusId);
 
     // Send a success response with the data
-    sendSuccessResponse(res, attendanceStatus, messages.attendanceStatusService.FETCH_SUCCESS,200);
+    sendSuccessResponse(res, attendanceStatus, messages.attendanceStatuses.FETCH_SUCCESS,200);
   } catch (error) {
     console.error('Error fetching attendance status:', error);
 
     // Send an error response
-    sendErrorResponse(res, 'FETCH_FAILED', messages.attendanceStatusService.FETCH_FAILED, 500, { error: error.message });
+    sendErrorResponse(res, 'FETCH_FAILED', messages.attendanceStatuses.FETCH_FAILED, 500, { error: error.message });
   }
 };
 

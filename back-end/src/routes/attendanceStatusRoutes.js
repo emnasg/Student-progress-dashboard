@@ -39,34 +39,50 @@ router.get('/:attendanceStatusId', attendanceStatusController.getAttendanceStatu
  * @swagger
  * /attendanceStatus/{attendanceStatusId}:
  *   get:
- *     summary: Retrieve a specific attendance status by attendance_status_id
- *     tags: 
- *          - Attendance Status
+ *     summary: Retrieve a specific attendance status
+ *     tags:
+ *       - Attendance Status
+ *     parameters:
+ *       - name: attendanceStatusId
+ *         in: path
+ *         required: true
+ *         description: The ID of the attendance status to retrieve
+ *         schema:
+ *           type: integer
  *     responses:
  *       200:
- *         description: A list of courses
- *         security:
- *           - authentication: []
+ *         description: Attendance status fetched successfully
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   course_offering_code:
- *                     type: string
- *                   course_code:
- *                     type: string
- *                   course_name:
- *                     type: string
- *                   date_added:
- *                     type: string
- *                     format: date-time
- *                   archived:
- *                     type: boolean
- *                   user_id:
- *                     type: integer
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 statusCode:
+ *                   type: integer
+ *                   example: 200
+ *                 message:
+ *                   type: string
+ *                   example: Attendance status(es) fetched successfully
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     attendance_status_id:
+ *                       type: integer
+ *                       example: 1
+ *                     status_code:
+ *                       type: string
+ *                       example: "P"
+ *                     date_added:
+ *                       type: string
+ *                       format: date-time
+ *                       example: "2025-05-05T16:23:46.908Z"
+ *       404:
+ *         description: Attendance status not found
+ *       500:
+ *         description: Failed to fetch attendance status
  */
 
 module.exports = router;
