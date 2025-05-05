@@ -5,7 +5,7 @@ import CourseList from "../ui/CourseList";
 import CourseUpdatesReport from "../ui/CourseUpdatesReport";
 import FailingAttendanceReport from "../ui/FailingAttendanceReport";
 import FailingGradesReport from "../ui/FailingGradesReport";
-import Navbar from "../ui/NavBar";
+import Navbar from "../ui/Navbar";
 import StudentTable from "../ui/StudentTable";
 
 // This is home page

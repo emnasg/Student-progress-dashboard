@@ -63,15 +63,40 @@ export default function Csv() {
       return;
     }
 
-    const validFiles = files.filter((file) =>
-      file.name.toLowerCase().endsWith(".csv")
-    );
+    // Filter files to keep only the most recent ones based on their timestamps
+    const uniqueFiles = {};
+    files.forEach((file) => {
+      // Regex to split the name and timestamp (supports both grades/attendance formats)
+      const match = file.name.match(
+        /^(.*?)(?:_(\d{4}-\d{2}-\d{2}T\d{6})|_(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}))?\.csv$/
+      );
+      if (match) {
+        const baseName = match[1]; // Extract the base name
+        const timestamp = match[2] || match[3]; // Extract the timestamp (either format)
+
+        // Parse the timestamp into a Date object
+        const parsedTimestamp = timestamp
+          ? new Date(timestamp.replace(/-/g, ":").replace("T", " "))
+          : new Date(0);
+
+        // Keep the file with the most recent timestamp
+        if (
+          !uniqueFiles[baseName] ||
+          uniqueFiles[baseName].timestamp < parsedTimestamp
+        ) {
+          uniqueFiles[baseName] = { file, timestamp: parsedTimestamp };
+        }
+      }
+    });
+
+    // Extract the files to upload
+    const filesToUpload = Object.values(uniqueFiles).map((entry) => entry.file);
 
     setIsUploading(true); // Set uploading state to true
     let completedFiles = 0;
     setUploadProgress(0); // Reset progress
 
-    for (const file of validFiles) {
+    for (const file of filesToUpload) {
       const formData = new FormData();
       formData.append("files", file); // Ensure the field name matches the backend
 
@@ -92,14 +117,21 @@ export default function Csv() {
         });
 
         if (!response.ok) {
+          setFiles([]);
           throw new Error(`Failed to upload ${file.name}`);
         }
 
+        const data = await response.json();
+        if (data.data.successfulUploads === 0) {
+          throw new Error(`${data.data.results[0].error}`);
+        }
         console.log(`Successfully uploaded ${file.name}`);
         completedFiles++;
 
         // Update total progress
-        setUploadProgress(Math.round((completedFiles / files.length) * 100));
+        setUploadProgress(
+          Math.round((completedFiles / filesToUpload.length) * 100)
+        );
       } catch (error) {
         console.error(error.message);
         alert(`Error uploading ${file.name}: ${error.message}`);
@@ -110,6 +142,11 @@ export default function Csv() {
     setUploadProgress(100); // Ensure progress bar stays at 100%
     setCurrentFile(""); // Clear current file indicator
     setIsUploading(false); // Set uploading state to false
+
+    // Display upload report
+    alert(
+      `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.`
+    );
   };
 
   return (
