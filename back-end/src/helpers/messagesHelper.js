@@ -25,7 +25,12 @@ const messages = {
     NOT_FOUND: 'Student not found',
   },
 
-  success: 'Operation successful',
+  SUCCESS: 'Operation successful',
+  NO_DATA_FOUND: 'No data found',
+  ERROR: 'An error occurred',
+  NOT_FOUND: 'NOT_FOUND',
+  FETCH_FAILED: 'Failed to fetch data',
+
 };
 
 module.exports = messages;
