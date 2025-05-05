@@ -26,7 +26,7 @@ model Attendance_Status {
 
 model Course_Student {
   enrollment_id          Int               @id @default(autoincrement())
-  org_defined_id         Int?
+  org_defined_id         String?
   course_offering_code   String?
   calculated_final_grade Float?
   date_added             DateTime?         @default(now())
@@ -80,7 +80,7 @@ model Grade_Item {
 }
 
 model Student {
-  org_defined_id Int              @id @default(autoincrement())
+  org_defined_id String           @id
   first_name     String
   last_name      String
   date_added     DateTime?        @default(now())
@@ -94,7 +94,7 @@ model Student_Note {
   date_added           DateTime?        @default(now())
   date_modified        DateTime?
   user_id              Int
-  student_id           Int
+  student_id           String
   course_offering_code String?
   attachments          Bytes?
   private              Boolean?         @default(false)

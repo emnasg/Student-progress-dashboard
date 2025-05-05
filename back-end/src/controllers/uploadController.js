@@ -194,27 +194,27 @@ async function processAttendanceData(attendanceData, fileDetails) {
     console.log(`Processing student: ${student.firstName} ${student.lastName} (${student.orgDefinedId})`);
     studentCount++;
     
-    // Parse the orgDefinedId correctly - remove any non-numeric characters
-    const cleanOrgId = student.orgDefinedId.replace(/\D/g, '');
-    const orgId = cleanOrgId ? parseInt(cleanOrgId) : 0;
+    // Format the orgDefinedId as a string and replace # with W
+    let formattedOrgId = student.orgDefinedId.toString().trim();
+    formattedOrgId = formattedOrgId.replace(/#/g, 'W');
     
-    console.log(`Parsed orgDefinedId: ${orgId}`);
+    console.log(`Formatted orgDefinedId: ${formattedOrgId}`);
     
     // Ensure student exists
     const studentRecord = await prisma.student.upsert({
-      where: { org_defined_id: orgId },
+      where: { org_defined_id: formattedOrgId },
       update: {
         first_name: student.firstName,
         last_name: student.lastName,
       },
       create: {
-        org_defined_id: orgId,
+        org_defined_id: formattedOrgId,
         first_name: student.firstName,
         last_name: student.lastName,
       },
     });
 
-    console.log(`Student record: ${studentRecord.student_id}, ${studentRecord.org_defined_id}`);
+    console.log(`Student record: ${studentRecord.org_defined_id}`);
 
     // Find existing enrollment or create a new one
     let enrollment = await prisma.course_Student.findFirst({
@@ -330,6 +330,9 @@ async function processGradesData(gradesData, fileDetails) {
 
   // Process each grade category
   const categoryMap = new Map();
+  // Map to store category points and max points
+  const categoryPointsMap = new Map();
+  
   for (const item of gradeItems) {
     if (!categoryMap.has(item.category)) {
       // Find category by name
@@ -343,6 +346,8 @@ async function processGradesData(gradesData, fileDetails) {
           data: {
             category_name: item.category,
             category_weight: item.categoryWeight,
+            points: 0,
+            max_points: 0
           },
         });
       } else {
@@ -353,6 +358,13 @@ async function processGradesData(gradesData, fileDetails) {
         });
       }
       categoryMap.set(item.category, category.category_id);
+      
+      // Initialize category points and max points
+      categoryPointsMap.set(item.category, {
+        points: 0,
+        maxPoints: 0,
+        categoryId: category.category_id
+      });
     }
   }
 
@@ -361,27 +373,27 @@ async function processGradesData(gradesData, fileDetails) {
     console.log(`Processing student: ${student.firstName} ${student.lastName} (${student.orgDefinedId})`);
     studentCount++;
     
-    // Parse the orgDefinedId correctly - remove any non-numeric characters
-    const cleanOrgId = student.orgDefinedId.replace(/\D/g, '');
-    const orgId = cleanOrgId ? parseInt(cleanOrgId) : 0;
+    // Format the orgDefinedId as a string and replace # with W
+    let formattedOrgId = student.orgDefinedId.toString().trim();
+    formattedOrgId = formattedOrgId.replace(/#/g, 'W');
     
-    console.log(`Parsed orgDefinedId: ${orgId}`);
+    console.log(`Formatted orgDefinedId: ${formattedOrgId}`);
     
     // Ensure student exists
     const studentRecord = await prisma.student.upsert({
-      where: { org_defined_id: orgId },
+      where: { org_defined_id: formattedOrgId },
       update: {
         first_name: student.firstName,
         last_name: student.lastName,
       },
       create: {
-        org_defined_id: orgId,
+        org_defined_id: formattedOrgId,
         first_name: student.firstName,
         last_name: student.lastName,
       },
     });
 
-    console.log(`Student record: ${studentRecord.student_id}, ${studentRecord.org_defined_id}`);
+    console.log(`Student record: ${studentRecord.org_defined_id}`);
 
     // Find existing enrollment or create a new one
     let enrollment = await prisma.course_Student.findFirst({
@@ -419,6 +431,13 @@ async function processGradesData(gradesData, fileDetails) {
         },
       });
       
+      // Update category points and max points
+      const categoryData = categoryPointsMap.get(grade.category);
+      if (categoryData) {
+        categoryData.points += grade.score;
+        categoryData.maxPoints += grade.maxPoints;
+      }
+      
       recordCount++;
     }
     
@@ -453,6 +472,18 @@ async function processGradesData(gradesData, fileDetails) {
     });
     
     console.log(`Calculated final grade for ${student.firstName} ${student.lastName}: ${calculatedFinalGrade.toFixed(2)}%`);
+  }
+
+  // Update all categories with their calculated points and max points
+  for (const [categoryName, categoryData] of categoryPointsMap.entries()) {
+    await prisma.grade_Category.update({
+      where: { category_id: categoryData.categoryId },
+      data: {
+        points: categoryData.points,
+        max_points: categoryData.maxPoints
+      }
+    });
+    console.log(`Updated category ${categoryName} with points=${categoryData.points}, max_points=${categoryData.maxPoints}`);
   }
 
   console.log(`Processed ${studentCount} students with ${recordCount} grade items`);

@@ -11,63 +11,152 @@ const Papa = require("papaparse");
 //   date: string 
 // }
 function parseFileName(filePath) {
+  console.log(`Parsing filename: ${filePath}`);
+  
   // Find the last dot in the file path to remove the file extension
   const lastDotIndex = filePath.lastIndexOf(".");
   if (lastDotIndex !== -1) {
     filePath = filePath.slice(0, lastDotIndex);
   }
 
-  // Extract course code and section using regex
-  // Format is expected to be: WEBD5555 (course code) followed by 7788 (offering code)
-  const courseCodeRegex = /^([A-Z]{4})(\d{4})(\d{4})/;
-  const match = filePath.match(courseCodeRegex);
+  // Extract the file components by splitting on underscores
+  const parts = filePath.split('_');
   
-  if (!match) {
-    throw new Error("Invalid file name format. Expected format: XXXX######## (e.g., WEBD55557788)");
+  // The first part contains course code, course name, teacher name, and possibly section
+  const mainPart = parts[0];
+  console.log(`Main part: ${mainPart}`);
+  
+  // Extract course code using regex - looking for a pattern like XXXX#### at the beginning
+  const courseCodeRegex = /^([A-Z]{4})(\d{4})/;
+  const courseMatch = mainPart.match(courseCodeRegex);
+  
+  if (!courseMatch) {
+    throw new Error("Could not identify course code in the format XXXX#### at the beginning of the filename");
   }
   
-  const coursePrefix = match[1]; // e.g., "WEBD"
-  const courseNumber = match[2]; // e.g., "5555"
-  const section = match[3]; // e.g., "7788"
-  
+  const coursePrefix = courseMatch[1]; // e.g., "WEBD"
+  const courseNumber = courseMatch[2]; // e.g., "5555"
   const courseCode = coursePrefix + courseNumber; // e.g., "WEBD5555"
+  console.log(`Extracted course code: ${courseCode}`);
   
-  let courseDetails = filePath.slice(coursePrefix.length + courseNumber.length + section.length); // Extract the remaining part of the file name
-
-  // Find the first underscore to separate course and teacher names
-  const firstUnderscorePos = courseDetails.indexOf("_");
-  const courseAndTeacherNames = courseDetails.slice(0, firstUnderscorePos);
-
-  // Extract the teacher's name using a regex pattern
-  const teacherNameMatch = courseAndTeacherNames.match(
-    /([A-Z][a-z]+),[A-Z][a-z]+$/
-  );
-  if (!teacherNameMatch) {
-    throw new Error("Could not find teacher name."); // Throw an error if teacher name is not found
+  // Extract teacher name - typically in the format "LastName,FirstName"
+  const teacherNameRegex = /([A-Z][a-z]+),([A-Z][a-z]+)/;
+  const teacherMatch = mainPart.match(teacherNameRegex);
+  
+  if (!teacherMatch) {
+    throw new Error("Could not identify teacher name in the format 'LastName,FirstName'");
   }
-
-  // Separate the course name and teacher name
-  const teacherStartIndex = courseAndTeacherNames.indexOf(teacherNameMatch[0]);
-  const courseName = courseAndTeacherNames.slice(0, teacherStartIndex).trim();
-  const teacherName = courseAndTeacherNames.slice(teacherStartIndex).trim();
-
-  // Extract type and date from the remaining part of the file name
-  const typeAndDatePart = courseDetails.slice(firstUnderscorePos + 1);
-  const secondUnderscorePos = typeAndDatePart.indexOf("_");
-  const lastUnderscorePos = typeAndDatePart.lastIndexOf("_");
-
-  const type = typeAndDatePart.slice(0, secondUnderscorePos).trim(); // Extract type
-  const dateRaw = typeAndDatePart.slice(lastUnderscorePos + 1).trim(); // Extract date
-
-  // Return the parsed details as an object
-  return {
+  
+  const teacherName = teacherMatch[0];
+  const teacherIndex = mainPart.indexOf(teacherName);
+  console.log(`Extracted teacher name: ${teacherName} at index ${teacherIndex}`);
+  
+  // Look for section/offering code - it could be before or after the teacher name
+  let section = '';
+  let sectionBeforeTeacher = false;
+  
+  // First, check if there are exactly 4 digits right after the course code (old format)
+  const sectionAfterCourseRegex = new RegExp(`^${courseCode}(\\d{4})`);
+  const sectionAfterCourseMatch = mainPart.match(sectionAfterCourseRegex);
+  
+  if (sectionAfterCourseMatch) {
+    section = sectionAfterCourseMatch[1];
+    sectionBeforeTeacher = true;
+    console.log(`Found section after course code: ${section}`);
+  } else {
+    // Check if there are 4 digits after the teacher name
+    const afterTeacherPart = mainPart.substring(teacherIndex + teacherName.length);
+    console.log(`After teacher part: ${afterTeacherPart}`);
+    
+    // Look for 4 consecutive digits
+    const digitMatch = afterTeacherPart.match(/(\d{4})/);
+    if (digitMatch) {
+      section = digitMatch[1];
+      console.log(`Found section after teacher name: ${section}`);
+    } else {
+      // If we still don't have a section, look for any 4-digit number in the main part
+      // that is not the course number
+      const allDigitMatches = [...mainPart.matchAll(/(\d{4})/g)];
+      console.log(`All 4-digit matches: ${JSON.stringify(allDigitMatches.map(m => m[1]))}`);
+      
+      // Filter out the course number we already identified
+      const potentialSections = allDigitMatches
+        .map(match => match[1])
+        .filter(digits => digits !== courseNumber);
+      
+      console.log(`Potential sections after filtering: ${JSON.stringify(potentialSections)}`);
+      
+      if (potentialSections.length > 0) {
+        section = potentialSections[0]; // Take the first potential section code
+        
+        // Determine if this section is before or after the teacher name
+        const sectionIndex = mainPart.indexOf(section);
+        sectionBeforeTeacher = sectionIndex < teacherIndex;
+        console.log(`Found section elsewhere: ${section} (before teacher: ${sectionBeforeTeacher})`);
+      }
+    }
+  }
+  
+  // Extract course name
+  let courseName = '';
+  if (sectionBeforeTeacher) {
+    // If section is before teacher, course name is between course code + section and teacher name
+    const courseNameStartIndex = courseCode.length + section.length;
+    courseName = mainPart.substring(courseNameStartIndex, teacherIndex).trim();
+  } else {
+    // If section is after teacher or not found, course name is between course code and teacher name
+    const courseNameStartIndex = courseCode.length;
+    courseName = mainPart.substring(courseNameStartIndex, teacherIndex).trim();
+  }
+  
+  // Clean up course name - remove any parenthetical sections like (B)
+  courseName = courseName.replace(/\([A-Z]\)/g, '').trim();
+  console.log(`Extracted course name: ${courseName}`);
+  
+  // Extract type from the second part (if available)
+  const type = parts.length > 1 ? parts[1] : '';
+  
+  // Extract date from the last part (if available)
+  const date = parts.length > 2 ? parts[parts.length - 1] : '';
+  
+  // If we still don't have a section code, generate a fallback one
+  if (!section) {
+    // Use a hash of the course code and teacher name as a fallback
+    section = Math.abs(courseCode.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 10000).toString().padStart(4, '0');
+    console.log(`Could not find section code in filename. Using generated code: ${section}`);
+  }
+  
+  // Check if the section is actually in the filename
+  if (filePath.indexOf(section) === -1) {
+    console.warn(`Warning: Extracted section code ${section} not found in original filename. This might be incorrect.`);
+    
+    // Try to find the actual section code in the filename by looking at all 4-digit sequences
+    const allDigitsInFilename = [...filePath.matchAll(/(\d{4})/g)];
+    console.log(`All 4-digit sequences in filename: ${JSON.stringify(allDigitsInFilename.map(m => m[1]))}`);
+    
+    // Filter out the course number and already extracted section
+    const otherDigitSequences = allDigitsInFilename
+      .map(match => match[1])
+      .filter(digits => digits !== courseNumber && digits !== section);
+    
+    if (otherDigitSequences.length > 0) {
+      console.log(`Found other potential section codes: ${JSON.stringify(otherDigitSequences)}`);
+      console.log(`Using ${otherDigitSequences[0]} instead of ${section}`);
+      section = otherDigitSequences[0];
+    }
+  }
+  
+  const result = {
     courseCode,
     section,
     courseName,
     teacherName,
     type,
-    date: dateRaw,
+    date,
   };
+  
+  console.log(`Parsed file details:`, result);
+  return result;
 }
 
 // Returns a Promise that resolves to an array of student objects with the following structure:
