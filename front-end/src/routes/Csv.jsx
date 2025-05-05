@@ -154,7 +154,7 @@ export default function Csv() {
       <Navbar />
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
         <div
-          className="w-full max-w-lg p-6 border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
+          className="w-full max-w-3xl p-40 border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
           onDrop={handleDrop}
           onDragOver={handleDragOver}
         >
