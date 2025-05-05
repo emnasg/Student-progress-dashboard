@@ -21,9 +21,13 @@ const archiveCourseOffering = async (req, res) => {
   const id = req.params.id
   try {
     const response = await courseOfferingService.archiveCourseOffering(id);
-    res.status(200).json(response);
+    sendSuccessResponse(res, response, messages.courseOffering.ARCHIVE_SUCCESS,200);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    if(error.message.includes('Record to update not found')) {
+      sendErrorResponse(res, 'ARCHIVE_FAILED', messages.courseOffering.ARCHIVE_FAILED, 404, messages.error.NOT_FOUND);
+    } else {
+      sendErrorResponse(res, 'ARCHIVE_FAILED', messages.courseOffering.ARCHIVE_FAILED, 500, { error: error.message }); 
+    }
   }
 };
 

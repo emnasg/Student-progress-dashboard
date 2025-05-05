@@ -12,11 +12,11 @@ const archiveCourseOffering = async (id) => {
   try {
     const result = await prisma.course_offering.update({
       where: { course_offering_code: id }, 
-      data: { archived: 1 },
+      data: { archived: true },
     });
     return result;
   } catch (error) {
-    throw new Error('Failed to archive course offerings');
+    throw new Error(`Failed to update course offerings: ${error}`);
   }
 };
 /**
