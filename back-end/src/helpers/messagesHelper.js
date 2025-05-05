@@ -19,6 +19,10 @@ const messages = {
     UPLOAD_COMPLETE: 'File upload complete',
     UPLOAD_FAILED: 'File upload failed',
   },
+  attendanceStatuses: {
+    FETCH_SUCCESS: 'Attendance status(es) fetched successfully',
+    FETCH_FAILED: 'Failed to fetch attendance status record(s)',
+  },
   
   success: 'Operation successful',
 };

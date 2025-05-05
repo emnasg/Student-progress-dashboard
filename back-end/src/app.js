@@ -24,10 +24,12 @@ const studentRoutes = require('./routes/studentRoutes');
 const loginRoutes = require('./routes/loginRoutes');
 
 const uploadRoutes = require('./routes/uploadRoutes');
+const attendanceStatusRoutes = require('./routes/attendanceStatusRoutes')
 
 app.use('/login', loginRoutes);
 app.use('/course-offerings', courseOfferingRoutes);
 app.use('/students', studentRoutes);
 app.use('/upload-csv', uploadRoutes);
+app.use('/attendanceStatus', attendanceStatusRoutes);
 
 module.exports = app;
