@@ -17,19 +17,22 @@ function parseFileName(filePath) {
     filePath = filePath.slice(0, lastDotIndex);
   }
 
-  // Extract the first 8 characters as the course code
-  const courseCode = filePath.slice(0, 8);
-
-  let courseDetails = filePath.slice(8); // Extract the remaining part of the file name
-
-  // Check if the next 4 characters represent a section (offering code)
-  const possibleSection = courseDetails.slice(0, 4);
-  if (!/^\d{4}$/.test(possibleSection)) {
-    throw new Error("Missing or invalid course offering code. Expected format: 4 digits");
+  // Extract course code and section using regex
+  // Format is expected to be: WEBD5555 (course code) followed by 7788 (offering code)
+  const courseCodeRegex = /^([A-Z]{4})(\d{4})(\d{4})/;
+  const match = filePath.match(courseCodeRegex);
+  
+  if (!match) {
+    throw new Error("Invalid file name format. Expected format: XXXX######## (e.g., WEBD55557788)");
   }
   
-  const section = possibleSection; // Assign the section (now required)
-  courseDetails = courseDetails.slice(4); // Remove the section from course details
+  const coursePrefix = match[1]; // e.g., "WEBD"
+  const courseNumber = match[2]; // e.g., "5555"
+  const section = match[3]; // e.g., "7788"
+  
+  const courseCode = coursePrefix + courseNumber; // e.g., "WEBD5555"
+  
+  let courseDetails = filePath.slice(coursePrefix.length + courseNumber.length + section.length); // Extract the remaining part of the file name
 
   // Find the first underscore to separate course and teacher names
   const firstUnderscorePos = courseDetails.indexOf("_");
@@ -162,19 +165,45 @@ function parseGradesCsv(fileContent) {
       complete: (parsedData) => {
         headers = parsedData.meta.fields; // Extract headers from the parsed data
 
+        // Print all headers for debugging
+        console.log('CSV Headers:', headers);
+        
         // Extract grade item metadata from headers
         headers.forEach((header) => {
-          const match = header.match(
-            /^(.*) Points Grade <Numeric MaxPoints:(\d+)? Weight:(\d+)? Category:(.*?) CategoryWeight:(\d+)>$/
+          // Try to match different possible grade header formats
+          // First, try the standard D2L format
+          let match = header.match(
+            /^(.*?)\s+Points\s+Grade\s+<Numeric\s+MaxPoints:(\d+(?:\.\d+)?)\s+Weight:(\d+(?:\.\d+)?)\s+Category:([^>]+?)\s+CategoryWeight:(\d+(?:\.\d+)?)>/i
           );
+          
+          // If that doesn't match, try a more relaxed pattern
+          if (!match) {
+            match = header.match(/^(.*?)\s+Points\s+Grade/i);
+            if (match) {
+              console.log(`Found grade item with simplified pattern: ${match[1]}`);
+              // Use default values for missing attributes
+              gradeItems.push({
+                name: match[1].trim(),
+                maxPoints: 100, // Default max points
+                weight: 100,    // Default weight
+                category: 'Uncategorized',
+                categoryWeight: 100,
+              });
+              return; // Skip to next header
+            }
+          }
+          
           if (match) {
-            gradeItems.push({
+            const gradeItem = {
               name: match[1].trim(),
-              maxPoints: match[2] ? parseFloat(match[2]) : null,
-              weight: match[3] ? parseFloat(match[3]) : null,
-              category: match[4].trim(),
-              categoryWeight: match[5] ? parseFloat(match[5]) : null,
-            });
+              maxPoints: match[2] ? parseFloat(match[2]) : 100,
+              weight: match[3] ? parseFloat(match[3]) : 100,
+              category: match[4] ? match[4].trim() : 'Uncategorized',
+              categoryWeight: match[5] ? parseFloat(match[5]) : 100,
+            };
+            
+            console.log(`Found grade item: ${gradeItem.name} (${gradeItem.category})`);
+            gradeItems.push(gradeItem);
           }
         });
 
@@ -185,23 +214,51 @@ function parseGradesCsv(fileContent) {
             lastName: row["Last Name"],
             firstName: row["First Name"],
             grades: [], // Array to store grades for the student
+            // Extract calculated final grade numerator and denominator if available
+            calculatedGradeNumerator: row["Calculated Final Grade Numerator"] ? parseFloat(row["Calculated Final Grade Numerator"]) : null,
+            calculatedGradeDenominator: row["Calculated Final Grade Denominator"] ? parseFloat(row["Calculated Final Grade Denominator"]) : null,
           };
 
           // Populate grades for each grade item
           gradeItems.forEach((item) => {
-            const grade =
-              row[
-                `${item.name} Points Grade <Numeric MaxPoints:${item.maxPoints} Weight:${item.weight} Category:${item.category} CategoryWeight:${item.categoryWeight}>`
-              ];
-            if (grade) {
+            // Try different possible formats for the grade column
+            let grade = null;
+            
+            // First try the standard D2L format
+            const standardHeader = `${item.name} Points Grade <Numeric MaxPoints:${item.maxPoints} Weight:${item.weight} Category:${item.category} CategoryWeight:${item.categoryWeight}>`;
+            if (row[standardHeader] !== undefined) {
+              grade = row[standardHeader];
+            }
+            
+            // If that doesn't work, try a simpler format
+            if (grade === null) {
+              // Look for any header that contains the item name and "Points Grade"
+              for (const header of headers) {
+                if (header.includes(item.name) && header.includes('Points Grade')) {
+                  grade = row[header];
+                  if (grade !== undefined) {
+                    console.log(`Found grade for ${item.name} using header: ${header}`);
+                    break;
+                  }
+                }
+              }
+            }
+            
+            // If we found a grade value, add it to the student's grades
+            if (grade !== null && grade !== undefined) {
+              // Convert to number and handle empty strings
+              const scoreValue = grade.trim() === '' ? 0 : parseFloat(grade);
+              
               student.grades.push({
                 itemName: item.name,
-                score: parseFloat(grade),
+                score: isNaN(scoreValue) ? 0 : scoreValue,
                 maxPoints: item.maxPoints,
                 weight: item.weight,
                 category: item.category,
                 categoryWeight: item.categoryWeight,
               });
+              
+              console.log(`Added grade for ${student.firstName}: ${item.name} = ${scoreValue}/${item.maxPoints}`);
             }
           });
 
