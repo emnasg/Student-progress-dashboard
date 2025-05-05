@@ -8,6 +8,17 @@ const getAllCourseOfferings = async () => {
   }
 };
 
+const archiveCourseOffering = async (id) => {
+  try {
+    const result = await prisma.course_offering.update({
+      where: { course_offering_code: id }, 
+      data: { archived: true },
+    });
+    return result;
+  } catch (error) {
+    throw new Error(`Failed to update course offerings: ${error}`);
+  }
+};
 /**
  * @swagger
  * /course-offerings:
@@ -41,4 +52,5 @@ const getAllCourseOfferings = async () => {
 
 module.exports = {
   getAllCourseOfferings,
+  archiveCourseOffering,
 };
