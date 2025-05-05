@@ -20,7 +20,8 @@ const getAllCourseOfferings = async (req, res) => {
 
 const getCourseOfferingById = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = req.params.courseCode;
+    
     // Fetch all course offerings from the service
     const courseOfferings = await courseOfferingService.getCourseOfferingById(id);
 

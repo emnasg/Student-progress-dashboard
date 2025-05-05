@@ -26,6 +26,7 @@ const loginRoutes = require('./routes/loginRoutes');
 
 const uploadRoutes = require('./routes/uploadRoutes');
 
+//These are the controllers that are used in the routes
 app.use('/login', loginRoutes);
 app.use('/course-offerings', courseOfferingRoutes);
 app.use('/students', studentRoutes);
