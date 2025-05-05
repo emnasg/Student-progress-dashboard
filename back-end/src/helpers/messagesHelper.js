@@ -19,6 +19,10 @@ const messages = {
     UPLOAD_COMPLETE: 'File upload complete',
     UPLOAD_FAILED: 'File upload failed',
   },
+  attendanceStatuses: {
+    FETCH_SUCCESS: 'Attendance status(es) fetched successfully',
+    FETCH_FAILED: 'Failed to fetch attendance status record(s)',
+  },
   student: {
     FETCH_SUCCESS: 'Student fetched successfully',
     FETCH_FAILED: 'Failed to fetch student',
@@ -30,7 +34,12 @@ const messages = {
     NOT_FOUND: 'Course_Student record not found.',
   },
 
-  success: 'Operation successful',
+  SUCCESS: 'Operation successful',
+  NO_DATA_FOUND: 'No data found',
+  ERROR: 'An error occurred',
+  NOT_FOUND: 'NOT_FOUND',
+  FETCH_FAILED: 'Failed to fetch data',
+
 };
 
 module.exports = messages;

@@ -2,14 +2,18 @@ const express = require('express');
 const router = express.Router();
 const studentController = require('../controllers/studentController');
 
+
 router.get('/', studentController.getAllStudents);
-router.get('/org/:org_defined_id', studentController.getStudentByOrgId);
+router.get('/:id', studentController.getStudentById);
+
 
 /**
  * @swagger
  * /students:
  *   get:
  *     summary: Retrieve a list of students
+ *     tags:
+ *       - Students
  *     responses:
  *       200:
  *         description: A list of students
@@ -20,52 +24,55 @@ router.get('/org/:org_defined_id', studentController.getStudentByOrgId);
  *               items:
  *                 type: object
  *                 properties:
- *                   org_defined_id:
- *                     type: integer
+ *                   student_id:
+ *                     type: string
  *                   first_name:
  *                     type: string
  *                   last_name:
- *                     type: string`
- *                   date_added:
  *                     type: string
- *                     format: date-time
+ *                   email:
+ *                     type: string
+ *                   date_of_birth:
+ *                     type: string
+ *                     format: date
  */
 
 /**
  * @swagger
- * /students/org/{org_defined_id}:
+ * /students/{id}:
  *   get:
- *     summary: Retrieve a student by org_defined_id
+ *     summary: Retrieve a student by ID
  *     tags:
  *       - Students
  *     parameters:
  *       - in: path
- *         name: org_defined_id
+ *         name: id
+ *         required: true
  *         schema:
  *           type: integer
- *         required: true
- *         description: The org_defined_id of the student
+ *         description: The ID of the student
  *     responses:
  *       200:
- *         description: Student retrieved successfully
+ *         description: A single student
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               properties:
- *                 org_defined_id:
- *                   type: integer
+ *                 student_id:
+ *                   type: string
  *                 first_name:
  *                   type: string
  *                 last_name:
  *                   type: string
- *                 date_added:
+ *                 email:
  *                   type: string
- *                   format: date-time
+ *                 date_of_birth:
+ *                   type: string
+ *                   format: date
  *       404:
  *         description: Student not found
- *       500:
- *         description: Server error
  */
+
 
 module.exports = router;

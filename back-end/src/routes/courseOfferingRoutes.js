@@ -3,7 +3,7 @@ const router = express.Router();
 const courseOfferingController = require('../controllers/courseOfferingController');
 
 router.get('/', courseOfferingController.getAllCourseOfferings);
-router.get('/getCourseOfferingById/:courseCode', courseOfferingController.getCourseOfferingById);
+router.get('/:courseCode', courseOfferingController.getCourseOfferingById);
 router.patch('/:courseOfferingCode/archive/', courseOfferingController.archiveCourseOffering);
 
 /**
@@ -43,7 +43,7 @@ router.patch('/:courseOfferingCode/archive/', courseOfferingController.archiveCo
 
 /**
  * @swagger
- * /course-offerings/{courseOfferingCode}/getCourseOfferingById:
+ * /course-offerings/{courseOfferingCode}:
  *   get:
  *     summary: Retrieve course offerings by ID
  *     tags:
