@@ -518,7 +518,9 @@ export default function StudentDetails() {
       )}
     </div>
   );
+  //#endregion
 
+  //#region Tab Content Definitions for INFT2100
   const inft2100Content = (
     <div className="mt-4">
       <div
@@ -600,7 +602,7 @@ export default function StudentDetails() {
           </div>
         </div>
       )}
-
+    
       {/* Attendance Section */}
       <div
         className={`bg-gray-100 p-4 rounded cursor-pointer mt-4 ${
@@ -616,7 +618,7 @@ export default function StudentDetails() {
           <h3 className="text-lg font-semibold mb-2">Daily Attendance</h3>
           <LineChart width={1500} height={300} data={inftDailyAttendanceChartData}>
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" tickFormatter={(date) => new Date(date).toLocaleDateString()} /> {/* Format date */}
+            <XAxis dataKey="date" tickFormatter={(date) => new Date(date).toLocaleDateString()} />
             <YAxis domain={[0, 1]} ticks={[0, 1]} tickFormatter={(value) => value === 1 ? 'Present' : 'Absent'} />
             <Tooltip formatter={(value, name, props) => [value === 1 ? 'Present' : 'Absent', 'Attendance']} labelFormatter={(value) => new Date(value).toLocaleDateString()} />
             <Line type="monotone" dataKey="attended" stroke="#82ca9d" strokeWidth={2} dot={true} />
@@ -631,7 +633,10 @@ export default function StudentDetails() {
       )}
     </div>
   );
+  //#endregion
 
+
+  //#region Summary Tab Content
   const summaryContent = (
     <div className="mt-4">
       <div className="flex gap-40 items-center mb-4">
@@ -691,12 +696,14 @@ export default function StudentDetails() {
     { label: 'Summary', content: summaryContent },
   ];
 
+  //#endregion
+
   return (
     <>
       <Navbar />
       <div className="container mx-auto p-4">
         <h1 className="text-2xl font-bold mb-4">
-          Student Details for {studentData.firstName} {studentData.lastName} (ID: {studentData.studentId})
+          Student Details for {studentData.first_name} {studentData.last_name} (ID: {studentData.org_defined_id})
         </h1>
         <CustomTabs tabs={tabsData} />
       </div>
