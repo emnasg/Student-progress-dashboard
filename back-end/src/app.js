@@ -22,12 +22,13 @@ app.use((req, res, next) => {
 const courseOfferingRoutes = require('./routes/courseOfferingRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const loginRoutes = require('./routes/loginRoutes');
-
+const courseStudentRoutes = require('./routes/courseStudentRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 
 //These are the controllers that are used in the routes
 app.use('/login', loginRoutes);
 app.use('/course-offerings', courseOfferingRoutes);
+app.use('/course-students', courseStudentRoutes);
 app.use('/students', studentRoutes);
 app.use('/upload-csv', uploadRoutes);
 
