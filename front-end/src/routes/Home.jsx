@@ -86,7 +86,7 @@ export default function Home() {
     const fetchCourses = async () => {
       try {
         const token = sessionStorage.getItem("authToken");
-        console.log("Token:", token); // Debugging
+
         if (!token) {
           throw new Error("No authentication token found");
         }

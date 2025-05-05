@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import Navbar from "../ui/Navbar";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faX } from "@fortawesome/free-solid-svg-icons";
 
 export default function Csv() {
   const [files, setFiles] = useState([]);
@@ -7,10 +9,48 @@ export default function Csv() {
   const [currentFile, setCurrentFile] = useState(""); // Current uploading file
   const [isUploading, setIsUploading] = useState(false); // Track if upload is in progress
 
-  const handleDrop = (event) => {
+  const handleRemoveFile = (index) => {
+    setFiles((prevFiles) => prevFiles.filter((_, i) => i !== index));
+  };
+
+  const handleDrop = async (event) => {
     event.preventDefault();
-    const droppedFiles = Array.from(event.dataTransfer.files);
-    setFiles(droppedFiles);
+    const droppedItems = Array.from(event.dataTransfer.items);
+
+    const csvFiles = [];
+
+    const traverseFileTree = async (item) => {
+      if (item.isFile) {
+        const file = await new Promise((resolve) => item.file(resolve));
+        if (file && file.name.toLowerCase().endsWith(".csv")) {
+          csvFiles.push(file);
+        }
+      } else if (item.isDirectory) {
+        const reader = item.createReader();
+        const entries = await new Promise((resolve) =>
+          reader.readEntries(resolve)
+        );
+        for (const entry of entries) {
+          await traverseFileTree(entry);
+        }
+      }
+    };
+
+    // Process all dropped items (files and folders)
+    await Promise.all(
+      droppedItems.map(async (item) => {
+        const entry = item.webkitGetAsEntry();
+        if (entry) {
+          await traverseFileTree(entry);
+        }
+      })
+    );
+
+    if (csvFiles.length === 0) {
+      alert("No CSV files found in the folder.");
+    } else {
+      setFiles((prevFiles) => [...prevFiles, ...csvFiles]);
+    }
   };
 
   const handleDragOver = (event) => {
@@ -23,11 +63,15 @@ export default function Csv() {
       return;
     }
 
+    const validFiles = files.filter((file) =>
+      file.name.toLowerCase().endsWith(".csv")
+    );
+
     setIsUploading(true); // Set uploading state to true
     let completedFiles = 0;
     setUploadProgress(0); // Reset progress
 
-    for (const file of files) {
+    for (const file of validFiles) {
       const formData = new FormData();
       formData.append("files", file); // Ensure the field name matches the backend
 
@@ -100,9 +144,22 @@ export default function Csv() {
             <h4 className="text-lg font-semibold text-gray-700">
               Files to upload:
             </h4>
-            <ul className="mt-2 list-disc list-inside text-gray-600">
+            <ul className="mt-2 text-gray-600">
               {files.map((file, index) => (
-                <li key={index}>{file.name}</li>
+                <React.Fragment key={index}>
+                  <li className="flex justify-between items-center py-2">
+                    <span>{file.name}</span>
+                    <button
+                      onClick={() => handleRemoveFile(index)}
+                      className="text-red-500 hover:text-red-700"
+                    >
+                      <FontAwesomeIcon icon={faX} />
+                    </button>
+                  </li>
+                  {index < files.length - 1 && (
+                    <hr className="border-gray-300" />
+                  )}
+                </React.Fragment>
               ))}
             </ul>
           </div>
