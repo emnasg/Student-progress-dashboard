@@ -1,7 +1,14 @@
-const { parseFileName, parseAttendanceCsv, parseGradesCsv } = require('../services/parse');
-const { PrismaClient } = require('@prisma/client');
-const { sendSuccessResponse, sendErrorResponse } = require('../helpers/responseHelper');
-const messages = require('../helpers/messagesHelper');
+const {
+  parseFileName,
+  parseAttendanceCsv,
+  parseGradesCsv,
+} = require("../services/parse");
+const { PrismaClient } = require("@prisma/client");
+const {
+  sendSuccessResponse,
+  sendErrorResponse,
+} = require("../helpers/responseHelper");
+const messages = require("../helpers/messagesHelper");
 
 const prisma = new PrismaClient();
 
@@ -10,15 +17,15 @@ const uploadCSVFiles = async (req, res) => {
   try {
     // Using a default user ID of 1 for testing until authentication is implemented
     const userId = 1;
-    
+
     // Check if files were uploaded
     if (!req.files || req.files.length === 0) {
-      return sendErrorResponse(res, 'NO_FILES', 'No files uploaded', 400);
+      return sendErrorResponse(res, "NO_FILES", "No files uploaded", 400);
     }
 
     // Process each uploaded file
     const results = [];
-    
+
     // Process files sequentially to avoid database conflicts
     for (const file of req.files) {
       const fileContent = file.buffer.toString(); // Get file content as a string
@@ -30,14 +37,22 @@ const uploadCSVFiles = async (req, res) => {
           file_name: fileName,
           faculty_user_id: userId,
           upload_date: new Date(),
-          status: 'Pending',
-          date_added: new Date()
+          status: "Pending",
+          date_added: new Date(),
         },
       });
 
       try {
         // Use parseFileName to determine the type of file
         const fileDetails = parseFileName(fileName);
+
+        // Validate that the course offering code exists
+        if (!fileDetails.section || fileDetails.section.trim() === "") {
+          throw new Error(
+            "Course offering code is missing. Please provide a valid course offering code."
+          );
+        }
+
         let parsedData;
         let recordCount = 0;
 
@@ -46,79 +61,97 @@ const uploadCSVFiles = async (req, res) => {
           where: { course_code: fileDetails.courseCode },
           update: {
             course_name: fileDetails.courseName,
-            date_added: new Date()
+            date_added: new Date(),
           },
           create: {
             course_code: fileDetails.courseCode,
             course_name: fileDetails.courseName,
-            date_added: new Date()
+            date_added: new Date(),
           },
         });
-        
-        console.log(`Course created/updated: ${course.course_code} - ${course.course_name}`);
+
+        console.log(
+          `Course created/updated: ${course.course_code} - ${course.course_name}`
+        );
 
         const fileType = fileDetails.type.toLowerCase();
-        console.log('Detected file type:', fileType);
-        
-        if (fileType === 'attendance') {
+        console.log("Detected file type:", fileType);
+
+        if (fileType === "attendance") {
           // Process as attendance CSV
           parsedData = await parseAttendanceCsv(fileContent);
           recordCount = await processAttendanceData(parsedData, fileDetails);
-        } else if (fileType === 'grades' || fileType === 'gradesexport' || fileType.includes('grades')) {
+        } else if (
+          fileType === "grades" ||
+          fileType === "gradesexport" ||
+          fileType.includes("grades")
+        ) {
           // Process as grades CSV
           parsedData = await parseGradesCsv(fileContent);
           recordCount = await processGradesData(parsedData, fileDetails);
         } else {
-          throw new Error('Unknown file type. Please upload a valid attendance or grades CSV.');
+          throw new Error(
+            "Unknown file type. Please upload a valid attendance or grades CSV."
+          );
         }
 
         // Update the upload record with success status
         await prisma.upload_CSV_History.update({
           where: { upload_id: uploadRecord.upload_id },
           data: {
-            status: 'Completed',
+            status: "Completed",
             record_count: recordCount,
           },
         });
 
         // Add this file's results to the overall results array
-        results.push({ 
-          type: fileDetails.type, 
+        results.push({
+          type: fileDetails.type,
           fileName: fileName,
           data: parsedData,
           recordCount,
-          uploadId: uploadRecord.upload_id
+          uploadId: uploadRecord.upload_id,
         });
-      }
-      catch (error) {
+      } catch (error) {
         // Update the upload record with error status
         await prisma.upload_CSV_History.update({
           where: { upload_id: uploadRecord.upload_id },
           data: {
-            status: 'Failed',
+            status: "Failed",
             error_log: error.message,
           },
         });
-        
+
         // Add error information to results
         results.push({
           fileName: fileName,
           error: error.message,
-          uploadId: uploadRecord.upload_id
+          uploadId: uploadRecord.upload_id,
         });
       }
     }
-    
+
     // Send all results back to the frontend
-    sendSuccessResponse(res, {
-      totalFiles: req.files.length,
-      successfulUploads: results.filter(r => !r.error).length,
-      failedUploads: results.filter(r => r.error).length,
-      results: results
-    }, messages.upload.UPLOAD_COMPLETE, 200);
+    sendSuccessResponse(
+      res,
+      {
+        totalFiles: req.files.length,
+        successfulUploads: results.filter((r) => !r.error).length,
+        failedUploads: results.filter((r) => r.error).length,
+        results: results,
+      },
+      messages.upload.UPLOAD_COMPLETE,
+      200
+    );
   } catch (error) {
-    console.error('CSV upload error:', error);
-    sendErrorResponse(res, 'UPLOAD_FAILED', messages.upload.UPLOAD_FAILED, 500, { error: error.message });
+    console.error("CSV upload error:", error);
+    sendErrorResponse(
+      res,
+      "UPLOAD_FAILED",
+      messages.upload.UPLOAD_FAILED,
+      500,
+      { error: error.message }
+    );
   }
 };
 
@@ -126,25 +159,47 @@ const uploadCSVFiles = async (req, res) => {
 const getUploadHistory = async (req, res) => {
   try {
     const history = await prisma.upload_CSV_History.findMany({
-      orderBy: { upload_date: 'desc' },
+      orderBy: { upload_date: "desc" },
       include: { User: true },
     });
-    sendSuccessResponse(res, history, 'Upload history retrieved successfully', 200);
+    sendSuccessResponse(
+      res,
+      history,
+      "Upload history retrieved successfully",
+      200
+    );
   } catch (error) {
-    sendErrorResponse(res, 'HISTORY_FAILED', 'Failed to retrieve upload history', 500, { error: error.message });
+    sendErrorResponse(
+      res,
+      "HISTORY_FAILED",
+      "Failed to retrieve upload history",
+      500,
+      { error: error.message }
+    );
   }
 };
 
 // Get 1 upload history record
 const getOneUploadHistoryRecord = async (req, res) => {
-  const uploadId = Number(req.params.uploadId)
+  const uploadId = Number(req.params.uploadId);
   try {
     const record = await prisma.upload_CSV_History.findUnique({
-      where: { upload_id: uploadId }
+      where: { upload_id: uploadId },
     });
-    sendSuccessResponse(res, record, 'Upload record retrieved successfully', 200);
+    sendSuccessResponse(
+      res,
+      record,
+      "Upload record retrieved successfully",
+      200
+    );
   } catch (error) {
-    sendErrorResponse(res, 'HISTORY_FAILED', 'Failed to retrieve upload history record', 500, { error: error.message });
+    sendErrorResponse(
+      res,
+      "HISTORY_FAILED",
+      "Failed to retrieve upload history record",
+      500,
+      { error: error.message }
+    );
   }
 };
 
@@ -153,16 +208,18 @@ async function processAttendanceData(attendanceData, fileDetails) {
   let recordCount = 0;
   let studentCount = 0;
 
-  console.log(`Processing ${attendanceData.length} students from attendance CSV`);
+  console.log(
+    `Processing ${attendanceData.length} students from attendance CSV`
+  );
 
   // Using a default user ID of 1 for testing until authentication is implemented
   const userId = 1;
-  
+
   // Get course and link it to course offering using the utility function
   const courseOffering = await getCourseAndLinkToOffering(fileDetails, userId);
-  
+
   console.log(`Course offering: ${courseOffering.course_offering_code}`);
-  
+
   // Find all enrollments for this course offering
   const enrollments = await prisma.course_Student.findMany({
     where: {
@@ -173,12 +230,12 @@ async function processAttendanceData(attendanceData, fileDetails) {
       org_defined_id: true,
     },
   });
-  
+
   console.log(`Found ${enrollments.length} existing enrollments`);
-  
+
   // Delete all existing attendance items for this course offering
   if (enrollments.length > 0) {
-    const enrollmentIds = enrollments.map(e => e.enrollment_id);
+    const enrollmentIds = enrollments.map((e) => e.enrollment_id);
     await prisma.attendance_Item.deleteMany({
       where: {
         enrollment_id: {
@@ -186,20 +243,24 @@ async function processAttendanceData(attendanceData, fileDetails) {
         },
       },
     });
-    console.log(`Deleted existing attendance items for course offering: ${fileDetails.section}`);
+    console.log(
+      `Deleted existing attendance items for course offering: ${fileDetails.section}`
+    );
   }
 
   // Process each student's attendance
   for (const student of attendanceData) {
-    console.log(`Processing student: ${student.firstName} ${student.lastName} (${student.orgDefinedId})`);
+    console.log(
+      `Processing student: ${student.firstName} ${student.lastName} (${student.orgDefinedId})`
+    );
     studentCount++;
-    
+
     // Format the orgDefinedId as a string and replace # with W
     let formattedOrgId = student.orgDefinedId.toString().trim();
-    formattedOrgId = formattedOrgId.replace(/#/g, 'W');
-    
+    formattedOrgId = formattedOrgId.replace(/#/g, "W");
+
     console.log(`Formatted orgDefinedId: ${formattedOrgId}`);
-    
+
     // Ensure student exists
     const studentRecord = await prisma.student.upsert({
       where: { org_defined_id: formattedOrgId },
@@ -223,9 +284,11 @@ async function processAttendanceData(attendanceData, fileDetails) {
         course_offering_code: courseOffering.course_offering_code,
       },
     });
-    
+
     if (!enrollment) {
-      console.log(`Creating new enrollment for student ${studentRecord.org_defined_id}`);
+      console.log(
+        `Creating new enrollment for student ${studentRecord.org_defined_id}`
+      );
       enrollment = await prisma.course_Student.create({
         data: {
           org_defined_id: studentRecord.org_defined_id,
@@ -239,26 +302,26 @@ async function processAttendanceData(attendanceData, fileDetails) {
     // Process attendance records
     for (const [date, status] of Object.entries(student.attendance)) {
       // Skip empty or dash status values
-      if (!status || status === '-' || status.trim() === '') {
+      if (!status || status === "-" || status.trim() === "") {
         continue;
       }
-      
+
       // Map the status to a valid status code if needed
       // Valid status codes: 'P', 'AA', 'L', 'A', 'CC', 'SD'
       let validStatusCode = status;
-      
+
       // If the status is not in the allowed list, map it to a default value
-      const allowedStatusCodes = ['P', 'AA', 'L', 'A', 'CC', 'SD'];
+      const allowedStatusCodes = ["P", "AA", "L", "A", "CC", "SD"];
       if (!allowedStatusCodes.includes(validStatusCode)) {
         console.log(`Mapping invalid status code '${status}' to default 'P'`);
-        validStatusCode = 'P'; // Default to Present if unknown status
+        validStatusCode = "P"; // Default to Present if unknown status
       }
-      
+
       // Find or create attendance status
       let attendanceStatus = await prisma.attendance_Status.findFirst({
-        where: { status_code: validStatusCode }
+        where: { status_code: validStatusCode },
       });
-      
+
       // If status doesn't exist, create it
       if (!attendanceStatus) {
         attendanceStatus = await prisma.attendance_Status.create({
@@ -281,10 +344,11 @@ async function processAttendanceData(attendanceData, fileDetails) {
     }
   }
 
-  console.log(`Processed ${studentCount} students with ${recordCount} attendance items`);
+  console.log(
+    `Processed ${studentCount} students with ${recordCount} attendance items`
+  );
   return studentCount; // Return the number of students processed instead of attendance items
 }
-
 
 // Process grades data and save to database
 async function processGradesData(gradesData, fileDetails) {
@@ -296,12 +360,12 @@ async function processGradesData(gradesData, fileDetails) {
 
   // Using a default user ID of 1 for testing until authentication is implemented
   const userId = 1;
-  
+
   // Get course and link it to course offering using the utility function
   const courseOffering = await getCourseAndLinkToOffering(fileDetails, userId);
-  
+
   console.log(`Course offering: ${courseOffering.course_offering_code}`);
-  
+
   // Find all enrollments for this course offering
   const enrollments = await prisma.course_Student.findMany({
     where: {
@@ -312,12 +376,12 @@ async function processGradesData(gradesData, fileDetails) {
       org_defined_id: true,
     },
   });
-  
+
   console.log(`Found ${enrollments.length} existing enrollments`);
-  
+
   // Delete all existing grade items for this course offering
   if (enrollments.length > 0) {
-    const enrollmentIds = enrollments.map(e => e.enrollment_id);
+    const enrollmentIds = enrollments.map((e) => e.enrollment_id);
     await prisma.grade_Item.deleteMany({
       where: {
         enrollment_id: {
@@ -325,21 +389,23 @@ async function processGradesData(gradesData, fileDetails) {
         },
       },
     });
-    console.log(`Deleted existing grade items for course offering: ${fileDetails.section}`);
+    console.log(
+      `Deleted existing grade items for course offering: ${fileDetails.section}`
+    );
   }
 
   // Process each grade category
   const categoryMap = new Map();
   // Map to store category points and max points
   const categoryPointsMap = new Map();
-  
+
   for (const item of gradeItems) {
     if (!categoryMap.has(item.category)) {
       // Find category by name
       let category = await prisma.grade_Category.findFirst({
-        where: { category_name: item.category }
+        where: { category_name: item.category },
       });
-      
+
       // If category doesn't exist, create it
       if (!category) {
         category = await prisma.grade_Category.create({
@@ -347,7 +413,7 @@ async function processGradesData(gradesData, fileDetails) {
             category_name: item.category,
             category_weight: item.categoryWeight,
             points: 0,
-            max_points: 0
+            max_points: 0,
           },
         });
       } else {
@@ -358,27 +424,29 @@ async function processGradesData(gradesData, fileDetails) {
         });
       }
       categoryMap.set(item.category, category.category_id);
-      
+
       // Initialize category points and max points
       categoryPointsMap.set(item.category, {
         points: 0,
         maxPoints: 0,
-        categoryId: category.category_id
+        categoryId: category.category_id,
       });
     }
   }
 
   // Process each student's grades
   for (const student of students) {
-    console.log(`Processing student: ${student.firstName} ${student.lastName} (${student.orgDefinedId})`);
+    console.log(
+      `Processing student: ${student.firstName} ${student.lastName} (${student.orgDefinedId})`
+    );
     studentCount++;
-    
+
     // Format the orgDefinedId as a string and replace # with W
     let formattedOrgId = student.orgDefinedId.toString().trim();
-    formattedOrgId = formattedOrgId.replace(/#/g, 'W');
-    
+    formattedOrgId = formattedOrgId.replace(/#/g, "W");
+
     console.log(`Formatted orgDefinedId: ${formattedOrgId}`);
-    
+
     // Ensure student exists
     const studentRecord = await prisma.student.upsert({
       where: { org_defined_id: formattedOrgId },
@@ -402,9 +470,11 @@ async function processGradesData(gradesData, fileDetails) {
         course_offering_code: courseOffering.course_offering_code,
       },
     });
-    
+
     if (!enrollment) {
-      console.log(`Creating new enrollment for student ${studentRecord.org_defined_id}`);
+      console.log(
+        `Creating new enrollment for student ${studentRecord.org_defined_id}`
+      );
       enrollment = await prisma.course_Student.create({
         data: {
           org_defined_id: studentRecord.org_defined_id,
@@ -418,7 +488,7 @@ async function processGradesData(gradesData, fileDetails) {
     // Process grade items
     for (const grade of student.grades) {
       const categoryId = categoryMap.get(grade.category);
-      
+
       // Create grade item
       await prisma.grade_Item.create({
         data: {
@@ -430,48 +500,62 @@ async function processGradesData(gradesData, fileDetails) {
           enrollment_id: enrollment.enrollment_id,
         },
       });
-      
+
       // Update category points and max points
       const categoryData = categoryPointsMap.get(grade.category);
       if (categoryData) {
         categoryData.points += grade.score;
         categoryData.maxPoints += grade.maxPoints;
       }
-      
+
       recordCount++;
     }
-    
+
     // Calculate final grade using the numerator and denominator from the CSV if available
     let calculatedFinalGrade = 0;
-    
-    if (student.calculatedGradeNumerator !== null && student.calculatedGradeDenominator !== null && 
-        student.calculatedGradeDenominator > 0) {
+
+    if (
+      student.calculatedGradeNumerator !== null &&
+      student.calculatedGradeDenominator !== null &&
+      student.calculatedGradeDenominator > 0
+    ) {
       // Use the pre-calculated values from the CSV
-      calculatedFinalGrade = (student.calculatedGradeNumerator / student.calculatedGradeDenominator) * 100;
-      console.log(`Using CSV values - Numerator: ${student.calculatedGradeNumerator}, Denominator: ${student.calculatedGradeDenominator}`);
+      calculatedFinalGrade =
+        (student.calculatedGradeNumerator /
+          student.calculatedGradeDenominator) *
+        100;
+      console.log(
+        `Using CSV values - Numerator: ${student.calculatedGradeNumerator}, Denominator: ${student.calculatedGradeDenominator}`
+      );
     } else {
       // Fall back to calculating from individual grades if the CSV values aren't available
       let totalPoints = 0;
       let totalMaxPoints = 0;
-      
+
       for (const grade of student.grades) {
         totalPoints += grade.score;
         totalMaxPoints += grade.maxPoints;
       }
-      
+
       if (totalMaxPoints > 0) {
         calculatedFinalGrade = (totalPoints / totalMaxPoints) * 100;
       }
-      console.log(`Calculated from grades - Total Points: ${totalPoints}, Max Points: ${totalMaxPoints}`);
+      console.log(
+        `Calculated from grades - Total Points: ${totalPoints}, Max Points: ${totalMaxPoints}`
+      );
     }
-    
+
     // Update the enrollment with the calculated final grade
     await prisma.course_Student.update({
       where: { enrollment_id: enrollment.enrollment_id },
-      data: { calculated_final_grade: calculatedFinalGrade }
+      data: { calculated_final_grade: calculatedFinalGrade },
     });
-    
-    console.log(`Calculated final grade for ${student.firstName} ${student.lastName}: ${calculatedFinalGrade.toFixed(2)}%`);
+
+    console.log(
+      `Calculated final grade for ${student.firstName} ${
+        student.lastName
+      }: ${calculatedFinalGrade.toFixed(2)}%`
+    );
   }
 
   // Update all categories with their calculated points and max points
@@ -480,13 +564,17 @@ async function processGradesData(gradesData, fileDetails) {
       where: { category_id: categoryData.categoryId },
       data: {
         points: categoryData.points,
-        max_points: categoryData.maxPoints
-      }
+        max_points: categoryData.maxPoints,
+      },
     });
-    console.log(`Updated category ${categoryName} with points=${categoryData.points}, max_points=${categoryData.maxPoints}`);
+    console.log(
+      `Updated category ${categoryName} with points=${categoryData.points}, max_points=${categoryData.maxPoints}`
+    );
   }
 
-  console.log(`Processed ${studentCount} students with ${recordCount} grade items`);
+  console.log(
+    `Processed ${studentCount} students with ${recordCount} grade items`
+  );
   return studentCount; // Return the number of students processed instead of grade items
 }
 
@@ -494,11 +582,13 @@ async function processGradesData(gradesData, fileDetails) {
 async function getCourseAndLinkToOffering(fileDetails, userId) {
   // Get the course record
   const course = await prisma.course.findUnique({
-    where: { course_code: fileDetails.courseCode }
+    where: { course_code: fileDetails.courseCode },
   });
 
   if (!course) {
-    throw new Error(`Course with code ${fileDetails.courseCode} not found. This should have been created earlier.`);
+    throw new Error(
+      `Course with code ${fileDetails.courseCode} not found. This should have been created earlier.`
+    );
   }
 
   // Create or update the course offering and link it to the course
@@ -507,14 +597,14 @@ async function getCourseAndLinkToOffering(fileDetails, userId) {
     update: {
       user_id: userId,
       course_id: course.course_id,
-      course_code: fileDetails.courseCode
+      course_code: fileDetails.courseCode,
     },
     create: {
       course_offering_code: fileDetails.section,
       course_id: course.course_id,
       course_code: fileDetails.courseCode,
       user_id: userId,
-      date_added: new Date()
+      date_added: new Date(),
     },
   });
 
@@ -524,5 +614,5 @@ async function getCourseAndLinkToOffering(fileDetails, userId) {
 module.exports = {
   uploadCSVFiles,
   getUploadHistory,
-  getOneUploadHistoryRecord
+  getOneUploadHistoryRecord,
 };
