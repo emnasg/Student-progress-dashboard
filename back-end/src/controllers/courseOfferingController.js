@@ -34,7 +34,22 @@ const getCourseOfferingById = async (req, res) => {
   }
 };
 
+const archiveCourseOffering = async (req, res) => {
+  const courseOfferingCode = req.params.courseOfferingCode
+  try {
+    const response = await courseOfferingService.archiveCourseOffering(courseOfferingCode);
+    sendSuccessResponse(res, response, messages.courseOffering.ARCHIVE_SUCCESS,200);
+  } catch (error) {
+    if(error.message.includes('Record to update not found')) {
+      sendErrorResponse(res, 'ARCHIVE_FAILED', messages.courseOffering.ARCHIVE_FAILED, 404, messages.error.NOT_FOUND);
+    } else {
+      sendErrorResponse(res, 'ARCHIVE_FAILED', messages.courseOffering.ARCHIVE_FAILED, 500, { error: error.message }); 
+    }
+  }
+};
+
 module.exports = {
   getAllCourseOfferings,
-  getCourseOfferingById
+  getCourseOfferingById,
+  archiveCourseOffering,
 };
