@@ -1,14 +1,34 @@
 const studentService = require('../services/studentService');
+const { sendSuccessResponse, sendErrorResponse } = require('../helpers/responseHelper');
+const messages = require('../helpers/messagesHelper');
 
 const getAllStudents = async (req, res) => {
   try {
     const students = await studentService.getAllStudents();
-    res.status(200).json(students);
+    sendSuccessResponse(res, students, messages.student.FETCH_SUCCESS, 200);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Error fetching students:', error);
+    sendErrorResponse(res, 'FETCH_FAILED', messages.student.FETCH_FAILED, 500, { error: error.message });
+  }
+};
+
+const getStudentById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const student = await studentService.getStudentById(id);
+
+    if (!student) {
+      return sendErrorResponse(res, 'NOT_FOUND', messages.student.NOT_FOUND, 404);
+    }
+
+    sendSuccessResponse(res, student, messages.student.FETCH_SUCCESS, 200);
+  } catch (error) {
+    console.error('Error fetching student by ID:', error);
+    sendErrorResponse(res, 'FETCH_FAILED', messages.student.FETCH_FAILED, 500, { error: error.message });
   }
 };
 
 module.exports = {
   getAllStudents,
+  getStudentById,
 };

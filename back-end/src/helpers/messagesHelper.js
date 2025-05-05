@@ -17,7 +17,12 @@ const messages = {
     UPLOAD_COMPLETE: 'File upload complete',
     UPLOAD_FAILED: 'File upload failed',
   },
-  
+  student: {
+    FETCH_SUCCESS: 'Student fetched successfully',
+    FETCH_FAILED: 'Failed to fetch student',
+    NOT_FOUND: 'Student not found',
+  },
+
   success: 'Operation successful',
 };
 

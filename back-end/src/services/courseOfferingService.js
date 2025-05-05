@@ -8,6 +8,20 @@ const getAllCourseOfferings = async () => {
   }
 };
 
+
+const getCourseOfferingById = async (id) => {
+  try {
+    console.log('ID:', id);
+    return await prisma.course_offering.findUnique({
+      where: {
+        course_offering_code: id,
+      },
+    });
+  } catch (error) {
+    throw new Error('Failed to fetch course offerings');
+  }
+};
+
 /**
  * @swagger
  * /course-offerings:
@@ -41,4 +55,5 @@ const getAllCourseOfferings = async () => {
 
 module.exports = {
   getAllCourseOfferings,
+  getCourseOfferingById
 };
