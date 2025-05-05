@@ -8,15 +8,13 @@ const getAllAttendanceStatuses = async () => {
   }
 };
 
-const getAttendanceStatus = async (req, res) => {
-  const attendanceStatusId = req.params.attendanceStatusId;
+const getAttendanceStatus = async (attendanceStatusId) => {
   try {
-    const record = await prisma.courses.findUnique({
+    return await prisma.attendance_Status.findUnique({
       where: { attendance_status_id: attendanceStatusId }
     });
-    sendSuccessResponse(res, record, 'Attendance status retrieved successfully', 200);
   } catch (error) {
-    sendErrorResponse(res, 'ATTENDANCE_STATUS_FAILED', 'Failed to retrieve attendance status', 500, { error: error.message });
+    throw new Error(`Failed to fetch attendance status: ${error}`);
   }
 };
 
