@@ -3,6 +3,9 @@ import Navbar from "../ui/Navbar";
 
 export default function Csv() {
   const [files, setFiles] = useState([]);
+  const [uploadProgress, setUploadProgress] = useState(0); // Total progress
+  const [currentFile, setCurrentFile] = useState(""); // Current uploading file
+  const [isUploading, setIsUploading] = useState(false); // Track if upload is in progress
 
   const handleDrop = (event) => {
     event.preventDefault();
@@ -20,25 +23,27 @@ export default function Csv() {
       return;
     }
 
+    setIsUploading(true); // Set uploading state to true
+    let completedFiles = 0;
+    setUploadProgress(0); // Reset progress
+
     for (const file of files) {
       const formData = new FormData();
-      formData.append("file", file);
-      console.log([...formData.entries()]); // Logs the key-value pairs in FormData
+      formData.append("files", file); // Ensure the field name matches the backend
 
       try {
+        setCurrentFile(file.name); // Set the current file being uploaded
+
         const token = sessionStorage.getItem("authToken");
         if (!token) {
           throw new Error("No authentication token found");
         }
 
-        console.log("Sending file:", file.name);
-        console.log([...formData.entries()]);
-
         const response = await fetch("http://localhost:3000/upload-csv", {
           method: "POST",
           body: formData,
           headers: {
-            Authorization: `Bearer ${token}`, // Only include the Authorization header
+            Authorization: `Bearer ${token}`,
           },
         });
 
@@ -47,14 +52,20 @@ export default function Csv() {
         }
 
         console.log(`Successfully uploaded ${file.name}`);
+        completedFiles++;
+
+        // Update total progress
+        setUploadProgress(Math.round((completedFiles / files.length) * 100));
       } catch (error) {
         console.error(error.message);
         alert(`Error uploading ${file.name}: ${error.message}`);
       }
     }
 
-    alert("All files uploaded successfully!");
     setFiles([]); // Clear the files after upload
+    setUploadProgress(100); // Ensure progress bar stays at 100%
+    setCurrentFile(""); // Clear current file indicator
+    setIsUploading(false); // Set uploading state to false
   };
 
   return (
@@ -96,11 +107,32 @@ export default function Csv() {
             </ul>
           </div>
         )}
+        {(isUploading || uploadProgress > 0) && (
+          <div className="w-full max-w-lg mt-4">
+            {currentFile && (
+              <div className="bg-white p-4 rounded-lg shadow-md">
+                <p className="text-gray-700">
+                  Uploading: <strong>{currentFile}</strong>
+                </p>
+              </div>
+            )}
+            <div className="w-full bg-gray-200 rounded-full h-2.5 mt-4">
+              <div
+                className="bg-green-500 h-2.5 rounded-full"
+                style={{ width: `${uploadProgress}%` }}
+              ></div>
+            </div>
+            <p className="text-center text-gray-600 mt-2">
+              {uploadProgress}% completed
+            </p>
+          </div>
+        )}
         <button
           className="mt-6 px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600"
           onClick={handleUpload}
+          disabled={isUploading} // Disable button while uploading
         >
-          Upload
+          {isUploading ? "Uploading..." : "Upload"}
         </button>
       </div>
     </>
