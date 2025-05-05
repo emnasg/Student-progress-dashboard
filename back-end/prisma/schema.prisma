@@ -36,15 +36,24 @@ model Course_Student {
   Grade_Item             Grade_Item[]
 }
 
+model Course {
+  course_id     Int              @id @default(autoincrement())
+  course_code   String           @unique
+  course_name   String?
+  date_added    DateTime?        @default(now())
+  Course_offering Course_offering[]
+}
+
 model Course_offering {
   course_offering_code String           @id
-  course_code          String?
-  course_name          String?
-  date_added           DateTime?        @default(now())
-  user_id              Int?
-  archived             Boolean?         @default(false)
-  Course_Student       Course_Student[]
-  Student_Note         Student_Note[]
+  course_id           Int?
+  course_code         String?
+  date_added          DateTime?        @default(now())
+  user_id             Int?
+  archived            Boolean?         @default(false)
+  Course              Course?          @relation(fields: [course_id], references: [course_id], onDelete: NoAction, onUpdate: NoAction)
+  Course_Student      Course_Student[]
+  Student_Note        Student_Note[]
 }
 
 model Grade_Category {

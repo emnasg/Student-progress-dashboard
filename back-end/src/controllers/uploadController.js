@@ -41,6 +41,22 @@ const uploadCSVFiles = async (req, res) => {
         let parsedData;
         let recordCount = 0;
 
+        // Create or update the course record
+        const course = await prisma.course.upsert({
+          where: { course_code: fileDetails.courseCode },
+          update: {
+            course_name: fileDetails.courseName,
+            date_added: new Date()
+          },
+          create: {
+            course_code: fileDetails.courseCode,
+            course_name: fileDetails.courseName,
+            date_added: new Date()
+          },
+        });
+        
+        console.log(`Course created/updated: ${course.course_code} - ${course.course_name}`);
+
         const fileType = fileDetails.type.toLowerCase();
         console.log('Detected file type:', fileType);
         
@@ -139,22 +155,11 @@ async function processAttendanceData(attendanceData, fileDetails) {
 
   console.log(`Processing ${attendanceData.length} students from attendance CSV`);
 
-  // First, ensure the course offering exists
   // Using a default user ID of 1 for testing until authentication is implemented
   const userId = 1;
   
-  const courseOffering = await prisma.course_offering.upsert({
-    where: { course_offering_code: fileDetails.section },
-    update: {
-      user_id: userId // Update user_id even for existing course offerings
-    },
-    create: {
-      course_offering_code: fileDetails.section,
-      course_code: fileDetails.courseCode,
-      course_name: fileDetails.courseName,
-      user_id: userId
-    },
-  });
+  // Get course and link it to course offering using the utility function
+  const courseOffering = await getCourseAndLinkToOffering(fileDetails, userId);
   
   console.log(`Course offering: ${courseOffering.course_offering_code}`);
   
@@ -289,22 +294,11 @@ async function processGradesData(gradesData, fileDetails) {
 
   console.log(`Processing ${students.length} students from grades CSV`);
 
-  // First, ensure the course offering exists
   // Using a default user ID of 1 for testing until authentication is implemented
   const userId = 1;
   
-  const courseOffering = await prisma.course_offering.upsert({
-    where: { course_offering_code: fileDetails.section },
-    update: {
-      user_id: userId // Update user_id even for existing course offerings
-    },
-    create: {
-      course_offering_code: fileDetails.section,
-      course_code: fileDetails.courseCode,
-      course_name: fileDetails.courseName,
-      user_id: userId
-    },
-  });
+  // Get course and link it to course offering using the utility function
+  const courseOffering = await getCourseAndLinkToOffering(fileDetails, userId);
   
   console.log(`Course offering: ${courseOffering.course_offering_code}`);
   
@@ -463,6 +457,37 @@ async function processGradesData(gradesData, fileDetails) {
 
   console.log(`Processed ${studentCount} students with ${recordCount} grade items`);
   return studentCount; // Return the number of students processed instead of grade items
+}
+
+// Utility function to get course and create/update course offering
+async function getCourseAndLinkToOffering(fileDetails, userId) {
+  // Get the course record
+  const course = await prisma.course.findUnique({
+    where: { course_code: fileDetails.courseCode }
+  });
+
+  if (!course) {
+    throw new Error(`Course with code ${fileDetails.courseCode} not found. This should have been created earlier.`);
+  }
+
+  // Create or update the course offering and link it to the course
+  const courseOffering = await prisma.course_offering.upsert({
+    where: { course_offering_code: fileDetails.section },
+    update: {
+      user_id: userId,
+      course_id: course.course_id,
+      course_code: fileDetails.courseCode
+    },
+    create: {
+      course_offering_code: fileDetails.section,
+      course_id: course.course_id,
+      course_code: fileDetails.courseCode,
+      user_id: userId,
+      date_added: new Date()
+    },
+  });
+
+  return courseOffering;
 }
 
 module.exports = {
