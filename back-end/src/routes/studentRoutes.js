@@ -3,7 +3,7 @@ const router = express.Router();
 const studentController = require('../controllers/studentController');
 
 router.get('/', studentController.getAllStudents);
-
+router.get('/org/:org_defined_id', studentController.getStudentByOrgId);
 
 /**
  * @swagger
@@ -31,5 +31,41 @@ router.get('/', studentController.getAllStudents);
  *                     format: date-time
  */
 
+/**
+ * @swagger
+ * /students/org/{org_defined_id}:
+ *   get:
+ *     summary: Retrieve a student by org_defined_id
+ *     tags:
+ *       - Students
+ *     parameters:
+ *       - in: path
+ *         name: org_defined_id
+ *         schema:
+ *           type: integer
+ *         required: true
+ *         description: The org_defined_id of the student
+ *     responses:
+ *       200:
+ *         description: Student retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 org_defined_id:
+ *                   type: integer
+ *                 first_name:
+ *                   type: string
+ *                 last_name:
+ *                   type: string
+ *                 date_added:
+ *                   type: string
+ *                   format: date-time
+ *       404:
+ *         description: Student not found
+ *       500:
+ *         description: Server error
+ */
 
 module.exports = router;
