@@ -73,7 +73,7 @@ export default function Home() {
         }
 
         const data = await response.json();
-        setStudents(data);
+        setStudents(data.data);
       } catch (error) {
         console.error("Error fetching students:", error);
       }
@@ -83,52 +83,60 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const fetchCourses = async () => {
+    const fetchCoursesWithNames = async () => {
       try {
         const token = sessionStorage.getItem("authToken");
-
         if (!token) {
           throw new Error("No authentication token found");
         }
-
-        const response = await fetch("http://localhost:3000/course-offerings", {
+  
+        // Fetch all course offerings
+        const courseOfferingsResponse = await fetch("http://localhost:3000/course-offerings", {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
         });
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch courses");
+  
+        if (!courseOfferingsResponse.ok) {
+          throw new Error("Failed to fetch course offerings");
         }
-
-        const data = await response.json();
-        setCourseOfferings([
-          ...data.data,
-          {
-            course_offering_code: "2001",
-            course_code: "ICOM1000",
-            course_name: "Professional Practices for IT",
-            date_added: "2025-03-02T16:03:17.838Z",
-            archived: true,
-            user_id: 0,
-          },
-          {
-            course_offering_code: "2002",
-            course_code: "INFT4100",
-            course_name: "Work Experience",
-            date_added: "2025-04-02T16:03:17.838Z",
-            archived: false,
-            user_id: 0,
-          },
-        ]);
+  
+        const courseOfferingsData = await courseOfferingsResponse.json();
+        const courseOfferings = courseOfferingsData.data;
+  
+        // Fetch course names for each course offering
+        const updatedCourseOfferings = await Promise.all(
+          courseOfferings.map(async (course) => {
+            const courseResponse = await fetch(`http://localhost:3000/courses/${course.course_id}`, {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+            });
+  
+            if (!courseResponse.ok) {
+              console.error(`Failed to fetch course with ID ${course.course_id}`);
+              return course; // Return the course without the name if the fetch fails
+            }
+  
+            const courseData = await courseResponse.json();
+            return {
+              ...course,
+              course_name: courseData.course_name, // Assuming the API returns `course_name`
+            };
+          })
+        );
+  
+        setCourseOfferings(updatedCourseOfferings);
       } catch (error) {
-        console.error("Error fetching courses:", error);
+        console.error("Error fetching courses with names:", error);
       }
     };
-
-    fetchCourses();
+  
+    fetchCoursesWithNames();
   }, []);
 
   // Filter students based on the search term
