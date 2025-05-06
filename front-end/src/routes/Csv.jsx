@@ -39,9 +39,11 @@ export default function Csv() {
         <>
             <Navbar />
             <div className="flex flex-col items-center justify-center h-screen bg-gray-100">
-                <h1 className="text-3xl font-bold mb-4">Upload CSV</h1>
-                <label className="bg-blue-500 text-white px-4 py-2 rounded cursor-pointer mb-4">
-                    Choose Files
+                <img className="items-center bg-blue-600 rounded-full w-[56px] h-[56px] p-[16px] gap-[4px]" src="https://img.icons8.com/?size=100&id=nrouTOQmwNsq&format=png&color=FFFFFF"></img>
+                <h1 className="text-[38px] font-bold mb-4">Upload CSV</h1>
+                <p className="text-center justify-center w-[440px] h-[48px] mb-6">Click "Browse" to select multiple files or drag and drop a folder to upload</p>
+                <label className="bg-blue-600 text-white text-center w-[208px] h-[40px] px-[8px] py-[8px] rounded-[999px] cursor-pointer mb-4 gap-[4px] hover:bg-blue-700">
+                    Browse
                     <input
                         type="file"
                         accept=".csv"
@@ -60,7 +62,7 @@ export default function Csv() {
                     </ul>
                 )}
                 <button
-                    className="bg-blue-500 text-white px-4 py-2 rounded mb-4"
+                    className="hidden bg-blue-500 text-white px-4 py-2 rounded mb-4"
                     onClick={handleUpload}
                     disabled={isUploading}
                 >
