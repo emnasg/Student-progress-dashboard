@@ -2,24 +2,29 @@ const prisma = require('../prismaClient');
 
 const getAllCourseOfferings = async () => {
   try {
-    return await prisma.course_offering.findMany();
+    return await prisma.course_offering.findMany({
+      include: {
+        Course: true
+      }
+    });
   } catch (error) {
     throw new Error('Failed to fetch course offerings');
   }
 };
 
 
-const getCourseOfferingById = async (id) => {
+const getCourseOfferingById = async (courseOfferingCode) => {
   try {
     return await prisma.course_offering.findUnique({
       where: {
-        course_offering_code: id,
+        course_offering_code: courseOfferingCode,
       },
     });
   } catch (error) {
     throw new Error('Failed to fetch course offerings');
   }
 };
+
 
 const toggleArchiveCourseOffering = async (id) => {
   try {

@@ -14,7 +14,7 @@ const getAllStudents = async (req, res) => {
 
 const getStudentById = async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = (req.params.id);
     console.log("🚀 ~ getStudentById ~ id TYPE:", typeof(id))
     const student = await studentService.getStudentById(id);
 
