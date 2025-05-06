@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import Navbar from "../ui/Navbar";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faX } from "@fortawesome/free-solid-svg-icons";
 
 export default function Csv() {
   const [files, setFiles] = useState([]);
@@ -7,10 +9,48 @@ export default function Csv() {
   const [currentFile, setCurrentFile] = useState(""); // Current uploading file
   const [isUploading, setIsUploading] = useState(false); // Track if upload is in progress
 
-  const handleDrop = (event) => {
+  const handleRemoveFile = (index) => {
+    setFiles((prevFiles) => prevFiles.filter((_, i) => i !== index));
+  };
+
+  const handleDrop = async (event) => {
     event.preventDefault();
-    const droppedFiles = Array.from(event.dataTransfer.files);
-    setFiles(droppedFiles);
+    const droppedItems = Array.from(event.dataTransfer.items);
+
+    const csvFiles = [];
+
+    const traverseFileTree = async (item) => {
+      if (item.isFile) {
+        const file = await new Promise((resolve) => item.file(resolve));
+        if (file && file.name.toLowerCase().endsWith(".csv")) {
+          csvFiles.push(file);
+        }
+      } else if (item.isDirectory) {
+        const reader = item.createReader();
+        const entries = await new Promise((resolve) =>
+          reader.readEntries(resolve)
+        );
+        for (const entry of entries) {
+          await traverseFileTree(entry);
+        }
+      }
+    };
+
+    // Process all dropped items (files and folders)
+    await Promise.all(
+      droppedItems.map(async (item) => {
+        const entry = item.webkitGetAsEntry();
+        if (entry) {
+          await traverseFileTree(entry);
+        }
+      })
+    );
+
+    if (csvFiles.length === 0) {
+      alert("No CSV files found in the folder.");
+    } else {
+      setFiles((prevFiles) => [...prevFiles, ...csvFiles]);
+    }
   };
 
   const handleDragOver = (event) => {
@@ -23,13 +63,42 @@ export default function Csv() {
       return;
     }
 
+    // Filter files to keep only the most recent ones based on their timestamps
+    const uniqueFiles = {};
+    files.forEach((file) => {
+      // Regex to split the name and timestamp (supports both grades/attendance formats)
+      const match = file.name.match(
+        /^(.*?)(?:_(\d{4}-\d{2}-\d{2}T\d{6})|_(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}))?\.csv$/
+      );
+      if (match) {
+        const baseName = match[1]; // Extract the base name
+        const timestamp = match[2] || match[3]; // Extract the timestamp (either format)
+
+        // Parse the timestamp into a Date object
+        const parsedTimestamp = timestamp
+          ? new Date(timestamp.replace(/-/g, ":").replace("T", " "))
+          : new Date(0);
+
+        // Keep the file with the most recent timestamp
+        if (
+          !uniqueFiles[baseName] ||
+          uniqueFiles[baseName].timestamp < parsedTimestamp
+        ) {
+          uniqueFiles[baseName] = { file, timestamp: parsedTimestamp };
+        }
+      }
+    });
+
+    // Extract the files to upload
+    const filesToUpload = Object.values(uniqueFiles).map((entry) => entry.file);
+
     setIsUploading(true); // Set uploading state to true
     let completedFiles = 0;
     setUploadProgress(0); // Reset progress
 
-    for (const file of files) {
+    for (const file of filesToUpload) {
       const formData = new FormData();
-      formData.append("files", file); // Ensure the field name matches the backend
+      formData.append("files", file);
 
       try {
         setCurrentFile(file.name); // Set the current file being uploaded
@@ -48,14 +117,21 @@ export default function Csv() {
         });
 
         if (!response.ok) {
+          setFiles([]);
           throw new Error(`Failed to upload ${file.name}`);
         }
 
+        const data = await response.json();
+        if (data.data.successfulUploads === 0) {
+          throw new Error(`${data.data.results[0].error}`);
+        }
         console.log(`Successfully uploaded ${file.name}`);
         completedFiles++;
 
         // Update total progress
-        setUploadProgress(Math.round((completedFiles / files.length) * 100));
+        setUploadProgress(
+          Math.round((completedFiles / filesToUpload.length) * 100)
+        );
       } catch (error) {
         console.error(error.message);
         alert(`Error uploading ${file.name}: ${error.message}`);
@@ -66,6 +142,11 @@ export default function Csv() {
     setUploadProgress(100); // Ensure progress bar stays at 100%
     setCurrentFile(""); // Clear current file indicator
     setIsUploading(false); // Set uploading state to false
+
+    // Display upload report
+    alert(
+      `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.`
+    );
   };
 
   return (
@@ -73,7 +154,7 @@ export default function Csv() {
       <Navbar />
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
         <div
-          className="w-full max-w-lg p-6 border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
+          className="w-full max-w-3xl p-40 border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
           onDrop={handleDrop}
           onDragOver={handleDragOver}
         >
@@ -100,9 +181,22 @@ export default function Csv() {
             <h4 className="text-lg font-semibold text-gray-700">
               Files to upload:
             </h4>
-            <ul className="mt-2 list-disc list-inside text-gray-600">
+            <ul className="mt-2 text-gray-600">
               {files.map((file, index) => (
-                <li key={index}>{file.name}</li>
+                <React.Fragment key={index}>
+                  <li className="flex justify-between items-center py-2">
+                    <span>{file.name}</span>
+                    <button
+                      onClick={() => handleRemoveFile(index)}
+                      className="text-red-500 hover:text-red-700"
+                    >
+                      <FontAwesomeIcon icon={faX} />
+                    </button>
+                  </li>
+                  {index < files.length - 1 && (
+                    <hr className="border-gray-300" />
+                  )}
+                </React.Fragment>
               ))}
             </ul>
           </div>

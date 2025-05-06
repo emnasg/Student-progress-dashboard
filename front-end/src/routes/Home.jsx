@@ -5,7 +5,7 @@ import CourseList from "../ui/CourseList";
 import CourseUpdatesReport from "../ui/CourseUpdatesReport";
 import FailingAttendanceReport from "../ui/FailingAttendanceReport";
 import FailingGradesReport from "../ui/FailingGradesReport";
-import Navbar from "../ui/NavBar";
+import Navbar from "../ui/Navbar";
 import StudentTable from "../ui/StudentTable";
 
 // This is home page
@@ -86,7 +86,7 @@ export default function Home() {
     const fetchCourses = async () => {
       try {
         const token = sessionStorage.getItem("authToken");
-        console.log("Token:", token); // Debugging
+
         if (!token) {
           throw new Error("No authentication token found");
         }
