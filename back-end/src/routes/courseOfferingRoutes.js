@@ -4,7 +4,7 @@ const courseOfferingController = require('../controllers/courseOfferingControlle
 
 router.get('/', courseOfferingController.getAllCourseOfferings);
 router.get('/:courseCode', courseOfferingController.getCourseOfferingById);
-router.patch('/:courseOfferingCode/archive/', courseOfferingController.archiveCourseOffering);
+router.patch('/:courseOfferingCode/toggleArchived/', courseOfferingController.toggleArchiveCourseOffering);
 
 /**
  * @swagger
@@ -87,10 +87,10 @@ router.patch('/:courseOfferingCode/archive/', courseOfferingController.archiveCo
 
 /**
  * @swagger
- * /course-offerings/{courseOfferingCode}/archive:
+ * /course-offerings/{courseOfferingCode}/toggleArchived:
  *   patch:
- *     summary: Archive a course offering
- *     description: Marks a course offering as archived by setting its `archived` field to true.
+ *     summary: Toggle archived state of course offering
+ *     description: Toggles between true / false states on 'archived' field in course_offering
  *     tags: 
  *          - Course Offerings
  *     security:
@@ -101,10 +101,10 @@ router.patch('/:courseOfferingCode/archive/', courseOfferingController.archiveCo
  *         schema:
  *           type: string
  *         required: true
- *         description: Course offering code to archive
+ *         description: Course offering code to toggle
  *     responses:
  *       200:
- *         description: Course offering archived successfully
+ *         description: Course offering archive toggled successfully
  *         content:
  *           application/json:
  *             schema:
@@ -118,7 +118,7 @@ router.patch('/:courseOfferingCode/archive/', courseOfferingController.archiveCo
  *                   example: 200
  *                 message:
  *                   type: string
- *                   example: Course offering archived successfully
+ *                   example: Course offering archive toggled successfully
  *                 data:
  *                   type: object
  *                   properties:

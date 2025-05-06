@@ -35,7 +35,7 @@ const getCourseOfferingById = async (req, res) => {
   }
 };
 
-const archiveCourseOffering = async (req, res) => {
+const toggleArchiveCourseOffering = async (req, res) => {
   const courseOfferingCode = req.params.courseOfferingCode
   try {
     const response = await courseOfferingService.archiveCourseOffering(courseOfferingCode);
@@ -52,5 +52,5 @@ const archiveCourseOffering = async (req, res) => {
 module.exports = {
   getAllCourseOfferings,
   getCourseOfferingById,
-  archiveCourseOffering,
+  toggleArchiveCourseOffering,
 };

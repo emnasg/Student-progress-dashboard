@@ -7,8 +7,8 @@ const messages = {
   COURSE_OFFERING: {
     FETCH_SUCCESS: 'Course offerings fetched successfully',
     FETCH_FAILED: 'Failed to fetch course offerings',
-    ARCHIVE_SUCCESS: 'Course offering archived successfully',
-    ARCHIVE_FAILED: 'Course offering archive failed',
+    ARCHIVE_SUCCESS: 'Course offering archive toggled successfully',
+    ARCHIVE_FAILED: 'Course offering archive toggle failed',
   },
   ERROR: {
     INTERNAL_SERVER_ERROR: 'An unexpected server error occurred',
@@ -32,6 +32,16 @@ const messages = {
     FETCH_SUCCESS: 'Student note fetched successfully',
     FETCH_FAILED: 'Failed to fetch student note',
     NOT_FOUND: 'Student note not found',
+  },
+  STUDENT_ATTENDANCE: {
+    FETCH_SUCCESS: 'Student attendance fetched successfully',
+    FETCH_FAILED: 'Failed to fetch student attendance',
+    NOT_FOUND: 'Student attendance not found',
+  },
+  COURSE_STUDENT: {
+    FETCH_SUCCESS: 'Course_Student record fetched successfully.',
+    FETCH_FAILED: 'Failed to fetch Course_Student record.',
+    NOT_FOUND: 'Course_Student record not found.',
   },
 
   SUCCESS: 'Operation successful',
