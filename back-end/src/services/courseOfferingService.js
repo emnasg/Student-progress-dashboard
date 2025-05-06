@@ -21,20 +21,29 @@ const getCourseOfferingById = async (id) => {
   }
 };
 
-const archiveCourseOffering = async (id) => {
+const toggleArchiveCourseOffering = async (id) => {
   try {
+    const current = await prisma.course_offering.findUnique({
+      where: { course_offering_code: id },
+    });
+
+    if (!current) {
+      throw new Error('Course offering not found');
+    }
+
     const result = await prisma.course_offering.update({
       where: { course_offering_code: id }, 
-      data: { archived: true },
+      data: { archived: !current.archived },
     });
+
     return result;
   } catch (error) {
-    throw new Error(`Failed to update course offerings: ${error}`);
+    throw new Error(`Failed to toggle archive on course offering: ${error}`);
   }
 };
 
 module.exports = {
   getAllCourseOfferings,
   getCourseOfferingById,
-  archiveCourseOffering,
+  toggleArchiveCourseOffering,
 };

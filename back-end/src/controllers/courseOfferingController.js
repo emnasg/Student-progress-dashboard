@@ -35,16 +35,16 @@ const getCourseOfferingById = async (req, res) => {
   }
 };
 
-const archiveCourseOffering = async (req, res) => {
+const toggleArchiveCourseOffering = async (req, res) => {
   const courseOfferingCode = req.params.courseOfferingCode
   try {
-    const response = await courseOfferingService.archiveCourseOffering(courseOfferingCode);
+    const response = await courseOfferingService.toggleArchiveCourseOffering(courseOfferingCode);
     sendSuccessResponse(res, response, messages.courseOffering.ARCHIVE_SUCCESS,200);
   } catch (error) {
     if(error.message.includes('Record to update not found')) {
       sendErrorResponse(res, 'ARCHIVE_FAILED', messages.courseOffering.ARCHIVE_FAILED, 404, messages.error.NOT_FOUND);
     } else {
-      sendErrorResponse(res, 'ARCHIVE_FAILED', messages.courseOffering.ARCHIVE_FAILED, 500, { error: error.message }); 
+      sendErrorResponse(res, 'ARCHIVE_FAILED', messages.courseOffering.ARCHIVE_FAILED, 500, { error: error.message });
     }
   }
 };
@@ -52,5 +52,5 @@ const archiveCourseOffering = async (req, res) => {
 module.exports = {
   getAllCourseOfferings,
   getCourseOfferingById,
-  archiveCourseOffering,
+  toggleArchiveCourseOffering,
 };

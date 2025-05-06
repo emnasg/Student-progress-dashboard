@@ -7,8 +7,8 @@ const messages = {
   courseOffering: {
     FETCH_SUCCESS: 'Course offerings fetched successfully',
     FETCH_FAILED: 'Failed to fetch course offerings',
-    ARCHIVE_SUCCESS: 'Course offering archived successfully',
-    ARCHIVE_FAILED: 'Course offering archive failed',
+    ARCHIVE_SUCCESS: 'Course offering archive toggled successfully',
+    ARCHIVE_FAILED: 'Course offering archive toggle failed',
   },
   error: {
     INTERNAL_SERVER_ERROR: 'An unexpected server error occurred',
