@@ -38,7 +38,7 @@ const getCourseOfferingById = async (req, res) => {
 const toggleArchiveCourseOffering = async (req, res) => {
   const courseOfferingCode = req.params.courseOfferingCode
   try {
-    const response = await courseOfferingService.archiveCourseOffering(courseOfferingCode);
+    const response = await courseOfferingService.toggleArchiveCourseOffering(courseOfferingCode);
     sendSuccessResponse(res, response, messages.COURSE_OFFERING.ARCHIVE_SUCCESS,200);
   } catch (error) {
     if(error.message.includes('Record to update not found')) {

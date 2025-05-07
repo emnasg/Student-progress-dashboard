@@ -1,7 +1,8 @@
+import { faX } from "@fortawesome/free-solid-svg-icons";
+import { IconContext, CloudArrowUp } from "@phosphor-icons/react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React, { useState } from "react";
 import Navbar from "../ui/NavBar";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faX } from "@fortawesome/free-solid-svg-icons";
 
 export default function Csv() {
   const [files, setFiles] = useState([]);
@@ -153,14 +154,21 @@ export default function Csv() {
     <>
       <Navbar />
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
-        <div
-          className="w-full max-w-3xl p-40 border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
+        <div className="w-full max-w-3xl p-20 mt-[76px] gap-[40px] border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
           onDrop={handleDrop}
-          onDragOver={handleDragOver}
-        >
-          <p className="text-center text-gray-600">
-            Drag and drop your CSV files here, or click to select files.
-          </p>
+          onDragOver={handleDragOver}>
+                <IconContext.Provider value={{
+                    color: "white",
+                    size: 24,
+                    weight: "regular",
+                    mirrored: false,
+                }}>
+            <div>
+                <CloudArrowUp className="flex mx-auto justify-items-center bg-[#1677FF] w-[56px] h-[56px] p-[16px] gap-[4px] rounded-full"></CloudArrowUp>
+            </div>
+                </IconContext.Provider>     
+            <h1 className="mx-auto text-center text-[#23272E] text-[30px] leading-[48px] text-wrap font-bold m-2 w-[440px] h-[48px]">Upload C.S.V file</h1>
+            <p className="mx-auto text-center text-[16px] leading-[24px] w-[440px] h-[48px] text-wrap text-[#237272E]">Drag and drop your C.S.V files here or click "Browse" button to select files.</p>
           <input
             type="file"
             multiple
@@ -171,9 +179,9 @@ export default function Csv() {
           />
           <label
             htmlFor="fileInput"
-            className="block mt-4 text-center text-white bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded cursor-pointer"
+            className="block mx-auto mt-4 text-center text-white bg-[#1677FF] hover:bg-blue-600 gap-[4px] py-[8px] px-[16px] rounded-full cursor-pointer w-[208px] h-[40px]"
           >
-            Browse Files
+            Browse
           </label>
         </div>
         {files.length > 0 && (
@@ -222,7 +230,7 @@ export default function Csv() {
           </div>
         )}
         <button
-          className="mt-6 px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+          className="hidden mt-6 px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600"
           onClick={handleUpload}
           disabled={isUploading} // Disable button while uploading
         >
