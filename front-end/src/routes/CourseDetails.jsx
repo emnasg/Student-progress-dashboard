@@ -20,7 +20,7 @@ export default function CourseDetails() {
             <strong>Course Code:</strong> {course?.course_code || "N/A"}
           </p>
           <p>
-            <strong>Course Name:</strong> {course?.course_name || "N/A"}
+            <strong>Course Name:</strong> {course?.Course.course_name || "N/A"}
           </p>
           <p>
             <strong>Archived:</strong> {course?.archived ? "Yes" : "No"}
