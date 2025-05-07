@@ -58,7 +58,7 @@ git merge your-branch-name
 			{	isAdmin: true/false,
 				jwt: token
 			}
-		
+		}
 ### Upload CSV Function:
 	Pass:
 		uploadCsvFile: (Full file path:) // Get userId: from the session
