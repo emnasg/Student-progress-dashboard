@@ -15,7 +15,7 @@ router.get('/:noteId', studentNoteController.getStudentNoteById);
 router.put('/:noteId', studentNoteController.updateStudentNote);
 
 //delete student note by id
-router.delete('/:id', studentNoteController.deleteStudentNote);
+router.delete('/:noteId', studentNoteController.deleteStudentNote);
 
 
 /**

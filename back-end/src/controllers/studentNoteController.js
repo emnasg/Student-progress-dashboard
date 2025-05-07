@@ -56,10 +56,12 @@ const createStudentNote = async (req, res) => {
 
 const deleteStudentNote = async (req, res) => {
   try {
-    const id = parseInt(req.params.noteId); // Extract and parse note ID from URL params
+    const id = req.params.noteId; 
+    console.log(typeof(req.params.noteId))
+
 
     // Call service to delete the note
-    await studentNoteService.deleteNote(id);
+    await studentNoteService.deleteNote(Number(id));
 
     // Respond with success (204 No Content)
     sendSuccessResponse(res, null, messages.STUDENT_NOTE.DELETE_SUCCESS, 204);
