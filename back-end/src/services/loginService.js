@@ -22,7 +22,8 @@ const userLogin = async ({ email, password }) => {
       message: messages.AUTH.LOGIN_SUCCESS,
       // Include the token in the response
       user: {
-        token, 
+        token,
+        user_id: user.user_id, 
       },
     };
   } catch (error) {
