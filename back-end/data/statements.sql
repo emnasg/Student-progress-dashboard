@@ -80,7 +80,7 @@ CREATE TABLE Student_Note (
     date_modified TIMESTAMP,
     user_id INTEGER NOT NULL,
     student_id INTEGER NOT NULL,
-    course_offering_code TEXT,
+    course_offering_code TEXT NOT NULL,
     attachments BLOB,
     private BOOLEAN DEFAULT FALSE,
     FOREIGN KEY (user_id) REFERENCES User(user_id),
