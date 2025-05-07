@@ -122,7 +122,7 @@ export default function CourseList({ courseOfferings, setCourseOfferings }) {
                   className="text-blue-500 hover:underline"
                 >
                   {course.course_offering_code} - {course.course_code}:{" "}
-                  {course.Course.course_name || "No Course Name Available"}
+                  {course.Course.course_name || "Unknown Course Name"}
                 </Link>
 
                 {course.archived === false ? (

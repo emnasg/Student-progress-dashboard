@@ -17,30 +17,23 @@ export default function StudentTable({ students }) {
       student.org_defined_id.toString().includes(studentSearchTerm)
   );
 
-  // Mock 2D array of grades
-  const gradesMatrix = [
-    [100, 100, 100, 100, 80],
-    [88, 78, 68, 58, 48, 70],
-    [76, 66, 56, 60, 80, 80],
-    [80, 80, 88, 79, 77, 50],
-    [70, 70, 70, 70, 70, 70],
-    [63, 53, 43, 33, 23, 13],
-    [42, 32, 22, 12, 2, 92],
-    [31, 21, 11, 1, 91, 81],
-    [20, 10, 100, 90, 80, 70],
-    [10, 0, 100, 88, 76, 65],
-  ];
-
-  // Map mock data to the students array
-  const studentsWithGrades = filteredStudents.map((student, index) => {
-    const studentGrades = gradesMatrix[index % gradesMatrix.length]; // Cycle through rows
+  // Map enrollment grades to calculate average and lowest grades
+  const studentsWithGrades = filteredStudents.map((student) => {
+    const grades = student.enrollment_ids
+    .map(
+      (enrollment) => enrollment.calculated_final_grade
+    );
+        const avg_grade =
+      grades.length > 0
+        ? (grades.reduce((sum, grade) => sum + grade, 0) / grades.length).toFixed(2)
+        : "0.00";
+  
+    const lowest_grade = grades.length > 0 ? Math.min(...grades).toFixed(2) : "0.00";
+  
     return {
       ...student,
-      avg_grade: Math.round(
-        studentGrades.reduce((sum, grade) => sum + grade, 0) /
-          studentGrades.length
-      ), // Average grade
-      lowest_grade: Math.min(...studentGrades), // Lowest grade
+      avg_grade,
+      lowest_grade,
     };
   });
 
@@ -49,7 +42,11 @@ export default function StudentTable({ students }) {
     direction: "asc",
   });
 
-  const maxGrade = Math.max(...gradesMatrix.flat()); // Maximum grade across all grades
+  const maxGrade = Math.max(
+    ...students.flatMap((student) =>
+      student.enrollment_ids.map((enrollment) => enrollment.calculated_final_grade)
+    )
+  );
 
   const getGradeColor = (grade, maxGrade) => {
     if (grade < maxGrade * 0.4) return "text-red-500"; // Less than 40% of max
@@ -66,10 +63,13 @@ export default function StudentTable({ students }) {
       if (aValue > bValue) return sortConfig.direction === "asc" ? 1 : -1;
       return 0;
     })
-    .filter((student) => {
-      const gradeColor = getGradeColor(student.lowest_grade, maxGrade);
-      return gradeColor === "text-red-500" || gradeColor === "text-yellow-500";
-    });
+
+    // Show only students with failing grades
+
+    // .filter((student) => {
+    //   const gradeColor = getGradeColor(student.lowest_grade, maxGrade);
+    //   return gradeColor === "text-red-500" || gradeColor === "text-yellow-500";
+    // });
 
   const handleSort = (key) => {
     setSortConfig((prevConfig) => ({
@@ -144,7 +144,7 @@ export default function StudentTable({ students }) {
                 key={student.org_defined_id}
                 className="border-t border-gray-300"
               >
-                <td className="px-4 py-2">
+                <td className="px-2 py-2">
                   <Link
                     to={`/student/${student.org_defined_id}`}
                     state={{ studentData: student }}
@@ -153,7 +153,7 @@ export default function StudentTable({ students }) {
                     {student.org_defined_id}
                   </Link>
                 </td>
-                <td className="px-4 py-2">
+                <td className="px-2 py-2">
                   <Link
                     to={`/student/${student.org_defined_id}`}
                     state={{ studentData: student }}
@@ -162,7 +162,7 @@ export default function StudentTable({ students }) {
                     {student.first_name}
                   </Link>
                 </td>
-                <td className="px-4 py-2">
+                <td className="px-2 py-2">
                   <Link
                     to={`/student/${student.org_defined_id}`}
                     state={{ studentData: student }}
@@ -171,11 +171,11 @@ export default function StudentTable({ students }) {
                     {student.last_name}
                   </Link>
                 </td>
-                <td className={`px-4 py-2 text-center`}>
+                <td className={`px-2 py-2 text-center`}>
                   <b>{student.avg_grade}</b>
                 </td>
                 <td
-                  className={`px-4 py-2 text-center ${getGradeColor(
+                  className={`px-2 py-2 text-center ${getGradeColor(
                     student.lowest_grade,
                     maxGrade
                   )}`}
