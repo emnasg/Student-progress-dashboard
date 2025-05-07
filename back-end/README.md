@@ -15,38 +15,44 @@ Welcome to the **Student Progress Dashboard** project! This repository is dedica
 ### 🔄 Steps to Sync and Commit Changes
 
 <!-- ```bash -->
+# Create and switch to a new branch
+git switch -c your-feature-branch
+
+# Do your coding changes here...
 
 
-# 1. Switch to the main branch to ensure it's up to date
-git switch main
-
-# 2. Pull the latest changes from the remote main branch
-git pull main
-
-# 3. Now switch to your working (feature) branch
-git switch your-branch-name
-
-# 4. Merge the latest changes from main into your branch
-git merge main
-
-# 5. Check build status to ensure nothing is broken
-npm run build
-
-# 6. Stage your changes
+# Stage your changes
 git add .
 
-# 7. Commit your changes with a meaningful message
+# Commit your changes with a meaningful message
 git commit -m "Describe your changes here"
 
-# 8. Push your changes to your remote feature branch
+# Push your changes to your remote feature branch
 git push --set-upstream origin your-branch-name
 
-# 9. Switch back to the main branch
+# Switch to the main branch to ensure it's up to date
 git switch main
 
-# 10. Merge your feature branch into main
+# Pull the latest changes from the remote main branch
+git pull main
+
+# Now switch to your working (feature) branch
+git switch your-branch-name
+
+# Merge the latest changes from main into your branch
+git merge main
+
+# Check build status to ensure nothing is broken
+npm run build
+
+# Switch back to the main branch
+git switch main
+
+# Merge your feature branch into main
 git merge your-branch-name
 
+# Push final changes
+git push
 
 # List of API Backend Functions
 ### Login Function:
@@ -58,7 +64,7 @@ git merge your-branch-name
 			{	isAdmin: true/false,
 				jwt: token
 			}
-		
+		}
 ### Upload CSV Function:
 	Pass:
 		uploadCsvFile: (Full file path:) // Get userId: from the session
