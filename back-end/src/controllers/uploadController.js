@@ -81,12 +81,12 @@ const uploadCSVFiles = async (req, res) => {
           );
         }
 
-        // Check if the file date is in the future
-        if (currentFileDate > currentDate) {
-          throw new Error(
-            `This file contains a future date (${fileDetails.date}). Files with future dates are not allowed.`
-          );
-        }
+        // // Check if the file date is in the future
+        // if (currentFileDate > currentDate) {
+        //   throw new Error(
+        //     `This file contains a future date (${fileDetails.date}). Files with future dates are not allowed.`
+        //   );
+        // }
 
         // If we have existing uploads for this course offering
         if (existingUploads.length > 0) {
@@ -108,13 +108,13 @@ const uploadCSVFiles = async (req, res) => {
                   `Comparing - Current file date: ${currentFileDate.toISOString()}, Existing file (${existingFileName}) date: ${existingFileDate.toISOString()}`
                 );
 
-                // If the current file date is older than an existing file date, reject the upload
-                if (currentFileDate < existingFileDate) {
-                  newerUploadExists = true;
-                  throw new Error(
-                    `This file contains older data (${fileDetails.date}) than what is already in the system (${existingFileDetails.date} from ${existingFileName}). Upload rejected.`
-                  );
-                }
+                // // If the current file date is older than an existing file date, reject the upload
+                // if (currentFileDate < existingFileDate) {
+                //   newerUploadExists = true;
+                //   throw new Error(
+                //     `This file contains older data (${fileDetails.date}) than what is already in the system (${existingFileDetails.date} from ${existingFileName}). Upload rejected.`
+                //   );
+                // }
               }
             } catch (error) {
               // If we can't parse the filename, just log it and continue
