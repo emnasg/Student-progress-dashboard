@@ -8,12 +8,12 @@ const getAllCourseOfferings = async (req, res) => {
     const courseOfferings = await courseOfferingService.getAllCourseOfferings();
 
     // Send a success response with the data
-    sendSuccessResponse(res, courseOfferings, messages.courseOffering.FETCH_SUCCESS, 200);
+    sendSuccessResponse(res, courseOfferings, messages.COURSE_OFFERING.FETCH_SUCCESS, 200);
   } catch (error) {
     console.error('Error fetching course offerings:', error);
 
     // Send an error response
-    sendErrorResponse(res, 'FETCH_FAILED', messages.courseOffering.FETCH_FAILED, 500, { error: error.message });
+    sendErrorResponse(res, 'FETCH_FAILED', messages.COURSE_OFFERING.FETCH_FAILED, 500, { error: error.message });
   }
 };
 
