@@ -55,6 +55,13 @@ const messages = {
     CREATE_SUCCESS: 'User created successfully.',
     CREATE_FAILED: 'Failed to create user.',
   },
+  GRADE_CATEGORY: {
+    FETCH_SUCCESS: 'Grade categories fetched successfully',
+    FETCH_FAILED: 'Failed to fetch grade categories',
+    FETCH_BY_ID_SUCCESS: 'Grade category fetched successfully',
+    FETCH_BY_ID_FAILED: 'Failed to fetch grade category by ID',
+    NOT_FOUND: 'Grade category not found',
+  },
 
   SUCCESS: 'Operation successful',
   NO_DATA_FOUND: 'No data found',

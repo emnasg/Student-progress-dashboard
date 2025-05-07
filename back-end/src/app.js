@@ -40,5 +40,6 @@ app.use('/attendanceStatus', attendanceStatusRoutes);
 app.use('/attendance', attendanceRoutes);
 app.use('/users', userRoutes);
 app.use('/student-notes', studentNoteRoutes);
+app.use('/grade-categories', require('./routes/gradeCategoryRoutes'));
 
 module.exports = app;
