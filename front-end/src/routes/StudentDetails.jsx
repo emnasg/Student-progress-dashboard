@@ -127,26 +127,17 @@ export default function StudentDetails() {
 
   //#region Tab Content Definitions
 
-  const enrolledCoursesContent = (
-    <div className="mt-4">
-      <h2 className="text-xl font-semibold mb-2">Enrolled Courses</h2>
-      {apiEndpointBuilding ? (
-        <p className="text-yellow-500">The API endpoint for enrolled courses is currently being built!</p>
-      ) : enrolledCourses.length > 0 ? (
-        <ul>
-          {enrolledCourses.map(enrollment => (
-            <li key={enrollment.course_offering_code}>
-            Course Code: {enrollment.Course_offering?.Course?.course_code} -
-            Course Name: {enrollment.Course_offering?.Course?.course_name} -
-            Offering Code: {enrollment.course_offering_code}
-          </li>
-          ))}
-        </ul>
-      ) : (
-        <p>No enrolled courses found for this student.</p>
-      )}
-    </div>
-  );
+  const generateCourseTabContent = (enrollment) => {
+    return (
+      <div className="mt-4">
+        <h2 className="text-xl font-semibold mb-2">{enrollment.Course_offering?.Course?.course_name}</h2>
+        <p>Course Code: {enrollment.Course_offering?.Course?.course_code}</p>
+        <p>Offering Code: {enrollment.course_offering_code}</p>
+        <p>Final Grade: {enrollment.calculated_final_grade || 'N/A'}</p>
+        <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
+      </div>
+    );
+  };
 
   const summaryContent = (
     <div className="mt-4">
@@ -160,7 +151,10 @@ export default function StudentDetails() {
 
   const tabsData = [
     { label: 'Summary', content: summaryContent },
-    { label: 'Courses', content: enrolledCoursesContent },
+    ...(enrolledCourses.map(enrollment => ({
+      label: enrollment.Course_offering?.Course?.course_name || 'No Course Name',
+      content: generateCourseTabContent(enrollment),
+    }))),
   ];
 
   //#endregion
