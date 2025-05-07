@@ -140,3 +140,6 @@ CREATE TABLE Course_offering (
     FOREIGN KEY (course_id) REFERENCES Course(course_id),
     FOREIGN KEY (user_id) REFERENCES User(user_id)
 );
+
+
+SELECT typeof(attachments), attachments FROM Student_Note LIMIT 5;
