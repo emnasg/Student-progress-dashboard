@@ -4,7 +4,7 @@ import Navbar from "../ui/NavBar";
 
 export default function Students() {
   const location = useLocation();
-  const [students, setStudents] = useState([]); // Changed state variable name
+  const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const allCourses = location.state?.allCourses || [];
@@ -30,7 +30,7 @@ export default function Students() {
         }
 
         const data = await response.json();
-        setStudents(data); // Updated state setter
+        setStudents(data.data);
       } catch (error) {
         console.error("Error fetching students:", error);
         setError(error.message);

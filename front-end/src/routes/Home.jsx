@@ -73,7 +73,7 @@ export default function Home() {
         }
 
         const data = await response.json();
-        setStudents(data);
+        setStudents(data.data || []);
       } catch (error) {
         console.error("Error fetching students:", error);
       }
