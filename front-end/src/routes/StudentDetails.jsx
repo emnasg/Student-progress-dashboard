@@ -87,7 +87,7 @@ export default function StudentDetails() {
           }
         } else {
           const data = await response.json();
-          setEnrolledCourses(data.data); // Access the array within the 'data' property
+          setEnrolledCourses(data.data.data);
         }
       } catch (error) {
         console.error("Error fetching enrolled courses:", error);
@@ -101,7 +101,7 @@ export default function StudentDetails() {
     fetchEnrolledCourses();
   }, [id, studentData]);
   
-  /*
+  
   if (loadingStudent || loadingCourses) {
     return <div>Loading...</div>;
   }
@@ -109,7 +109,7 @@ export default function StudentDetails() {
   if (errorStudent || errorCourses) {
     return <div>Error: {errorStudent || errorCourses}</div>;
   }
-  */
+  
 
   //#region If studentData is not available after fetching or via state, show error
   if (!studentData) {
@@ -134,10 +134,12 @@ export default function StudentDetails() {
         <p className="text-yellow-500">The API endpoint for enrolled courses is currently being built!</p>
       ) : enrolledCourses.length > 0 ? (
         <ul>
-          {enrolledCourses.map(course => (
-            <li key={course.course_offering_code}>
-              Course Code: {course.course_code} - Offering Code: {course.course_offering_code}
-            </li>
+          {enrolledCourses.map(enrollment => (
+            <li key={enrollment.course_offering_code}>
+            Course Code: {enrollment.Course_offering?.Course?.course_code} -
+            Course Name: {enrollment.Course_offering?.Course?.course_name} -
+            Offering Code: {enrollment.course_offering_code}
+          </li>
           ))}
         </ul>
       ) : (
