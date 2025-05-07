@@ -25,7 +25,8 @@ const loginRoutes = require('./routes/loginRoutes');
 const courseStudentRoutes = require('./routes/courseStudentRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const courseRoutes = require('./routes/courseRoutes');
-const attendanceStatusRoutes = require('./routes/attendanceStatusRoutes')
+const attendanceStatusRoutes = require('./routes/attendanceStatusRoutes');
+const attendanceRoutes = require('./routes/attendanceRoutes');
 
 //These are the controllers that are used in the routes
 app.use('/login', loginRoutes);
@@ -35,5 +36,6 @@ app.use('/students', studentRoutes);
 app.use('/upload-csv', uploadRoutes);
 app.use('/courses', courseRoutes);
 app.use('/attendanceStatus', attendanceStatusRoutes);
+app.use('/attendance', attendanceRoutes);
 
 module.exports = app;

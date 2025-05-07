@@ -43,6 +43,11 @@ const messages = {
     FETCH_FAILED: 'Failed to fetch Course_Student record.',
     NOT_FOUND: 'Course_Student record not found.',
   },
+  ATTENDANCE: {
+    FETCH_SUCCESS: 'Attendance record fetched successfully.',
+    FETCH_FAILED: 'Failed to fetch attendance record.',
+    NOT_FOUND: 'Attendance record not found.',
+  },
 
   SUCCESS: 'Operation successful',
   NO_DATA_FOUND: 'No data found',
