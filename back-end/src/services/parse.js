@@ -11,7 +11,6 @@ const Papa = require("papaparse");
 //   date: string
 // }
 function parseFileName(filePath) {
-  console.log(`Parsing filename: ${filePath}`);
 
   // Find the last dot in the file path to remove the file extension
   const lastDotIndex = filePath.lastIndexOf(".");
@@ -24,7 +23,6 @@ function parseFileName(filePath) {
 
   // The first part contains course code, course name, teacher name, and possibly section
   const mainPart = parts[0];
-  console.log(`Main part: ${mainPart}`);
 
   // Extract course code using regex - looking for a pattern like XXXX#### at the beginning
   const courseCodeRegex = /^([A-Z]{4})(\d{4})/;
@@ -39,7 +37,6 @@ function parseFileName(filePath) {
   const coursePrefix = courseMatch[1]; // e.g., "WEBD"
   const courseNumber = courseMatch[2]; // e.g., "5555"
   const courseCode = coursePrefix + courseNumber; // e.g., "WEBD5555"
-  console.log(`Extracted course code: ${courseCode}`);
 
   // Extract teacher name - typically in the format "LastName,FirstName"
   const teacherNameRegex = /([A-Z][a-z]+),([A-Z][a-z]+)/;
@@ -53,9 +50,6 @@ function parseFileName(filePath) {
 
   const teacherName = teacherMatch[0];
   const teacherIndex = mainPart.indexOf(teacherName);
-  console.log(
-    `Extracted teacher name: ${teacherName} at index ${teacherIndex}`
-  );
 
   // Look for section/offering code - it could be before or after the teacher name
   let section = "";
@@ -68,39 +62,25 @@ function parseFileName(filePath) {
   if (sectionAfterCourseMatch) {
     section = sectionAfterCourseMatch[1];
     sectionBeforeTeacher = true;
-    console.log(`Found section after course code: ${section}`);
   } else {
     // Check if there are 4 digits after the teacher name
     const afterTeacherPart = mainPart.substring(
       teacherIndex + teacherName.length
     );
-    console.log(`After teacher part: ${afterTeacherPart}`);
 
     // Look for 4 consecutive digits
     const digitMatch = afterTeacherPart.match(/(\d{4})/);
     if (digitMatch) {
       section = digitMatch[1];
-      console.log(`Found section after teacher name: ${section}`);
     } else {
       // If we still don't have a section, look for any 4-digit number in the main part
       // that is not the course number
       const allDigitMatches = [...mainPart.matchAll(/(\d{4})/g)];
-      console.log(
-        `All 4-digit matches: ${JSON.stringify(
-          allDigitMatches.map((m) => m[1])
-        )}`
-      );
 
       // Filter out the course number we already identified
       const potentialSections = allDigitMatches
         .map((match) => match[1])
         .filter((digits) => digits !== courseNumber);
-
-      console.log(
-        `Potential sections after filtering: ${JSON.stringify(
-          potentialSections
-        )}`
-      );
 
       if (potentialSections.length > 0) {
         section = potentialSections[0]; // Take the first potential section code
@@ -108,9 +88,6 @@ function parseFileName(filePath) {
         // Determine if this section is before or after the teacher name
         const sectionIndex = mainPart.indexOf(section);
         sectionBeforeTeacher = sectionIndex < teacherIndex;
-        console.log(
-          `Found section elsewhere: ${section} (before teacher: ${sectionBeforeTeacher})`
-        );
       }
     }
   }
@@ -129,7 +106,6 @@ function parseFileName(filePath) {
 
   // Clean up course name - remove any parenthetical sections like (B)
   courseName = courseName.replace(/\([A-Z]\)/g, "").trim();
-  console.log(`Extracted course name: ${courseName}`);
 
   // Extract type from the second part (if available)
   const type = parts.length > 1 ? parts[1] : "";
@@ -145,11 +121,6 @@ function parseFileName(filePath) {
 
     // Try to find the actual section code in the filename by looking at all 4-digit sequences
     const allDigitsInFilename = [...filePath.matchAll(/(\d{4})/g)];
-    console.log(
-      `All 4-digit sequences in filename: ${JSON.stringify(
-        allDigitsInFilename.map((m) => m[1])
-      )}`
-    );
 
     // Filter out the course number and already extracted section
     const otherDigitSequences = allDigitsInFilename
@@ -157,12 +128,6 @@ function parseFileName(filePath) {
       .filter((digits) => digits !== courseNumber && digits !== section);
 
     if (otherDigitSequences.length > 0) {
-      console.log(
-        `Found other potential section codes: ${JSON.stringify(
-          otherDigitSequences
-        )}`
-      );
-      console.log(`Using ${otherDigitSequences[0]} instead of ${section}`);
       section = otherDigitSequences[0];
     }
   }
@@ -176,7 +141,6 @@ function parseFileName(filePath) {
     date,
   };
 
-  console.log(`Parsed file details:`, result);
   return result;
 }
 
@@ -208,11 +172,28 @@ function parseAttendanceCsv(fileContent) {
 
         // Process each row of the CSV
         parsedData.data.forEach((row) => {
+          // Get the org defined ID and always add a 'W' prefix
+          let orgDefinedId = row["Org Defined ID"];
+
+          if (orgDefinedId) {
+            orgDefinedId = orgDefinedId.toString().trim();
+
+            // First replace any # characters with W if they exist
+            if (orgDefinedId.includes('#')) {
+              orgDefinedId = orgDefinedId.replace(/#/g, "W");
+            }
+
+            // Always add 'W' prefix if it doesn't already start with 'W'
+            if (!orgDefinedId.startsWith('W')) {
+              orgDefinedId = 'W' + orgDefinedId;
+            }
+          }
+
           const studentData = {
             firstName: row["First Name"],
             lastName: row["Last Name"],
             username: row["Username"],
-            orgDefinedId: row["Org Defined ID"],
+            orgDefinedId: orgDefinedId,
             attendance: {}, // Object to store attendance data
           };
 
@@ -273,9 +254,6 @@ function parseGradesCsv(fileContent) {
       complete: (parsedData) => {
         headers = parsedData.meta.fields; // Extract headers from the parsed data
 
-        // Print all headers for debugging
-        console.log("CSV Headers:", headers);
-
         // Extract grade item metadata from headers
         headers.forEach((header) => {
           // Try to match different possible grade header formats
@@ -288,9 +266,6 @@ function parseGradesCsv(fileContent) {
           if (!match) {
             match = header.match(/^(.*?)\s+Points\s+Grade/i);
             if (match) {
-              console.log(
-                `Found grade item with simplified pattern: ${match[1]}`
-              );
               // Use default values for missing attributes
               gradeItems.push({
                 name: match[1].trim(),
@@ -311,18 +286,31 @@ function parseGradesCsv(fileContent) {
               category: match[4] ? match[4].trim() : "Uncategorized",
               categoryWeight: match[5] ? parseFloat(match[5]) : 100,
             };
-
-            console.log(
-              `Found grade item: ${gradeItem.name} (${gradeItem.category})`
-            );
             gradeItems.push(gradeItem);
           }
         });
 
         // Process each row of the CSV
         parsedData.data.forEach((row) => {
+          // Get the org defined ID and always add a 'W' prefix
+          let orgDefinedId = row["OrgDefinedId"];
+
+          if (orgDefinedId) {
+            orgDefinedId = orgDefinedId.toString().trim();
+
+            // First replace any # characters with W if they exist
+            if (orgDefinedId.includes('#')) {
+              orgDefinedId = orgDefinedId.replace(/#/g, "W");
+            }
+
+            // Always add 'W' prefix if it doesn't already start with 'W'
+            if (!orgDefinedId.startsWith('W')) {
+              orgDefinedId = 'W' + orgDefinedId;
+            }
+          }
+
           const student = {
-            orgDefinedId: row["OrgDefinedId"],
+            orgDefinedId: orgDefinedId,
             lastName: row["Last Name"],
             firstName: row["First Name"],
             grades: [], // Array to store grades for the student
@@ -358,9 +346,6 @@ function parseGradesCsv(fileContent) {
                 ) {
                   grade = row[header];
                   if (grade !== undefined) {
-                    console.log(
-                      `Found grade for ${item.name} using header: ${header}`
-                    );
                     break;
                   }
                 }
@@ -380,10 +365,6 @@ function parseGradesCsv(fileContent) {
                 category: item.category,
                 categoryWeight: item.categoryWeight,
               });
-
-              console.log(
-                `Added grade for ${student.firstName}: ${item.name} = ${scoreValue}/${item.maxPoints}`
-              );
             }
           });
 
