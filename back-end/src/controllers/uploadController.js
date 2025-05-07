@@ -12,24 +12,21 @@ const messages = require("../helpers/messagesHelper");
 
 const prisma = new PrismaClient();
 
-// Upload CSV files (attendance and grades)
+// Upload CSV files
 const uploadCSVFiles = async (req, res) => {
   try {
-    // Using a default user ID of 1 for testing until authentication is implemented
-    const userId = 1;
 
-    // Check if files were uploaded
+    const userId = 1;
     if (!req.files || req.files.length === 0) {
       return sendErrorResponse(res, "NO_FILES", "No files uploaded", 400);
     }
 
-    // Process each uploaded file
     const results = [];
 
     // Process files sequentially to avoid database conflicts
     for (const file of req.files) {
-      const fileContent = file.buffer.toString(); // Get file content as a string
-      const fileName = file.originalname; // Get the original file name
+      const fileContent = file.buffer.toString();
+      const fileName = file.originalname;
 
       // Create a record in Upload_CSV_History
       const uploadRecord = await prisma.upload_CSV_History.create({
@@ -46,7 +43,6 @@ const uploadCSVFiles = async (req, res) => {
         // Use parseFileName to determine the type of file
         const fileDetails = parseFileName(fileName);
 
-        // Validate that the course offering code exists
         if (!fileDetails.section || fileDetails.section.trim() === "") {
           throw new Error(
             "Course offering code is missing. Please provide a valid course offering code."
@@ -54,7 +50,6 @@ const uploadCSVFiles = async (req, res) => {
         }
 
         // Check if we have existing records for this course offering
-        // and compare dates to prevent uploading older data
         const existingUploads = await prisma.upload_CSV_History.findMany({
           where: {
             file_name: {
@@ -73,9 +68,6 @@ const uploadCSVFiles = async (req, res) => {
         // Parse the date from the current file
         const currentFileDate = parseFileDate(fileDetails.date);
         if (!currentFileDate) {
-          console.log(
-            `Warning: Could not parse date from current file: ${fileDetails.date}`
-          );
           throw new Error(
             `Could not parse date from file name: ${fileDetails.date}. Please ensure the file follows the correct naming convention.`
           );
@@ -88,51 +80,39 @@ const uploadCSVFiles = async (req, res) => {
         //   );
         // }
 
-        // If we have existing uploads for this course offering
-        if (existingUploads.length > 0) {
-          console.log(
-            `Found ${existingUploads.length} existing uploads for course offering ${fileDetails.section}`
-          );
+        let newerUploadExists = false;
 
-          let newerUploadExists = false;
+        // Check all existing uploads to find the newest one by file date (not upload date)
+        for (const existingUpload of existingUploads) {
+          const existingFileName = existingUpload.file_name;
+          try {
+            const existingFileDetails = parseFileName(existingFileName);
+            const existingFileDate = parseFileDate(existingFileDetails.date);
 
-          // Check all existing uploads to find the newest one by file date (not upload date)
-          for (const existingUpload of existingUploads) {
-            const existingFileName = existingUpload.file_name;
-            try {
-              const existingFileDetails = parseFileName(existingFileName);
-              const existingFileDate = parseFileDate(existingFileDetails.date);
-
-              if (existingFileDate) {
-                console.log(
-                  `Comparing - Current file date: ${currentFileDate.toISOString()}, Existing file (${existingFileName}) date: ${existingFileDate.toISOString()}`
-                );
-
-                // // If the current file date is older than an existing file date, reject the upload
-                // if (currentFileDate < existingFileDate) {
-                //   newerUploadExists = true;
-                //   throw new Error(
-                //     `This file contains older data (${fileDetails.date}) than what is already in the system (${existingFileDetails.date} from ${existingFileName}). Upload rejected.`
-                //   );
-                // }
-              }
-            } catch (error) {
-              // If we can't parse the filename, just log it and continue
-              if (!error.message.includes("Upload rejected")) {
-                console.log(
-                  `Could not parse filename for comparison: ${existingFileName}. Error: ${error.message}`
-                );
-              } else {
-                throw error; // Re-throw the upload rejection error
-              }
+            if (existingFileDate) {
+              // // If the current file date is older than an existing file date, reject the upload
+              // if (currentFileDate < existingFileDate) {
+              //   newerUploadExists = true;
+              //   throw new Error(
+              //     `This file contains older data (${fileDetails.date}) than what is already in the system (${existingFileDetails.date} from ${existingFileName}). Upload rejected.`
+              //   );
+              // }
+            }
+          } catch (error) {
+            if (!error.message.includes("Upload rejected")) {
+              console.log(
+                `Could not parse filename for comparison: ${existingFileName}. Error: ${error.message}`
+              );
+            } else {
+              throw error;
             }
           }
+        }
 
-          if (!newerUploadExists) {
-            console.log(
-              `File date check passed: Current file has the newest data (${fileDetails.date}) or is from the same day.`
-            );
-          }
+        if (!newerUploadExists) {
+          console.log(
+            `File date check passed: Current file has the newest data (${fileDetails.date}) or is from the same day.`
+          );
         }
 
         let parsedData;
@@ -152,15 +132,9 @@ const uploadCSVFiles = async (req, res) => {
           },
         });
 
-        console.log(
-          `Course created/updated: ${course.course_code} - ${course.course_name}`
-        );
-
         const fileType = fileDetails.type.toLowerCase();
-        console.log("Detected file type:", fileType);
 
-        if (fileType === "attendance") {
-          // Process as attendance CSV
+        if (fileType === "attendance") { // Process as attendance CSV
           parsedData = await parseAttendanceCsv(fileContent);
           recordCount = await processAttendanceData(
             parsedData,
@@ -171,8 +145,7 @@ const uploadCSVFiles = async (req, res) => {
           fileType === "grades" ||
           fileType === "gradesexport" ||
           fileType.includes("grades")
-        ) {
-          // Process as grades CSV
+        ) { // Process as grades CSV
           parsedData = await parseGradesCsv(fileContent);
           recordCount = await processGradesData(parsedData, fileDetails);
         } else {
@@ -293,18 +266,10 @@ const getOneUploadHistoryRecord = async (req, res) => {
 async function processAttendanceData(attendanceData, fileDetails, results) {
   let recordCount = 0;
   let studentCount = 0;
-
-  console.log(
-    `Processing ${attendanceData.length} students from attendance CSV`
-  );
-
-  // Using a default user ID of 1 for testing until authentication is implemented
   const userId = 1;
 
   // Get course and link it to course offering using the utility function
   const courseOffering = await getCourseAndLinkToOffering(fileDetails, userId);
-
-  console.log(`Course offering: ${courseOffering.course_offering_code}`);
 
   // Find all enrollments for this course offering
   const enrollments = await prisma.course_Student.findMany({
@@ -317,8 +282,6 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
     },
   });
 
-  console.log(`Found ${enrollments.length} existing enrollments`);
-
   // Delete all existing attendance items for this course offering
   if (enrollments.length > 0) {
     const enrollmentIds = enrollments.map((e) => e.enrollment_id);
@@ -329,9 +292,6 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
         },
       },
     });
-    console.log(
-      `Deleted existing attendance items for course offering: ${fileDetails.section}`
-    );
   }
 
   // Identify dates where all students have a dash or empty value
@@ -358,24 +318,13 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
     }
     if (allDash) {
       datesToIgnore.add(date);
-      console.log(
-        `Ignoring date ${date} as all students have dash or empty value`
-      );
     }
   }
 
   // Process each student's attendance
   for (const student of attendanceData) {
-    console.log(
-      `Processing student: ${student.firstName} ${student.lastName} (${student.orgDefinedId})`
-    );
     studentCount++;
-
-    // Format the orgDefinedId as a string and replace # with W
-    let formattedOrgId = student.orgDefinedId.toString().trim();
-    formattedOrgId = formattedOrgId.replace(/#/g, "W");
-
-    console.log(`Formatted orgDefinedId: ${formattedOrgId}`);
+    let formattedOrgId = student.orgDefinedId;
 
     // Ensure student exists
     const studentRecord = await prisma.student.upsert({
@@ -391,28 +340,21 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       },
     });
 
-    console.log(`Student record: ${studentRecord.org_defined_id}`);
-
     // Find existing enrollment or create a new one
     let enrollment = await prisma.course_Student.findFirst({
       where: {
-        org_defined_id: studentRecord.org_defined_id,
+        org_defined_id: formattedOrgId, // Use formattedOrgId here
         course_offering_code: courseOffering.course_offering_code,
       },
     });
 
     if (!enrollment) {
-      console.log(
-        `Creating new enrollment for student ${studentRecord.org_defined_id}`
-      );
       enrollment = await prisma.course_Student.create({
         data: {
-          org_defined_id: studentRecord.org_defined_id,
+          org_defined_id: formattedOrgId, // Use formattedOrgId here
           course_offering_code: courseOffering.course_offering_code,
         },
       });
-    } else {
-      console.log(`Found existing enrollment: ${enrollment.enrollment_id}`);
     }
 
     // Variables to track attendance for this student
@@ -438,7 +380,6 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       // If the status is not in the allowed list, map it to a default value
       const allowedStatusCodes = ["P", "AA", "L", "A", "CC", "SD"];
       if (!allowedStatusCodes.includes(validStatusCode)) {
-        console.log(`Mapping invalid status code '${status}' to default 'P'`);
         validStatusCode = "P"; // Default to Present if unknown status
       }
 
@@ -450,7 +391,7 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       if (!isIgnoredStatus) {
         totalSessions++;
 
-        // Count as present if status is P (Present) or AA (Authorized Absence)
+        // Count as present if status is P or AA or L
         if (
           validStatusCode === "P" ||
           validStatusCode === "AA" ||
@@ -489,24 +430,10 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
     // Calculate attendance percentage based on our custom logic
     const attendancePercentage =
       totalSessions > 0 ? (presentSessions / totalSessions) * 100 : 100;
-    console.log(
-      `Student ${
-        studentRecord.org_defined_id
-      } attendance: ${presentSessions}/${totalSessions} = ${attendancePercentage.toFixed(
-        2
-      )}%`
-    );
 
-    // Extract the original attendance percentage from the CSV if available
-    // Common field names for attendance percentage in D2L exports
+    // Extract the original attendance percentage from the CSV
     const originalAttendancePercentage =
       parseOriginalAttendancePercentage(student);
-
-    if (originalAttendancePercentage !== null) {
-      console.log(
-        `Original attendance percentage from CSV: ${originalAttendancePercentage}%`
-      );
-    }
 
     // Include both calculated and original percentages in the response
     results.push({
@@ -517,23 +444,6 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       presentSessions,
     });
   }
-
-  console.log(
-    `Processed ${studentCount} students with ${recordCount} attendance items`
-  );
-
-  // Log summary of attendance calculation
-  console.log(`Attendance calculation summary:`);
-  console.log(
-    `- Ignored dates where all students had '-': ${[...datesToIgnore].join(
-      ", "
-    )}`
-  );
-  console.log(
-    `- Ignored status codes: CC (Course Cancelled), SD (School Dismissed)`
-  );
-  console.log(`- Counted as present: P (Present), AA (Authorized Absence)`);
-
   return studentCount; // Return the number of students processed instead of attendance items
 }
 
@@ -542,16 +452,10 @@ async function processGradesData(gradesData, fileDetails) {
   let recordCount = 0;
   let studentCount = 0;
   const { students, gradeItems } = gradesData;
-
-  console.log(`Processing ${students.length} students from grades CSV`);
-
-  // Using a default user ID of 1 for testing until authentication is implemented
   const userId = 1;
 
   // Get course and link it to course offering using the utility function
   const courseOffering = await getCourseAndLinkToOffering(fileDetails, userId);
-
-  console.log(`Course offering: ${courseOffering.course_offering_code}`);
 
   // Find all enrollments for this course offering
   const enrollments = await prisma.course_Student.findMany({
@@ -564,8 +468,6 @@ async function processGradesData(gradesData, fileDetails) {
     },
   });
 
-  console.log(`Found ${enrollments.length} existing enrollments`);
-
   // Delete all existing grade items for this course offering
   if (enrollments.length > 0) {
     const enrollmentIds = enrollments.map((e) => e.enrollment_id);
@@ -576,9 +478,6 @@ async function processGradesData(gradesData, fileDetails) {
         },
       },
     });
-    console.log(
-      `Deleted existing grade items for course offering: ${fileDetails.section}`
-    );
   }
 
   // Process each grade category
@@ -623,16 +522,8 @@ async function processGradesData(gradesData, fileDetails) {
 
   // Process each student's grades
   for (const student of students) {
-    console.log(
-      `Processing student: ${student.firstName} ${student.lastName} (${student.orgDefinedId})`
-    );
     studentCount++;
-
-    // Format the orgDefinedId as a string and replace # with W
-    let formattedOrgId = student.orgDefinedId.toString().trim();
-    formattedOrgId = formattedOrgId.replace(/#/g, "W");
-
-    console.log(`Formatted orgDefinedId: ${formattedOrgId}`);
+    let formattedOrgId = student.orgDefinedId;
 
     // Ensure student exists
     const studentRecord = await prisma.student.upsert({
@@ -648,28 +539,21 @@ async function processGradesData(gradesData, fileDetails) {
       },
     });
 
-    console.log(`Student record: ${studentRecord.org_defined_id}`);
-
     // Find existing enrollment or create a new one
     let enrollment = await prisma.course_Student.findFirst({
       where: {
-        org_defined_id: studentRecord.org_defined_id,
+        org_defined_id: formattedOrgId,
         course_offering_code: courseOffering.course_offering_code,
       },
     });
 
     if (!enrollment) {
-      console.log(
-        `Creating new enrollment for student ${studentRecord.org_defined_id}`
-      );
       enrollment = await prisma.course_Student.create({
         data: {
-          org_defined_id: studentRecord.org_defined_id,
+          org_defined_id: formattedOrgId,
           course_offering_code: courseOffering.course_offering_code,
         },
       });
-    } else {
-      console.log(`Found existing enrollment: ${enrollment.enrollment_id}`);
     }
 
     // Process grade items
@@ -711,9 +595,6 @@ async function processGradesData(gradesData, fileDetails) {
         (student.calculatedGradeNumerator /
           student.calculatedGradeDenominator) *
         100;
-      console.log(
-        `Using CSV values - Numerator: ${student.calculatedGradeNumerator}, Denominator: ${student.calculatedGradeDenominator}`
-      );
     } else {
       // Fall back to calculating from individual grades if the CSV values aren't available
       let totalPoints = 0;
@@ -727,9 +608,6 @@ async function processGradesData(gradesData, fileDetails) {
       if (totalMaxPoints > 0) {
         calculatedFinalGrade = (totalPoints / totalMaxPoints) * 100;
       }
-      console.log(
-        `Calculated from grades - Total Points: ${totalPoints}, Max Points: ${totalMaxPoints}`
-      );
     }
 
     // Update the enrollment with the calculated final grade
@@ -738,11 +616,6 @@ async function processGradesData(gradesData, fileDetails) {
       data: { calculated_final_grade: calculatedFinalGrade },
     });
 
-    console.log(
-      `Calculated final grade for ${student.firstName} ${
-        student.lastName
-      }: ${calculatedFinalGrade.toFixed(2)}%`
-    );
   }
 
   // Update all categories with their calculated points and max points
@@ -754,15 +627,8 @@ async function processGradesData(gradesData, fileDetails) {
         max_points: categoryData.maxPoints,
       },
     });
-    console.log(
-      `Updated category ${categoryName} with points=${categoryData.points}, max_points=${categoryData.maxPoints}`
-    );
   }
-
-  console.log(
-    `Processed ${studentCount} students with ${recordCount} grade items`
-  );
-  return studentCount; // Return the number of students processed instead of grade items
+  return studentCount;
 }
 
 // Utility function to get course and create/update course offering
@@ -802,11 +668,8 @@ async function getCourseAndLinkToOffering(fileDetails, userId) {
 function parseFileDate(dateString) {
   if (!dateString) return null;
 
-  console.log(`Parsing date from string: ${dateString}`);
-
   // Clean up the date string - remove any parenthetical additions like (1)
   const cleanDateString = dateString.replace(/\s*\([^)]*\)\s*$/, "").trim();
-  console.log(`Cleaned date string: ${cleanDateString}`);
 
   // Try to parse date in various formats
   // Format: MM-DD-YYYY or MM/DD/YYYY
@@ -828,7 +691,6 @@ function parseFileDate(dateString) {
     const day = parseInt(match[2], 10);
     const year = parseInt(match[3], 10);
     const date = new Date(year, month, day);
-    console.log(`Parsed MM-DD-YYYY format: ${date.toISOString()}`);
     return date;
   }
 
@@ -839,7 +701,6 @@ function parseFileDate(dateString) {
     const month = parseInt(match[2], 10) - 1;
     const day = parseInt(match[3], 10);
     const date = new Date(year, month, day);
-    console.log(`Parsed YYYY-MM-DD format: ${date.toISOString()}`);
     return date;
   }
 
@@ -850,7 +711,6 @@ function parseFileDate(dateString) {
     const month = parseInt(match[2], 10) - 1;
     const day = parseInt(match[3], 10);
     const date = new Date(year, month, day);
-    console.log(`Parsed YYYY-MM-DDThhmm format: ${date.toISOString()}`);
     return date;
   }
 
@@ -861,7 +721,6 @@ function parseFileDate(dateString) {
     const month = parseInt(match[2], 10) - 1;
     const day = parseInt(match[3], 10);
     const date = new Date(year, month, day);
-    console.log(`Parsed YYYY-MM-DDThh:mm:ss format: ${date.toISOString()}`);
     return date;
   }
 
@@ -872,9 +731,7 @@ function parseFileDate(dateString) {
     const year = parseInt(match[1], 10);
     const month = parseInt(match[2], 10) - 1;
     const day = parseInt(match[3], 10);
-    // We don't need the time components for comparison, just the date
     const date = new Date(year, month, day);
-    console.log(`Parsed YYYY-MM-DD-HH-MM format: ${date.toISOString()}`);
     return date;
   }
 
@@ -891,7 +748,6 @@ function parseFileDate(dateString) {
 
     if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
       const date = new Date(year, month, day);
-      console.log(`Parsed date from first 10 chars: ${date.toISOString()}`);
       return date;
     }
   }
@@ -899,7 +755,6 @@ function parseFileDate(dateString) {
   // Try to parse as a simple date string
   const date = new Date(cleanDateString);
   if (!isNaN(date.getTime())) {
-    console.log(`Parsed using Date constructor: ${date.toISOString()}`);
     return date;
   }
 
@@ -910,7 +765,6 @@ function parseFileDate(dateString) {
     const month = parseInt(yearMonthDayMatch[2], 10) - 1;
     const day = parseInt(yearMonthDayMatch[3], 10);
     const date = new Date(year, month, day);
-    console.log(`Parsed using regex extraction: ${date.toISOString()}`);
     return date;
   }
   return null;
@@ -918,7 +772,7 @@ function parseFileDate(dateString) {
 
 // Helper function to extract the original attendance percentage from the student data
 function parseOriginalAttendancePercentage(student) {
-  // Common field names for attendance percentage in D2L exports
+
   const possibleFields = [
     "%Attendance"
   ];

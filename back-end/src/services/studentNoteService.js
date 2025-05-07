@@ -15,22 +15,22 @@ const getAllStudentNotes = async () => {
     });
   } catch (error) {
     console.error("🔥 Prisma error:", error);
-    throw new Error('Failed to fetch student notes'); 
+    throw new Error('Failed to fetch student notes');
   }
 };
 
 const getStudentNoteById = async (id) => {
   try {
-    return await prisma.Student_Note.findUnique({ 
+    return await prisma.Student_Note.findUnique({
       where: {
-        note_id: id, 
+        note_id: id,
       },
-      select:{
+      select: {
         text: true
       }
     });
   } catch (error) {
-    throw new Error('Failed to fetch student note by ID'); 
+    throw new Error('Failed to fetch student note by ID');
   }
 };
 
@@ -40,19 +40,36 @@ const createNote = async (data) => {
       data,
     });
   } catch (error) {
+    // console.error("🔥 Prisma create error:", error);
     throw new Error('Failed to create student note');
   }
 };
 
-const deleteNote = async (noteId) => {
+const deleteNote = async (id) => {
   try {
     return await prisma.Student_Note.delete({
       where: {
-        note_id: noteId,
+        note_id: id,
       },
     });
   } catch (error) {
+    console.error("🔥 Prisma create error:", error);
+
     throw new Error('Failed to delete student note');
+  }
+};
+
+const updateNote = async (id, data) => {
+  try {
+    return await prisma.Student_Note.update({
+      where: {
+        note_id: id,
+      },
+      data, // fields to update (e.g., text, attachments, etc.)
+    });
+  } catch (error) {
+    console.error("🔥 Prisma update error:", error);
+    throw new Error('Failed to update student note');
   }
 };
 
@@ -60,5 +77,6 @@ module.exports = {
   getAllStudentNotes,
   getStudentNoteById,
   createNote,
-  deleteNote
+  deleteNote,
+  updateNote
 };

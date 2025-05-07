@@ -15,7 +15,7 @@ router.get('/:noteId', studentNoteController.getStudentNoteById);
 router.put('/:noteId', studentNoteController.updateStudentNote);
 
 //delete student note by id
-router.delete('/:id', studentNoteController.deleteStudentNote);
+router.delete('/:noteId', studentNoteController.deleteStudentNote);
 
 
 /**
@@ -91,6 +91,118 @@ router.delete('/:id', studentNoteController.deleteStudentNote);
  *         description: Server error
  */
 
+/**
+ * @swagger
+ * /student-notes:
+ *   post:
+ *     summary: Create a new student note
+ *     tags:
+ *       - Student Notes
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               student_id:
+ *                 type: string
+ *                 description: The ID of the student associated with the note
+ *               note:
+ *                 type: string
+ *                 description: The content of the student note
+ *     responses:
+ *       201:
+ *         description: Student note created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 note_id:
+ *                   type: string
+ *                 student_id:
+ *                   type: string
+ *                 note:
+ *                   type: string
+ *                 date_added:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Invalid input
+ *       500:
+ *         description: Server error
+ */
+
+/**
+ * @swagger
+ * /student-notes/{noteId}:
+ *   put:
+ *     summary: Update a student note by ID
+ *     tags:
+ *       - Student Notes
+ *     parameters:
+ *       - in: path
+ *         name: noteId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The ID of the student note to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               note:
+ *                 type: string
+ *                 description: The updated content of the student note
+ *     responses:
+ *       200:
+ *         description: Student note updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 note_id:
+ *                   type: string
+ *                 student_id:
+ *                   type: string
+ *                 note:
+ *                   type: string
+ *                 date_added:
+ *                   type: string
+ *                   format: date-time
+ *       404:
+ *         description: Student note not found
+ *       500:
+ *         description: Server error
+ */
+
+/**
+ * @swagger
+ * /student-notes/{noteId}:
+ *   delete:
+ *     summary: Delete a student note by ID
+ *     tags:
+ *       - Student Notes
+ *     parameters:
+ *       - in: path
+ *         name: noteId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The ID of the student note to delete
+ *     responses:
+ *       204:
+ *         description: Student note deleted successfully
+ *       404:
+ *         description: Student note not found
+ *       500:
+ *         description: Server error
+ */
 
 
 module.exports = router;
