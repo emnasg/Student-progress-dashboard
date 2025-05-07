@@ -26,6 +26,31 @@ const getOfferingsByStudent = async (org_defined_id) => {
                         },
                     },
                 },
+                Grade_Item: {
+                    include: {
+                        Grade_Category: {
+                            select: {
+                                category_id: true,
+                                category_name: true,
+                                category_weight: true,
+                                date_added: true,
+                                points: true,
+                                max_points: true,
+                            }
+                        }
+                    }
+                },
+                Attendance_Item: {
+                    include: {
+                        Attendance_Status: {
+                            select: {
+                                attendance_status_id: true,
+                                status_code: true,
+                                date_added: true,
+                            }
+                        }
+                    }
+                }
             },
         });
     } catch (error) {
@@ -52,6 +77,7 @@ const getStudentsByOffering = async (course_offering_code) => {
         throw new Error(`Failed to fetch course-student record: ${error.message}`);
     }
 };
+
 
 
 module.exports = {
