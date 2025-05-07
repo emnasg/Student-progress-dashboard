@@ -43,7 +43,7 @@ export default function Students() {
   }, []);
 
   console.log("Location object in Students:", location);
-  console.log("All Students: ", students); // Updated log to use 'students'
+  console.log("All Students: ", students); 
   console.log("All Courses: ", allCourses);
 
   if (loading) {
@@ -56,12 +56,12 @@ export default function Students() {
 
   return (
     <>
-      <Navbar students={students} courses={allCourses} /> {/* Updated prop name */}
+      <Navbar students={students} courses={allCourses} />
       <div className="container mx-auto p-4">
         <h1 className="text-2xl font-bold mb-4">All Students</h1>
-        {students.length > 0 ? ( // Updated to use 'students'
+        {students.length > 0 ? (
           <ul className="list-none pl-0">
-            {students.map((student) => ( // Updated to use 'students'
+            {students.map((student) => (
               <li key={student.org_defined_id} className="mb-2">
                 <Link
                   to={{
