@@ -8,7 +8,19 @@ const getAllStudents = async () => {
   }
 };
 
+const getStudentById = async (id) => {
+  try {
+    return await prisma.student.findUnique({
+      where: {
+        org_defined_id: id, 
+      },
+    });
+  } catch (error) {
+    throw new Error('Failed to fetch student by ID');
+  }
+};
 
 module.exports = {
   getAllStudents,
+  getStudentById,
 };

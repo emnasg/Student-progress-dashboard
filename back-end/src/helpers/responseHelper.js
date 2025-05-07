@@ -1,6 +1,6 @@
 const messages = require('./messagesHelper');
 
-const sendSuccessResponse = (res, data = {}, message = messages.success, statusCode = 200) => {
+const sendSuccessResponse = (res, data = {}, message = messages.SUCCESS, statusCode = 200) => {
   res.status(statusCode).json({
     success: true,
     statusCode,
@@ -9,7 +9,7 @@ const sendSuccessResponse = (res, data = {}, message = messages.success, statusC
   });
 };
 
-const sendErrorResponse = (res, errorCode = 'ERROR', errorMessage = messages.error.INTERNAL_SERVER_ERROR, statusCode = 500, errorDetails = {}) => {
+const sendErrorResponse = (res, errorCode = 'ERROR', errorMessage = messages.ERROR, statusCode = 500, errorDetails = {}) => {
   res.status(statusCode).json({
     success: false,
     error: {
