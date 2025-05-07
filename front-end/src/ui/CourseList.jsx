@@ -91,7 +91,6 @@ export default function CourseList({ courseOfferings, setCourseOfferings }) {
 
   return (
     <div className="flex-grow">
-      <h1 className="text-2xl font-bold mb-4">Courses</h1>
       <div className="flex space-x-4 mb-4">
         {/* Search Bar */}
         <input

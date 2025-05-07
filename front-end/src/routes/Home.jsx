@@ -160,14 +160,20 @@ export default function Home() {
 
           <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
             {/* Courses Section */}
-            <CourseList
+            
+
+            <div className="w-1/2 border-gray-300 pl-5">
+              <h2 className="text-xl font-bold mb-4">Your courses:</h2>
+              <CourseList
               courseOfferings={courseOfferings}
               setCourseOfferings={setCourseOfferings}
             />
+            </div>
+            
 
             {/* Sidebar for Students */}
             <div className="w-1/2 border-l border-gray-300 pl-5">
-              <h2 className="text-xl font-bold mb-4">Students</h2>
+              <h2 className="text-xl font-bold mb-4">Students with grade issues:</h2>
               <StudentTable students={students} />
             </div>
           </div>

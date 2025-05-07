@@ -49,14 +49,27 @@ export default function StudentTable({ students }) {
     direction: "asc",
   });
 
-  const sortedStudents = [...studentsWithGrades].sort((a, b) => {
-    if (!sortConfig.key) return 0;
-    const aValue = a[sortConfig.key];
-    const bValue = b[sortConfig.key];
-    if (aValue < bValue) return sortConfig.direction === "asc" ? -1 : 1;
-    if (aValue > bValue) return sortConfig.direction === "asc" ? 1 : -1;
-    return 0;
-  });
+  const maxGrade = Math.max(...gradesMatrix.flat()); // Maximum grade across all grades
+
+  const getGradeColor = (grade, maxGrade) => {
+    if (grade < maxGrade * 0.4) return "text-red-500"; // Less than 40% of max
+    if (grade < maxGrade * 0.6) return "text-yellow-500"; // Less than 60% of max
+    return ""; // Default color
+  };
+
+  const sortedStudents = [...studentsWithGrades]
+    .sort((a, b) => {
+      if (!sortConfig.key) return 0;
+      const aValue = a[sortConfig.key];
+      const bValue = b[sortConfig.key];
+      if (aValue < bValue) return sortConfig.direction === "asc" ? -1 : 1;
+      if (aValue > bValue) return sortConfig.direction === "asc" ? 1 : -1;
+      return 0;
+    })
+    .filter((student) => {
+      const gradeColor = getGradeColor(student.lowest_grade, maxGrade);
+      return gradeColor === "text-red-500" || gradeColor === "text-yellow-500";
+    });
 
   const handleSort = (key) => {
     setSortConfig((prevConfig) => ({
@@ -66,14 +79,6 @@ export default function StudentTable({ students }) {
           ? "desc"
           : "asc",
     }));
-  };
-
-  const maxGrade = Math.max(...gradesMatrix.flat()); // Maximum grade across all grades
-
-  const getGradeColor = (grade, maxGrade) => {
-    if (grade < maxGrade * 0.4) return "text-red-500"; // Less than 40% of max
-    if (grade < maxGrade * 0.6) return "text-yellow-500"; // Less than 60% of max
-    return ""; // Default color
   };
 
   return (
