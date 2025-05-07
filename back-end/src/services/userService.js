@@ -13,7 +13,7 @@ const getUserById = async (user_id) => {
 const getAllUsers = async () => {
     try {
         return await prisma.user.findMany();
-    } catch (error) {
+    } catch (error) {   
         throw new Error('Failed to fetch users');
     }
 };
