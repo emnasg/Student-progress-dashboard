@@ -145,7 +145,7 @@ export default function StudentTable({ students }) {
                     state={{ studentData: student }}
                     className="hover:underline text-blue-600"
                   >
-                    W{student.org_defined_id}
+                    {student.org_defined_id}
                   </Link>
                 </td>
                 <td className="px-4 py-2">
