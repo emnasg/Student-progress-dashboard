@@ -19,7 +19,7 @@ const userLogin = async ({ email, password }) => {
 
     return {
       status: 200,
-      message: messages.auth.LOGIN_SUCCESS,
+      message: messages.AUTH.LOGIN_SUCCESS,
       // Include the token in the response
       user: {
         token, 
