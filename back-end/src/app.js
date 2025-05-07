@@ -1,8 +1,7 @@
 const express = require('express');
 const swaggerSetup = require('./swagger');
 const cors = require('cors');
-const {verifyAndRefreshToken} = require('./middleware/authMiddleware');
-
+const { verifyAndRefreshToken } = require('./middleware/authMiddleware');
 const app = express();
 
 // Middleware
@@ -28,6 +27,7 @@ const courseRoutes = require('./routes/courseRoutes');
 const attendanceStatusRoutes = require('./routes/attendanceStatusRoutes');
 const attendanceRoutes = require('./routes/attendanceRoutes');
 const userRoutes = require('./routes/userRoutes');
+const studentNoteRoutes = require('./routes/studentNoteRoutes');
 
 //These are the controllers that are used in the routes
 app.use('/login', loginRoutes);
@@ -39,5 +39,6 @@ app.use('/courses', courseRoutes);
 app.use('/attendanceStatus', attendanceStatusRoutes);
 app.use('/attendance', attendanceRoutes);
 app.use('/users', userRoutes);
+app.use('/student-notes', studentNoteRoutes);
 
 module.exports = app;

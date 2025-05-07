@@ -2,9 +2,20 @@ const express = require('express');
 const router = express.Router();
 const studentNoteController = require('../controllers/studentNoteController');
 
+//Create new student note
+router.post('/', studentNoteController.createStudentNote);
 
+//get all student notes
 router.get('/', studentNoteController.getAllStudentNotes);
+
+//get student note by id    
 router.get('/:noteId', studentNoteController.getStudentNoteById);
+
+//Update student note by id
+router.put('/:noteId', studentNoteController.updateStudentNote);
+
+//delete student note by id
+router.delete('/:id', studentNoteController.deleteStudentNote);
 
 
 /**
