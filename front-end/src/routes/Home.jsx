@@ -64,7 +64,6 @@ export default function Home() {
         const data = await response.json();
 
         setStudents(data.data);
-
       } catch (error) {
         console.error("Error fetching students:", error);
       }
@@ -78,19 +77,21 @@ export default function Home() {
       try {
         const token = sessionStorage.getItem("authToken");
 
-
         if (!token) {
           throw new Error("No authentication token found");
         }
 
         // Fetch all course offerings
-        const courseOfferingsResponse = await fetch("http://localhost:3000/course-offerings", {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
+        const courseOfferingsResponse = await fetch(
+          "http://localhost:3000/course-offerings",
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
 
         if (!courseOfferingsResponse.ok) {
           throw new Error("Failed to fetch course offerings");
@@ -104,10 +105,28 @@ export default function Home() {
         console.error("Error fetching courses with names:", error);
       }
     };
-
+    
     fetchCoursesWithNames();
   }, []);
 
+  // Filter students based on non-archived course offerings
+  const filteredStudents = students.map((student) => {
+    const filteredEnrollments = student.enrollment_ids.filter((enrollment) =>
+      courseOfferings.some(
+        (course) =>
+          course.course_offering_code === enrollment.course_offering_code &&
+          course.archived === false
+      )
+    );
+
+    // Return a new student object with only the filtered enrollments
+    return {
+      ...student,
+      enrollment_ids: filteredEnrollments,
+    };
+  }).filter((student) => student.enrollment_ids.length > 0); // Ensure students with no valid enrollments are excluded
+
+  
   return (
     <>
       {/* CSV Upload Modal */}
@@ -115,7 +134,9 @@ export default function Home() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded shadow-lg max-w-sm w-full">
             <h2 className="text-xl font-bold mb-4">Upload CSV</h2>
-            <p className="mb-4">Would you like to upload one or more CSV files?</p>
+            <p className="mb-4">
+              Would you like to upload one or more CSV files?
+            </p>
             <div className="flex justify-end space-x-4">
               <button
                 onClick={handleSkipCsvUpload}
@@ -141,15 +162,18 @@ export default function Home() {
             <h1 className="text-3xl font-bold mt-5">Flash Report</h1>
           </div>
           <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
-            <FailingGradesReport
-              showFailingCourses={showFailingCourses}
-              setShowFailingCourses={setShowFailingCourses}
-            />
-
-            <FailingAttendanceReport
-              showAttendanceCourses={showAttendanceCourses}
-              setShowAttendanceCourses={setShowAttendanceCourses}
-            />
+            <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
+              <FailingGradesReport
+                showFailingCourses={showFailingCourses}
+                setShowFailingCourses={setShowFailingCourses}
+                students={students}
+                courseOfferings={courseOfferings}
+              />
+              <FailingAttendanceReport
+                showAttendanceCourses={showAttendanceCourses}
+                setShowAttendanceCourses={setShowAttendanceCourses}
+              />
+            </div>
           </div>
 
           <hr className="border-t border-gray-300 my-2" />
@@ -160,15 +184,21 @@ export default function Home() {
 
           <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
             {/* Courses Section */}
-            <CourseList
-              courseOfferings={courseOfferings}
-              setCourseOfferings={setCourseOfferings}
-            />
+
+            <div className="w-1/2 border-gray-300 pl-5">
+              <h2 className="text-xl font-bold mb-4">Your courses:</h2>
+              <CourseList
+                courseOfferings={courseOfferings}
+                setCourseOfferings={setCourseOfferings}
+              />
+            </div>
 
             {/* Sidebar for Students */}
             <div className="w-1/2 border-l border-gray-300 pl-5">
-              <h2 className="text-xl font-bold mb-4">Students</h2>
-              <StudentTable students={students} />
+              <h2 className="text-xl font-bold mb-4">
+                Students with grade issues:
+              </h2>
+              <StudentTable students={filteredStudents} />
             </div>
           </div>
         </>
