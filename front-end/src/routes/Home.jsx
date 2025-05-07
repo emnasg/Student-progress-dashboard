@@ -20,17 +20,6 @@ export default function Home() {
   const [students, setStudents] = useState([]);
   const [courseOfferings, setCourseOfferings] = useState([]);
 
-  // Search Terms State
-  const [courseSearchTerm, setCourseSearchTerm] = useState("");
-  const [studentSearchTerm, setStudentSearchTerm] = useState("");
-
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedCourse, setSelectedCourse] = useState(null);
-
-  // Dropdown State
-  const [showArchived, setShowArchived] = useState(false);
-
   // Failing Courses and Attendance Collapsible State
   const [showFailingCourses, setShowFailingCourses] = useState(false);
   const [showAttendanceCourses, setShowAttendanceCourses] = useState(false);
@@ -89,7 +78,7 @@ export default function Home() {
         if (!token) {
           throw new Error("No authentication token found");
         }
-  
+
         // Fetch all course offerings
         const courseOfferingsResponse = await fetch("http://localhost:3000/course-offerings", {
           method: "GET",
@@ -98,14 +87,14 @@ export default function Home() {
             "Content-Type": "application/json",
           },
         });
-  
+
         if (!courseOfferingsResponse.ok) {
           throw new Error("Failed to fetch course offerings");
         }
-  
+
         const courseOfferingsData = await courseOfferingsResponse.json();
         const courseOfferings = courseOfferingsData.data;
-  
+
         // Fetch course names for each course offering
         const updatedCourseOfferings = await Promise.all(
           courseOfferings.map(async (course) => {
@@ -116,12 +105,12 @@ export default function Home() {
                 "Content-Type": "application/json",
               },
             });
-  
+
             if (!courseResponse.ok) {
               console.error(`Failed to fetch course with ID ${course.course_id}`);
               return course; // Return the course without the name if the fetch fails
             }
-  
+
             const courseData = await courseResponse.json();
             return {
               ...course,
@@ -129,63 +118,15 @@ export default function Home() {
             };
           })
         );
-  
+
         setCourseOfferings(updatedCourseOfferings);
       } catch (error) {
         console.error("Error fetching courses with names:", error);
       }
     };
-  
+
     fetchCoursesWithNames();
   }, []);
-
-  // Filter students based on the search term
-  const filteredStudents = students.filter(
-    (student) =>
-      student.first_name
-        .toLowerCase()
-        .includes(studentSearchTerm.toLowerCase()) ||
-      student.last_name
-        .toLowerCase()
-        .includes(studentSearchTerm.toLowerCase()) ||
-      student.org_defined_id.toString().includes(studentSearchTerm)
-  );
-
-  // Filter course offerings based on the search term
-  const filteredCourseOfferings = courseOfferings.filter((course) => {
-    const matchesSearchTerm =
-      course.course_offering_code
-        .toLowerCase()
-        .includes(courseSearchTerm.toLowerCase()) ||
-      course.course_code
-        .toLowerCase()
-        .includes(courseSearchTerm.toLowerCase()) ||
-      course.course_name.toLowerCase().includes(courseSearchTerm.toLowerCase());
-
-    const matchesArchivedFilter = showArchived || !course.archived;
-
-    return matchesSearchTerm && matchesArchivedFilter;
-  });
-
-  const handleArchiveClick = (course) => {
-    setSelectedCourse(course);
-    setIsModalOpen(true);
-  };
-
-  const handleUnarchiveClick = (course) => {
-    // Add logic to update the course's archived status here
-  };
-
-  const handleConfirmArchive = () => {
-    setIsModalOpen(false);
-    setSelectedCourse(null);
-    // Add logic to update the course's archived status here
-  };
-
-  const handleCancelArchive = () => {
-    setIsModalOpen(false);
-    setSelectedCourse(null);
-  };
 
   return (
     <>
@@ -240,33 +181,14 @@ export default function Home() {
           <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
             {/* Courses Section */}
             <CourseList
-              filteredCourseOfferings={filteredCourseOfferings}
-              courseSearchTerm={courseSearchTerm}
-              setCourseSearchTerm={setCourseSearchTerm}
-              showArchived={showArchived}
-              setShowArchived={setShowArchived}
-              handleArchiveClick={handleArchiveClick}
-              handleUnarchiveClick={handleUnarchiveClick}
+              courseOfferings={courseOfferings}
+              setCourseOfferings={setCourseOfferings}
             />
 
             {/* Sidebar for Students */}
             <div className="w-1/2 border-l border-gray-300 pl-5">
               <h2 className="text-xl font-bold mb-4">Students</h2>
-
-              {/* Search Bar */}
-              <input
-                type="text"
-                placeholder="Search students..."
-                value={studentSearchTerm}
-                onChange={(e) => setStudentSearchTerm(e.target.value)}
-                className="w-full mb-4 p-2 border border-gray-300 rounded"
-              />
-
-              {filteredStudents.length > 0 ? (
-                <StudentTable students={filteredStudents} />
-              ) : (
-                <p className="text-gray-500">No students found</p>
-              )}
+              <StudentTable students={students} />
             </div>
           </div>
         </>
@@ -281,36 +203,6 @@ export default function Home() {
                 Upload CSV
               </button>
             </Link>
-          </div>
-        </div>
-      )}
-
-      {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded shadow-lg max-w-sm w-full">
-            <h2 className="text-xl font-bold mb-4">Confirm Archive</h2>
-            <p className="mb-4">
-              Are you sure you want to archive the course{" "}
-              <span className="font-semibold">
-                {selectedCourse.course_name}
-              </span>
-              ?
-            </p>
-            <div className="flex justify-end space-x-4">
-              <button
-                onClick={handleCancelArchive}
-                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmArchive}
-                className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-              >
-                Confirm
-              </button>
-            </div>
           </div>
         </div>
       )}
