@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import Navbar from "../ui/Navbar";
+import Navbar from "../ui/NavBar";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faX } from "@fortawesome/free-solid-svg-icons";
 

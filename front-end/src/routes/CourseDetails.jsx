@@ -1,6 +1,6 @@
 import React from "react";
 import { useParams, useLocation } from "react-router-dom";
-import Navbar from "../ui/Navbar";
+import Navbar from "../ui/NavBar";
 
 export default function CourseDetails() {
   const { courseOfferingCode } = useParams();
