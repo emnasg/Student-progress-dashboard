@@ -95,31 +95,7 @@ export default function Home() {
         const courseOfferingsData = await courseOfferingsResponse.json();
         const courseOfferings = courseOfferingsData.data;
 
-        // Fetch course names for each course offering
-        const updatedCourseOfferings = await Promise.all(
-          courseOfferings.map(async (course) => {
-            const courseResponse = await fetch(`http://localhost:3000/courses/${course.course_id}`, {
-              method: "GET",
-              headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json",
-              },
-            });
-
-            if (!courseResponse.ok) {
-              console.error(`Failed to fetch course with ID ${course.course_id}`);
-              return course; // Return the course without the name if the fetch fails
-            }
-
-            const courseData = await courseResponse.json();
-            return {
-              ...course,
-              course_name: courseData.course_name, // Assuming the API returns `course_name`
-            };
-          })
-        );
-
-        setCourseOfferings(updatedCourseOfferings);
+        setCourseOfferings(courseOfferings);
       } catch (error) {
         console.error("Error fetching courses with names:", error);
       }

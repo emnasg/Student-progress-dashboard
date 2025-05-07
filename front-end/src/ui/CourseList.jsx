@@ -21,7 +21,7 @@ export default function CourseList({ courseOfferings, setCourseOfferings }) {
       course.course_code
         .toLowerCase()
         .includes(courseSearchTerm.toLowerCase()) ||
-      course.course_name.toLowerCase().includes(courseSearchTerm.toLowerCase());
+      course.Course.course_name.toLowerCase().includes(courseSearchTerm.toLowerCase());
 
     const matchesArchivedFilter = showArchived || !course.archived;
 
@@ -123,7 +123,7 @@ export default function CourseList({ courseOfferings, setCourseOfferings }) {
                   className="text-blue-500 hover:underline"
                 >
                   {course.course_offering_code} - {course.course_code}:{" "}
-                  {course.course_name}
+                  {course.Course.course_name || "No Course Name Available"}
                 </Link>
 
                 {course.archived === false ? (
