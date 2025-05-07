@@ -13,7 +13,7 @@ export default function StudentDetails() {
   const [studentData, setStudentData] = useState(location.state?.studentData);
   const [loadingStudent, setLoadingStudent] = useState(!location.state?.studentData && id);
   const [errorStudent, setErrorStudent] = useState(null);
-  const [apiEndpointBuilding, setApiEndpointBuilding] = useState(false); // New state
+  const [apiEndpointBuilding, setApiEndpointBuilding] = useState(false);
   //#endregion
 
   console.log("Location object in StudentDetails:", location);
@@ -46,9 +46,7 @@ export default function StudentDetails() {
           throw new Error(`Failed to fetch student details: Status ${response.status}`);
         }
 
-        const rawText = await response.text(); // Read as text
-        console.log("Raw Response:", rawText);
-        const data = JSON.parse(rawText); // Then parse
+        const data = await response.json();
         setStudentData(data.data);
       } catch (error) {
         console.error("Error fetching student details:", error);
@@ -59,37 +57,37 @@ export default function StudentDetails() {
     };
 
     //uncomment when the api endpoint "course_student/student/org_defined_id" is done
-    /*
     const fetchEnrolledCourses = async () => {
       if (!id) return;
-
+    
       setLoadingCourses(true);
       setErrorCourses(null);
-      setApiEndpointBuilding(false); // Reset this state on each attempt
+      setApiEndpointBuilding(false);
       try {
         const token = sessionStorage.getItem("authToken");
         if (!token) {
           throw new Error("No authentication token found");
         }
-
-        const response = await fetch(`/course_student/student/${id}`, {
+    
+        const response = await fetch(`http://localhost:3000/course-students/student/${id}`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
         });
-
+    
         if (!response.ok) {
-          // Check for a specific status code that might indicate the endpoint doesn't exist (e.g., 404)
           if (response.status === 404) {
             setApiEndpointBuilding(true);
           } else {
-            throw new Error("Failed to fetch enrolled courses");
+            const errorText = await response.text();
+            console.error("Error fetching enrolled courses:", errorText);
+            throw new Error(`Failed to fetch enrolled courses: Status ${response.status}`);
           }
         } else {
           const data = await response.json();
-          setEnrolledCourses(data);
+          setEnrolledCourses(data.data.data);
         }
       } catch (error) {
         console.error("Error fetching enrolled courses:", error);
@@ -98,13 +96,12 @@ export default function StudentDetails() {
         setLoadingCourses(false);
       }
     };
-    */
 
     fetchStudentDetails();
-    //fetchEnrolledCourses();
+    fetchEnrolledCourses();
   }, [id, studentData]);
   
-  /*
+  
   if (loadingStudent || loadingCourses) {
     return <div>Loading...</div>;
   }
@@ -112,7 +109,7 @@ export default function StudentDetails() {
   if (errorStudent || errorCourses) {
     return <div>Error: {errorStudent || errorCourses}</div>;
   }
-  */
+  
 
   //#region If studentData is not available after fetching or via state, show error
   if (!studentData) {
@@ -137,10 +134,12 @@ export default function StudentDetails() {
         <p className="text-yellow-500">The API endpoint for enrolled courses is currently being built!</p>
       ) : enrolledCourses.length > 0 ? (
         <ul>
-          {enrolledCourses.map(course => (
-            <li key={course.course_offering_code}>
-              Course Code: {course.course_code} - Offering Code: {course.course_offering_code}
-            </li>
+          {enrolledCourses.map(enrollment => (
+            <li key={enrollment.course_offering_code}>
+            Course Code: {enrollment.Course_offering?.Course?.course_code} -
+            Course Name: {enrollment.Course_offering?.Course?.course_name} -
+            Offering Code: {enrollment.course_offering_code}
+          </li>
           ))}
         </ul>
       ) : (

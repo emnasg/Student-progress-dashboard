@@ -64,10 +64,8 @@ export default function Students() {
             {students.map((student) => (
               <li key={student.org_defined_id} className="mb-2">
                 <Link
-                  to={{
-                    pathname: `/student/${student.org_defined_id}`,
-                    state: { studentData: student }
-                  }}
+                  to={`/student/${student.org_defined_id}`}
+                  state={{ studentData: student }}
                   className="flex items-center hover:underline cursor-pointer"
                 >
                   <span className="mr-2">•</span>

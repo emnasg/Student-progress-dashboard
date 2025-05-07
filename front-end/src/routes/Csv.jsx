@@ -1,7 +1,7 @@
-import React, { useState } from "react";
-import Navbar from "../ui/Navbar";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faX } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import React, { useState } from "react";
+import Navbar from "../ui/NavBar";
 
 export default function Csv() {
   const [files, setFiles] = useState([]);
