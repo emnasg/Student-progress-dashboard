@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faEye } from "@fortawesome/free-solid-svg-icons";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -43,39 +45,37 @@ export default function Login() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-white">
-      <h1 className="text-3xl font-bold mb-6 text-gray-800">
-        Student Progress Dashboard
+      <h1 className="text-5xl font-bold mb-6">
+        Sign-in
       </h1>
+      <h5 className="text-lg font-bold mb-6">Student Progress Dashboard</h5>
 
       <form
         onSubmit={handleLogin}
-        className="bg-white p-6 border rounded shadow w-full max-w-sm"
+        className="bg-gray-100 rounded-xl p-6 w-full max-w-sm"
       >
-        <h2 className="text-xl font-semibold mb-4 text-center">Login</h2>
-
-        <label className="block mb-1 text-sm">Email</label>
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full p-2 border rounded mb-4"
+          className="bg-white items-center justify-center w-full p-2 border-2 border-gray-300 rounded-4xl mb-4" placeholder="E-mail Address"
           required
         />
-
-        <label className="block mb-1 text-sm">Password</label>
+        <div className="relative mb-4">
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full p-2 border rounded mb-4"
+          className="bg-white w-full pr-10 p-2 border-2 border-gray-300 rounded-4xl" placeholder="Password"
           required
         />
-
+        <FontAwesomeIcon icon={ faEye } className="absolute top-1/2 right-4 transform -translate-y-1/2 cursor-pointer"/>
+        </div>
         <button
           type="submit"
-          className="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700"
+          className="w-full bg-indigo-500 text-white py-2 rounded-4xl cursor-pointer hover:bg-indigo-700"
         >
-          Login
+          Sign-in
         </button>
       </form>
     </div>

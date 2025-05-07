@@ -5,7 +5,7 @@ import CourseList from "../ui/CourseList";
 import CourseUpdatesReport from "../ui/CourseUpdatesReport";
 import FailingAttendanceReport from "../ui/FailingAttendanceReport";
 import FailingGradesReport from "../ui/FailingGradesReport";
-import Navbar from "../ui/NavBar";
+import Navbar from "../ui/Navbar";
 import StudentTable from "../ui/StudentTable";
 
 // This is home page
@@ -62,7 +62,9 @@ export default function Home() {
         }
 
         const data = await response.json();
+
         setStudents(data.data);
+
       } catch (error) {
         console.error("Error fetching students:", error);
       }
@@ -75,6 +77,8 @@ export default function Home() {
     const fetchCoursesWithNames = async () => {
       try {
         const token = sessionStorage.getItem("authToken");
+
+
         if (!token) {
           throw new Error("No authentication token found");
         }
