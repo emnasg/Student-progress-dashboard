@@ -920,17 +920,7 @@ function parseFileDate(dateString) {
 function parseOriginalAttendancePercentage(student) {
   // Common field names for attendance percentage in D2L exports
   const possibleFields = [
-    "Attendance %",
-    "%",
-    "Attendance Percentage",
-    "Percent",
-    "Percentage",
-    "P",
-    "AA",
-    "A",
-    "L",
-    "Total %",
-    "Attendance Total %",
+    "%Attendance"
   ];
 
   // Try each possible field name
