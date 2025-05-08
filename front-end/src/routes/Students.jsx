@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from "../ui/NavBar";
 //import RichTextEditor from "../ui/RichTextEditor";
@@ -260,7 +260,7 @@ export default function Students() {
 
       updateNote(currentEditingNoteId, updatedNote);
     }
-    handleCancelForm(); // Reset form state and hide form
+    handleCancelForm(); //reset form state and hide form
   };
 
   const submitNote = async (noteData) => {

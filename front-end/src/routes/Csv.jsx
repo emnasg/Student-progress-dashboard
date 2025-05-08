@@ -1,6 +1,6 @@
 import { faX } from "@fortawesome/free-solid-svg-icons";
-import { IconContext, CloudArrowUp } from "@phosphor-icons/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { CloudArrowUp, IconContext } from "@phosphor-icons/react";
 import React, { useState } from "react";
 import Navbar from "../ui/NavBar";
 
