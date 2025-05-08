@@ -54,33 +54,119 @@ export default function Csv() {
     }
   };
 
+  const handleRemoveAllFiles = () => {
+    setFiles([]); // Clear all files
+  };
+
   const handleDragOver = (event) => {
     event.preventDefault();
   };
 
   const handleUpload = async () => {
+    console.log("Upload button clicked");
     if (files.length === 0) {
       alert("No files to upload!");
       return;
+    }
+  
+    console.log("Files to upload:", files);
+  
+    // Fetch upload history
+    let uploadHistory = [];
+    try {
+      const token = sessionStorage.getItem("authToken");
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+  
+      console.log("Fetching upload history...");
+      const historyResponse = await fetch("http://localhost:3000/upload-csv/history", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+  
+      if (!historyResponse.ok) {
+        throw new Error("Failed to fetch upload history");
+      }
+  
+      uploadHistory = await historyResponse.json();
+      console.log("Upload history fetched:", uploadHistory);
+    } catch (error) {
+      console.error("Error fetching upload history:", error.message);
+      alert("Could not fetch upload history. Please try again later.");
+      return;
+    }
+
+    // Parse upload history to get the latest timestamps for each file
+    const historyTimestamps = {};
+    uploadHistory.data.forEach((report) => {
+      const match = report.file_name.match(
+        /^(.*?)(?:_(\d{4}-\d{2}-\d{2}T\d{6})|_(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}))?\.csv$/
+      );
+      if (match) {
+        const baseName = match[1];
+        const timestamp = match[2] || match[3];
+        const parsedTimestamp = timestamp
+          ? new Date(timestamp.replace(/-/g, ":").replace("T", " "))
+          : new Date(0);
+
+        if (
+          !historyTimestamps[baseName] ||
+          historyTimestamps[baseName] < parsedTimestamp
+        ) {
+          historyTimestamps[baseName] = parsedTimestamp;
+        }
+      }
+    });
+
+    // Check for conflicts and prompt the user
+    const conflictingFiles = [];
+    files.forEach((file) => {
+      const match = file.name.match(
+        /^(.*?)(?:_(\d{4}-\d{2}-\d{2}T\d{6})|_(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}))?\.csv$/
+      );
+      if (match) {
+        const baseName = match[1];
+        const timestamp = match[2] || match[3];
+        const parsedTimestamp = timestamp
+          ? new Date(timestamp.replace(/-/g, ":").replace("T", " "))
+          : new Date(0);
+
+        if (
+          historyTimestamps[baseName] &&
+          parsedTimestamp <= historyTimestamps[baseName]
+        ) {
+          conflictingFiles.push(file.name);
+        }
+      }
+    });
+
+    if (conflictingFiles.length > 0) {
+      const proceed = window.confirm(
+        `The following files have a more recent version already uploaded:\n\n${conflictingFiles.join(
+          "\n"
+        )}\n\nAre you sure you want to upload them?`
+      );
+      if (!proceed) {
+        return;
+      }
     }
 
     // Filter files to keep only the most recent ones based on their timestamps
     const uniqueFiles = {};
     files.forEach((file) => {
-      // Regex to split the name and timestamp (supports both grades/attendance formats)
       const match = file.name.match(
         /^(.*?)(?:_(\d{4}-\d{2}-\d{2}T\d{6})|_(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}))?\.csv$/
       );
       if (match) {
-        const baseName = match[1]; // Extract the base name
-        const timestamp = match[2] || match[3]; // Extract the timestamp (either format)
-
-        // Parse the timestamp into a Date object
+        const baseName = match[1];
+        const timestamp = match[2] || match[3];
         const parsedTimestamp = timestamp
           ? new Date(timestamp.replace(/-/g, ":").replace("T", " "))
           : new Date(0);
 
-        // Keep the file with the most recent timestamp
         if (
           !uniqueFiles[baseName] ||
           uniqueFiles[baseName].timestamp < parsedTimestamp
@@ -154,21 +240,30 @@ export default function Csv() {
     <>
       <Navbar />
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
-        <div className="w-full max-w-3xl p-20 mt-[76px] gap-[40px] border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
+        <div
+          className="w-full max-w-3xl p-20 mt-[76px] gap-[40px] border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
           onDrop={handleDrop}
-          onDragOver={handleDragOver}>
-                <IconContext.Provider value={{
-                    color: "white",
-                    size: 24,
-                    weight: "regular",
-                    mirrored: false,
-                }}>
+          onDragOver={handleDragOver}
+        >
+          <IconContext.Provider
+            value={{
+              color: "white",
+              size: 24,
+              weight: "regular",
+              mirrored: false,
+            }}
+          >
             <div>
-                <CloudArrowUp className="flex mx-auto justify-items-center bg-[#1677FF] w-[56px] h-[56px] p-[16px] gap-[4px] rounded-full"></CloudArrowUp>
+              <CloudArrowUp className="flex mx-auto justify-items-center bg-[#1677FF] w-[56px] h-[56px] p-[16px] gap-[4px] rounded-full"></CloudArrowUp>
             </div>
-                </IconContext.Provider>     
-            <h1 className="mx-auto text-center text-[#23272E] text-[30px] leading-[48px] text-wrap font-bold m-2 w-[440px] h-[48px]">Upload C.S.V file</h1>
-            <p className="mx-auto text-center text-[16px] leading-[24px] w-[440px] h-[48px] text-wrap text-[#237272E]">Drag and drop your C.S.V files here or click "Browse" button to select files.</p>
+          </IconContext.Provider>
+          <h1 className="mx-auto text-center text-[#23272E] text-[30px] leading-[48px] text-wrap font-bold m-2 w-[440px] h-[48px]">
+            Upload C.S.V file
+          </h1>
+          <p className="mx-auto text-center text-[16px] leading-[24px] w-[440px] h-[48px] text-wrap text-[#237272E]">
+            Drag and drop your C.S.V files here or click "Browse" button to
+            select files.
+          </p>
           <input
             type="file"
             multiple
@@ -207,6 +302,12 @@ export default function Csv() {
                 </React.Fragment>
               ))}
             </ul>
+            <button
+              onClick={handleRemoveAllFiles}
+              className="mt-4 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
+            >
+              Remove All
+            </button>
           </div>
         )}
         {(isUploading || uploadProgress > 0) && (

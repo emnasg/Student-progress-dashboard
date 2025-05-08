@@ -45,6 +45,7 @@ export default function Home() {
     const fetchStudents = async () => {
       try {
         const token = sessionStorage.getItem("authToken");
+
         if (!token) {
           throw new Error("No authentication token found");
         }
@@ -76,6 +77,7 @@ export default function Home() {
     const fetchCoursesWithNames = async () => {
       try {
         const token = sessionStorage.getItem("authToken");
+        const userId = sessionStorage.getItem("user_id");
 
         if (!token) {
           throw new Error("No authentication token found");
@@ -100,12 +102,17 @@ export default function Home() {
         const courseOfferingsData = await courseOfferingsResponse.json();
         const courseOfferings = courseOfferingsData.data;
 
-        setCourseOfferings(courseOfferings);
+        // Filter course offerings by user_id
+        const filteredCourseOfferings = courseOfferings.filter(
+          (course) => course.user_id == userId
+        );
+
+        setCourseOfferings(filteredCourseOfferings);
       } catch (error) {
         console.error("Error fetching courses with names:", error);
       }
     };
-    
+
     fetchCoursesWithNames();
   }, []);
 
@@ -126,7 +133,7 @@ export default function Home() {
     };
   }).filter((student) => student.enrollment_ids.length > 0); // Ensure students with no valid enrollments are excluded
 
-  
+
   return (
     <>
       {/* CSV Upload Modal */}
