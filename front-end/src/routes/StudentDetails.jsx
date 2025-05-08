@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
+import AttendanceTrendChart from '../ui/AttendanceChart';
 import CustomTabs from '../ui/CustomTabs';
+import GradeCategoryChart from '../ui/GradeCategoryChart';
 import Navbar from "../ui/NavBar";
 
 export default function StudentDetails() {
@@ -128,43 +130,63 @@ export default function StudentDetails() {
   //#region Tab Content Definitions
 
   const generateCourseTabContent = (enrollment) => {
+    console.log("Individual enrollment object:", enrollment); // Keep this log for verification
 
-    console.log("Individual enrollment object:", enrollment);
+    // Group grade items by category
+    const gradesByCategory = enrollment.Grade_Item.reduce((acc, item) => {
+      const categoryName = item.Grade_Category?.category_name || 'Uncategorized';
+      if (!acc[categoryName]) {
+        acc[categoryName] = [];
+      }
+      acc[categoryName].push(item);
+      return acc;
+    }, {});
+
     return (
       <div className="mt-4">
         <h2 className="text-xl font-semibold mb-2">{enrollment.Course_offering?.Course?.course_name}</h2>
         <p>Course Code: {enrollment.Course_offering?.Course?.course_code}</p>
         <p>Offering Code: {enrollment.course_offering_code}</p>
-        <p>Final Grade: {enrollment.calculated_final_grade || 'N/A'}</p>
         <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
+        <p className="font-bold mt-5 text-lg">Final Grade: {enrollment.calculated_final_grade || 'N/A'}</p>
 
-        {/* Display Grade Items */}
-      {enrollment.Grade_Item && enrollment.Grade_Item.length > 0 && (
-        <div>
-          <h3 className="text-lg font-semibold mt-2">Grades</h3>
-          <ul>
-            {enrollment.Grade_Item.map(grade => (
-              <li key={grade.item_id}>
-                {grade.Grade_Category?.category_name}: {grade.points}/{grade.max_points}
-              </li>
+        {/* Display Grade Charts */}
+        {enrollment.Grade_Item && enrollment.Grade_Item.length > 0 ? (
+          <div className="mt-4">
+            <h3 className="text-lg font-semibold mb-2">Grade Breakdown by Category</h3>
+            {Object.entries(gradesByCategory).map(([categoryName, items]) => (
+              <div key={categoryName} className="mb-8 p-4 border rounded-lg shadow-md bg-white">
+                {/* Render the GradeCategoryChart for each category */}
+                <GradeCategoryChart categoryItems={items} categoryName={categoryName} />
+              </div>
             ))}
-          </ul>
-        </div>
-      )}
+          </div>
+        ) : (
+          <p className="mt-4 text-gray-600">No grade items available for this course.</p>
+        )}
 
-      {/* Display Attendance Items */}
-      {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 && (
-        <div>
-          <h3 className="text-lg font-semibold mt-2">Attendance</h3>
-          <ul>
-            {enrollment.Attendance_Item.map(attendance => (
-              <li key={attendance.attendance_id}>
-                Session: {attendance.session_name || 'N/A'}, Status: {attendance.Attendance_Status?.status_code || 'N/A'}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        {/* Display Attendance Trend Chart */}
+        {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
+          <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
+            <AttendanceTrendChart attendanceItems={enrollment.Attendance_Item} />
+          </div>
+        ) : (
+          <p className="mt-6 text-gray-600">No attendance data available for this course.</p>
+        )}
+
+        {/* Display Attendance Items - Consider a chart here too later! */}
+        {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 && (
+          <div className="mt-6">
+            <h3 className="text-lg font-semibold mb-2">Attendance</h3>
+            <ul className="list-disc pl-5">
+              {enrollment.Attendance_Item.map(attendance => (
+                <li key={attendance.attendance_id} className="mb-1 text-gray-700">
+                  Session: <span className="font-medium">{attendance.session_name || 'N/A'}</span>, Status: <span className={`font-bold ${attendance.Attendance_Status?.status_code === 'P' ? 'text-green-600' : 'text-red-600'}`}>{attendance.Attendance_Status?.status_code || 'N/A'}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     );
   };
