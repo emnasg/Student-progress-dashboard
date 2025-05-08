@@ -33,7 +33,7 @@ const AttendanceTrendChart = ({ attendanceItems }) => {
   const getDotColor = (statusCode) => {
     switch (statusCode) {
       case 'P': return '#4CAF50'; //Green for Present
-      case 'L': return '#FFC107'; //Orange for Late
+      case 'L': return '#fca903'; //Orange for Late
       case 'A': return '#F44336'; //Red for Absent
       default: return '#9E9E9E'; //Grey for unknown/other statuses
     }
@@ -108,8 +108,9 @@ const AttendanceTrendChart = ({ attendanceItems }) => {
             }}
           />
           {/* reference lines */}
-          <ReferenceLine y={0.5} label="Absent" stroke="red" strokeDasharray="8 8" />
-          <ReferenceLine y={1.5} label="Present" stroke="green" strokeDasharray="8 8" />
+          <ReferenceLine y={0.0}  stroke="red" strokeDasharray=" 8" />
+          <ReferenceLine y={1.0}  stroke="#fca903" strokeDasharray="8 8" />
+          <ReferenceLine y={2.0}  stroke="green" strokeDasharray="8 8" />
         </LineChart>
       </ResponsiveContainer>
     </div>

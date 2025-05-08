@@ -23,6 +23,7 @@ export default function StudentDetails() {
   console.log("Student ID from URL: ", id);
 
   useEffect(() => {
+    //#region fetch student details based on student ID
     const fetchStudentDetails = async () => {
       if (!id || studentData) return;
 
@@ -57,8 +58,9 @@ export default function StudentDetails() {
         setLoadingStudent(false);
       }
     };
+    //#endregion
 
-    //uncomment when the api endpoint "course_student/student/org_defined_id" is done
+    //#region fetch enrolled courses based on student ID
     const fetchEnrolledCourses = async () => {
       if (!id) return;
     
@@ -98,6 +100,7 @@ export default function StudentDetails() {
         setLoadingCourses(false);
       }
     };
+    //#endregion
 
     fetchStudentDetails();
     fetchEnrolledCourses();
@@ -126,13 +129,12 @@ export default function StudentDetails() {
     );
   }
   //#endregion
-
-  //#region Tab Content Definitions
-
+  
+  //#region Content for course tabs
   const generateCourseTabContent = (enrollment) => {
-    console.log("Individual enrollment object:", enrollment); // Keep this log for verification
+    console.log("Individual enrollment object:", enrollment); //keep this log for verification
 
-    // Group grade items by category
+    //group grade items by category
     const gradesByCategory = enrollment.Grade_Item.reduce((acc, item) => {
       const categoryName = item.Grade_Category?.category_name || 'Uncategorized';
       if (!acc[categoryName]) {
@@ -150,13 +152,13 @@ export default function StudentDetails() {
         <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
         <p className="font-bold mt-5 text-lg">Final Grade: {enrollment.calculated_final_grade || 'N/A'}</p>
 
-        {/* Display Grade Charts */}
+        {/* Grade Charts */}
         {enrollment.Grade_Item && enrollment.Grade_Item.length > 0 ? (
           <div className="mt-4">
             <h3 className="text-lg font-semibold mb-2">Grade Breakdown by Category</h3>
             {Object.entries(gradesByCategory).map(([categoryName, items]) => (
               <div key={categoryName} className="mb-8 p-4 border rounded-lg shadow-md bg-white">
-                {/* Render the GradeCategoryChart for each category */}
+                {/* GradeCategoryChart for each category */}
                 <GradeCategoryChart categoryItems={items} categoryName={categoryName} />
               </div>
             ))}
@@ -165,7 +167,7 @@ export default function StudentDetails() {
           <p className="mt-4 text-gray-600">No grade items available for this course.</p>
         )}
 
-        {/* Display Attendance Trend Chart */}
+        {/* Attendance Chart */}
         {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
           <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
             <AttendanceTrendChart attendanceItems={enrollment.Attendance_Item} />
@@ -174,7 +176,7 @@ export default function StudentDetails() {
           <p className="mt-6 text-gray-600">No attendance data available for this course.</p>
         )}
 
-        {/* Display Attendance Items - Consider a chart here too later! */}
+        {/* attendance list, remove if not needed */}
         {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 && (
           <div className="mt-6">
             <h3 className="text-lg font-semibold mb-2">Attendance</h3>
@@ -190,7 +192,9 @@ export default function StudentDetails() {
       </div>
     );
   };
+  //#endregion
 
+  //#region summary tab content
   const summaryContent = (
     <div className="mt-4">
       <div className="flex gap-40 items-center mb-4">
@@ -200,7 +204,9 @@ export default function StudentDetails() {
       </div>
     </div>
   );
+  //#endregion
 
+  //#region tab names
   const tabsData = [
     { label: 'Summary', content: summaryContent },
     ...(enrolledCourses.map(enrollment => ({
@@ -211,6 +217,7 @@ export default function StudentDetails() {
 
   //#endregion
 
+  //#region render components
   return (
     <>
       <Navbar />
@@ -222,5 +229,5 @@ export default function StudentDetails() {
       </div>
     </>
   );
+  //#endregion
 }
-//#endregion
