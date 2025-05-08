@@ -1,4 +1,3 @@
-// src/components/AttendanceTrendChart.jsx
 import React from 'react';
 import {
     CartesianGrid,
@@ -14,7 +13,7 @@ import {
 const AttendanceTrendChart = ({ attendanceItems }) => {
   // 1. Sort attendance items by date (or session number if available and consistent)
   // Assuming 'date_added' on Attendance_Item represents the session date for ordering.
-  // You might need to adjust this if you have a specific 'session_date' field.
+  //might need to adjust this if you have a specific 'session_date' field.
   const sortedAttendance = [...attendanceItems].sort((a, b) =>
     new Date(a.date_added) - new Date(b.date_added)
   );

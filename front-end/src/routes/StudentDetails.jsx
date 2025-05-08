@@ -132,7 +132,7 @@ export default function StudentDetails() {
   
   //#region Content for course tabs
   const generateCourseTabContent = (enrollment) => {
-    console.log("Individual enrollment object:", enrollment); //keep this log for verification
+    console.log("Individual enrollment object:", enrollment); //log for verification
 
     //group grade items by category
     const gradesByCategory = enrollment.Grade_Item.reduce((acc, item) => {

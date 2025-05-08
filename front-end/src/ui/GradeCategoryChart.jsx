@@ -36,8 +36,8 @@ const GradeCategoryChart = ({ categoryItems, categoryName }) => {
       if (pointsScored && maxPoints && maxPoints.value !== 0) {
         percentage = ((pointsScored.value / maxPoints.value) * 100).toFixed(2) + '%';
       } else if (pointsScored && maxPoints && maxPoints.value === 0 && pointsScored.value === 0) {
-        percentage = '0.00%'; // Or 'N/A' if you consider 0/0 as undefined grade
-      }
+        percentage = '0.00%';
+      }s
 
       return (
         <div className="custom-tooltip" style={{
@@ -45,7 +45,7 @@ const GradeCategoryChart = ({ categoryItems, categoryName }) => {
           padding: '10px',
           border: '1px solid #ccc',
           borderRadius: '4px',
-          fontSize: '0.875rem' // Smaller font for tooltip content
+          fontSize: '0.875rem'
         }}>
           <p className="label" style={{ fontWeight: 'bold', marginBottom: '5px' }}>{`${label}`}</p>
           {pointsScored && (
