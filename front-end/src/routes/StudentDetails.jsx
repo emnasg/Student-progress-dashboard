@@ -128,6 +128,8 @@ export default function StudentDetails() {
   //#region Tab Content Definitions
 
   const generateCourseTabContent = (enrollment) => {
+
+    console.log("Individual enrollment object:", enrollment);
     return (
       <div className="mt-4">
         <h2 className="text-xl font-semibold mb-2">{enrollment.Course_offering?.Course?.course_name}</h2>
@@ -135,6 +137,34 @@ export default function StudentDetails() {
         <p>Offering Code: {enrollment.course_offering_code}</p>
         <p>Final Grade: {enrollment.calculated_final_grade || 'N/A'}</p>
         <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
+
+        {/* Display Grade Items */}
+      {enrollment.Grade_Item && enrollment.Grade_Item.length > 0 && (
+        <div>
+          <h3 className="text-lg font-semibold mt-2">Grades</h3>
+          <ul>
+            {enrollment.Grade_Item.map(grade => (
+              <li key={grade.item_id}>
+                {grade.Grade_Category?.category_name}: {grade.points}/{grade.max_points}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Display Attendance Items */}
+      {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 && (
+        <div>
+          <h3 className="text-lg font-semibold mt-2">Attendance</h3>
+          <ul>
+            {enrollment.Attendance_Item.map(attendance => (
+              <li key={attendance.attendance_id}>
+                Session: {attendance.session_name || 'N/A'}, Status: {attendance.Attendance_Status?.status_code || 'N/A'}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       </div>
     );
   };

@@ -71,6 +71,31 @@ const getStudentsByOffering = async (course_offering_code) => {
                         date_added: true,
                     },
                 },
+                Attendance_Item: {
+                    include: {
+                        Attendance_Status: {
+                            select: {
+                                attendance_status_id: true,
+                                status_code: true,
+                                date_added: true,
+                            }
+                        }
+                    }
+                },
+                Grade_Item: {
+                    include: {
+                        Grade_Category: {
+                            select: {
+                                category_id: true,
+                                category_name: true,
+                                category_weight: true,
+                                date_added: true,
+                                points: true,
+                                max_points: true,
+                            }
+                        }
+                    }
+                }
             },
         });
     } catch (error) {
