@@ -153,36 +153,40 @@ export default function Csv() {
   return (
     <>
       <Navbar />
-      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
-        <div className="w-full max-w-3xl p-20 mt-[76px] gap-[40px] border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}>
-                <IconContext.Provider value={{
-                    color: "white",
-                    size: 24,
-                    weight: "regular",
-                    mirrored: false,
-                }}>
-            <div>
-                <CloudArrowUp className="flex mx-auto justify-items-center bg-[#1677FF] w-[56px] h-[56px] p-[16px] gap-[4px] rounded-full"></CloudArrowUp>
+      <div className="min-h-screen bg-gray-100 p-5">
+        <div className="bg-white max-w-[1536px] m-auto pt-[104px] pb-[104px] flex flex-col items-center justify-center">
+          <div className="flex flex-col items-center w-full max-w-[720px] m-auto p-20  gap-[40px] border-2 border-dashed border-gray-200 bg-white rounded-2xl hover:bg-gray-200"
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}>
+            <IconContext.Provider value={{
+                      color: "white",
+                      size: 24,
+                      weight: "regular",
+                      mirrored: false,
+              }}>
+                <div>
+                    <CloudArrowUp className="flex mx-auto justify-items-center bg-[#1677FF] w-[56px] h-[56px] p-[16px] gap-[4px] rounded-full"></CloudArrowUp>
+                </div>
+              </IconContext.Provider>
+                 <div className="flex flex-col gap-6 items-center">
+              <h1 className="text-center text-[#23272E] text-[38px] leading-[46px] tracking-tight text-wrap font-semibold">Upload <abbr title="Comma-Separated Values" className="no-underline">CSV</abbr> file</h1>
+              <p className="text-center text-[16px] leading-[24px] text-wrap text-[#237272E]">Click "Browse" to select files or Drag and drop your &quot;.csv&quot; files here.</p>
+            <input
+              type="file"
+              multiple
+              accept=".csv"
+              onChange={(e) => setFiles(Array.from(e.target.files))}
+              className="hidden"
+              id="fileInput"
+            />
+            <label
+              htmlFor="fileInput"
+              className="text-center text-white bg-[#1677FF] hover:bg-blue-600 gap-[4px] py-[8px] px-[16px] rounded-full cursor-pointer w-[208px] h-[40px]"
+            >
+              Browse
+            </label>
             </div>
-                </IconContext.Provider>     
-            <h1 className="mx-auto text-center text-[#23272E] text-[30px] leading-[48px] text-wrap font-bold m-2 w-[440px] h-[48px]">Upload C.S.V file</h1>
-            <p className="mx-auto text-center text-[16px] leading-[24px] w-[440px] h-[48px] text-wrap text-[#237272E]">Drag and drop your C.S.V files here or click "Browse" button to select files.</p>
-          <input
-            type="file"
-            multiple
-            accept=".csv"
-            onChange={(e) => setFiles(Array.from(e.target.files))}
-            className="hidden"
-            id="fileInput"
-          />
-          <label
-            htmlFor="fileInput"
-            className="block mx-auto mt-4 text-center text-white bg-[#1677FF] hover:bg-blue-600 gap-[4px] py-[8px] px-[16px] rounded-full cursor-pointer w-[208px] h-[40px]"
-          >
-            Browse
-          </label>
+          </div>
         </div>
         {files.length > 0 && (
           <div className="w-full max-w-lg mt-6 bg-white p-4 rounded-lg shadow-md">
