@@ -17,23 +17,41 @@ export default function StudentTable({ students }) {
       student.org_defined_id.toString().includes(studentSearchTerm)
   );
 
-  // Map enrollment grades to calculate average and lowest grades
+  const maxGrade = Math.max(
+    ...students.flatMap((student) =>
+      student.enrollment_ids.map(
+        (enrollment) => enrollment.calculated_final_grade
+      )
+    )
+  );
+
+  // Map enrollment grades to calculate average and lowest grades (in % relative to the max grade)
   const studentsWithGrades = filteredStudents.map((student) => {
-    const grades = student.enrollment_ids
-    .map(
+    const grades = student.enrollment_ids.map(
       (enrollment) => enrollment.calculated_final_grade
     );
-        const avg_grade =
+    const avg_grade =
       grades.length > 0
-        ? (grades.reduce((sum, grade) => sum + grade, 0) / grades.length).toFixed(2)
+        ? (
+            grades.reduce((sum, grade) => sum + grade, 0) / grades.length
+          ).toFixed(2)
         : "0.00";
-  
-    const lowest_grade = grades.length > 0 ? Math.min(...grades).toFixed(2) : "0.00";
-  
+
+    const lowest_grade =
+      grades.length > 0 ? Math.min(...grades).toFixed(2) : "0.00";
+
+    // Calculate percentages relative to maxGrade
+    const avg_grade_percentage =
+      maxGrade > 0 ? ((avg_grade / maxGrade) * 100).toFixed(2) : "0.00";
+    const lowest_grade_percentage =
+      maxGrade > 0 ? ((lowest_grade / maxGrade) * 100).toFixed(2) : "0.00";
+
     return {
       ...student,
       avg_grade,
       lowest_grade,
+      avg_grade_percentage,
+      lowest_grade_percentage,
     };
   });
 
@@ -42,34 +60,20 @@ export default function StudentTable({ students }) {
     direction: "asc",
   });
 
-  const maxGrade = Math.max(
-    ...students.flatMap((student) =>
-      student.enrollment_ids.map((enrollment) => enrollment.calculated_final_grade)
-    )
-  );
-
   const getGradeColor = (grade, maxGrade) => {
     if (grade < maxGrade * 0.4) return "text-red-500"; // Less than 40% of max
     if (grade < maxGrade * 0.6) return "text-yellow-500"; // Less than 60% of max
     return ""; // Default color
   };
 
-  const sortedStudents = [...studentsWithGrades]
-    .sort((a, b) => {
-      if (!sortConfig.key) return 0;
-      const aValue = a[sortConfig.key];
-      const bValue = b[sortConfig.key];
-      if (aValue < bValue) return sortConfig.direction === "asc" ? -1 : 1;
-      if (aValue > bValue) return sortConfig.direction === "asc" ? 1 : -1;
-      return 0;
-    })
-
-    // Show only students with failing grades
-
-    // .filter((student) => {
-    //   const gradeColor = getGradeColor(student.lowest_grade, maxGrade);
-    //   return gradeColor === "text-red-500" || gradeColor === "text-yellow-500";
-    // });
+  const sortedStudents = [...studentsWithGrades].sort((a, b) => {
+    if (!sortConfig.key) return 0;
+    const aValue = a[sortConfig.key];
+    const bValue = b[sortConfig.key];
+    if (aValue < bValue) return sortConfig.direction === "asc" ? -1 : 1;
+    if (aValue > bValue) return sortConfig.direction === "asc" ? 1 : -1;
+    return 0;
+  });
 
   const handleSort = (key) => {
     setSortConfig((prevConfig) => ({
@@ -172,7 +176,7 @@ export default function StudentTable({ students }) {
                   </Link>
                 </td>
                 <td className={`px-2 py-2 text-center`}>
-                  <b>{student.avg_grade}</b>
+                  <b>{student.avg_grade_percentage}%</b>
                 </td>
                 <td
                   className={`px-2 py-2 text-center ${getGradeColor(
@@ -180,7 +184,7 @@ export default function StudentTable({ students }) {
                     maxGrade
                   )}`}
                 >
-                  <b>{student.lowest_grade}</b>
+                  <b>{student.lowest_grade_percentage}%</b>
                 </td>
               </tr>
             ))}
