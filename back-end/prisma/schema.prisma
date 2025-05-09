@@ -33,15 +33,22 @@ model Course {
 }
 
 model Course_Student {
-  enrollment_id          Int               @id @default(autoincrement())
-  org_defined_id         String?
-  course_offering_code   String?
-  calculated_final_grade Float?
-  date_added             DateTime?         @default(now())
-  Attendance_Item        Attendance_Item[]
-  Student                Student?          @relation(fields: [org_defined_id], references: [org_defined_id], onDelete: NoAction, onUpdate: NoAction)
-  Course_offering        Course_offering?  @relation(fields: [course_offering_code], references: [course_offering_code], onDelete: NoAction, onUpdate: NoAction)
-  Grade_Item             Grade_Item[]
+  enrollment_id                Int               @id @default(autoincrement())
+  org_defined_id               String?
+  course_offering_code         String?
+  calculated_final_grade       Float?
+  present_count                Int?              @default(0)
+  absence_count                Int?              @default(0)
+  approved_absence_count       Int?              @default(0)
+  cancelled_count              Int?              @default(0)
+  storm_day_count              Int?              @default(0)
+  percentage_attendance        Float?            @default(0)
+  original_percentage_attendance Float?           @default(0)
+  date_added                   DateTime?         @default(now())
+  Attendance_Item              Attendance_Item[]
+  Student                      Student?          @relation(fields: [org_defined_id], references: [org_defined_id], onDelete: NoAction, onUpdate: NoAction)
+  Course_offering              Course_offering?  @relation(fields: [course_offering_code], references: [course_offering_code], onDelete: NoAction, onUpdate: NoAction)
+  Grade_Item                   Grade_Item[]
 }
 
 model Course_offering {

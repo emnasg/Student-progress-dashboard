@@ -360,6 +360,10 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
     // Variables to track attendance for this student
     let totalSessions = 0;
     let presentSessions = 0;
+    let absenceCount = 0;
+    let approvedAbsenceCount = 0;
+    let cancelledCount = 0;
+    let stormDayCount = 0;
 
     // Process attendance records
     for (const [date, status] of Object.entries(student.attendance)) {
@@ -381,6 +385,17 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       const allowedStatusCodes = ["P", "AA", "L", "A", "CC", "SD"];
       if (!allowedStatusCodes.includes(validStatusCode)) {
         validStatusCode = "P"; // Default to Present if unknown status
+      }
+
+      // Track specific status counts
+      if (validStatusCode === "CC") {
+        cancelledCount++;
+      } else if (validStatusCode === "SD") {
+        stormDayCount++;
+      } else if (validStatusCode === "A") {
+        absenceCount++;
+      } else if (validStatusCode === "AA") {
+        approvedAbsenceCount++;
       }
 
       // Skip CC (Course Cancelled) and SD (School Dismissed) for attendance calculation
@@ -434,6 +449,20 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
     // Extract the original attendance percentage from the CSV
     const originalAttendancePercentage =
       parseOriginalAttendancePercentage(student);
+      
+    // Update the Course_Student record with attendance data
+    await prisma.course_Student.update({
+      where: { enrollment_id: enrollment.enrollment_id },
+      data: {
+        present_count: presentSessions,
+        absence_count: absenceCount,
+        approved_absence_count: approvedAbsenceCount,
+        cancelled_count: cancelledCount,
+        storm_day_count: stormDayCount,
+        percentage_attendance: attendancePercentage,
+        original_percentage_attendance: originalAttendancePercentage
+      }
+    });
 
     // Include both calculated and original percentages in the response
     results.push({
@@ -442,6 +471,10 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       originalAttendancePercentage: originalAttendancePercentage,
       totalSessions,
       presentSessions,
+      absenceCount,
+      approvedAbsenceCount,
+      cancelledCount,
+      stormDayCount
     });
   }
   return studentCount; // Return the number of students processed instead of attendance items
@@ -772,33 +805,46 @@ function parseFileDate(dateString) {
 
 // Helper function to extract the original attendance percentage from the student data
 function parseOriginalAttendancePercentage(student) {
-
-  const possibleFields = [
-    "%Attendance"
-  ];
-
-  // Try each possible field name
-  for (const field of possibleFields) {
-    if (student[field] !== undefined) {
-      // Try to parse as a number
-      let value = student[field];
-
-      // If it's a string, clean it up
-      if (typeof value === "string") {
-        // Remove any % signs and trim whitespace
-        value = value.replace(/%/g, "").trim();
-
-        // Try to parse as a float
-        const parsed = parseFloat(value);
-        if (!isNaN(parsed)) {
-          return parsed;
-        }
-      } else if (typeof value === "number") {
-        return value;
+  // Check if the student object has the % Attendance field (most common in D2L exports)
+  if (student["% Attendance"] !== undefined) {
+    // Try to parse as a number
+    let value = student["% Attendance"];
+    
+    // If it's a string, clean it up
+    if (typeof value === "string") {
+      // Remove any % signs and trim whitespace
+      value = value.replace(/%/g, "").trim();
+      
+      // Try to parse as a float
+      const parsed = parseFloat(value);
+      if (!isNaN(parsed)) {
+        return parsed;
       }
+    } else if (typeof value === "number") {
+      return value;
     }
   }
-
+  
+  // If we couldn't find the attendance percentage directly,
+  // calculate it from the P, A, AA, and L counts if available
+  if (student["P"] !== undefined) {
+    const present = parseInt(student["P"]) || 0;
+    const absent = parseInt(student["A"]) || 0;
+    const approvedAbsent = parseInt(student["AA"]) || 0;
+    const late = parseInt(student["L"]) || 0;
+    
+    const totalSessions = present + absent + approvedAbsent + late;
+    if (totalSessions > 0) {
+      // Count P, AA, and L as present for attendance calculation
+      const presentEquivalent = present + approvedAbsent + late;
+      return (presentEquivalent / totalSessions) * 100;
+    }
+  }
+  
+  // For debugging
+  console.log("Could not find attendance percentage for student:", student.orgDefinedId);
+  console.log("Available fields:", Object.keys(student));
+  
   return null;
 }
 
