@@ -7,6 +7,7 @@ router.get('/:enrollment_id', courseStudentController.getCourseStudentById);
 router.get('/student/:org_defined_id', courseStudentController.getOfferingsByStudent);
 router.get('/course/:course_offering_code', courseStudentController.getStudentsByOffering);
 
+
 /**
  * @swagger
  * /course-students/{enrollment_id}:
