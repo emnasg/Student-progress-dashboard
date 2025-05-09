@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
+import AttendanceTrendChart from '../ui/AttendanceChart';
 import CustomTabs from '../ui/CustomTabs';
+import GradeCategoryChart from '../ui/GradeCategoryChart';
 import Navbar from "../ui/NavBar";
 
 export default function StudentDetails() {
@@ -13,7 +15,7 @@ export default function StudentDetails() {
   const [studentData, setStudentData] = useState(location.state?.studentData);
   const [loadingStudent, setLoadingStudent] = useState(!location.state?.studentData && id);
   const [errorStudent, setErrorStudent] = useState(null);
-  const [apiEndpointBuilding, setApiEndpointBuilding] = useState(false); // New state
+  const [apiEndpointBuilding, setApiEndpointBuilding] = useState(false);
   //#endregion
 
   console.log("Location object in StudentDetails:", location);
@@ -21,6 +23,7 @@ export default function StudentDetails() {
   console.log("Student ID from URL: ", id);
 
   useEffect(() => {
+    //#region fetch student details based on student ID
     const fetchStudentDetails = async () => {
       if (!id || studentData) return;
 
@@ -46,9 +49,7 @@ export default function StudentDetails() {
           throw new Error(`Failed to fetch student details: Status ${response.status}`);
         }
 
-        const rawText = await response.text(); // Read as text
-        console.log("Raw Response:", rawText);
-        const data = JSON.parse(rawText); // Then parse
+        const data = await response.json();
         setStudentData(data.data);
       } catch (error) {
         console.error("Error fetching student details:", error);
@@ -57,39 +58,40 @@ export default function StudentDetails() {
         setLoadingStudent(false);
       }
     };
+    //#endregion
 
-    //uncomment when the api endpoint "course_student/student/org_defined_id" is done
-    /*
+    //#region fetch enrolled courses based on student ID
     const fetchEnrolledCourses = async () => {
       if (!id) return;
-
+    
       setLoadingCourses(true);
       setErrorCourses(null);
-      setApiEndpointBuilding(false); // Reset this state on each attempt
+      setApiEndpointBuilding(false);
       try {
         const token = sessionStorage.getItem("authToken");
         if (!token) {
           throw new Error("No authentication token found");
         }
-
-        const response = await fetch(`/course_student/student/${id}`, {
+    
+        const response = await fetch(`http://localhost:3000/course-students/student/${id}`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
         });
-
+    
         if (!response.ok) {
-          // Check for a specific status code that might indicate the endpoint doesn't exist (e.g., 404)
           if (response.status === 404) {
             setApiEndpointBuilding(true);
           } else {
-            throw new Error("Failed to fetch enrolled courses");
+            const errorText = await response.text();
+            console.error("Error fetching enrolled courses:", errorText);
+            throw new Error(`Failed to fetch enrolled courses: Status ${response.status}`);
           }
         } else {
           const data = await response.json();
-          setEnrolledCourses(data);
+          setEnrolledCourses(data.data.data);
         }
       } catch (error) {
         console.error("Error fetching enrolled courses:", error);
@@ -98,13 +100,13 @@ export default function StudentDetails() {
         setLoadingCourses(false);
       }
     };
-    */
+    //#endregion
 
     fetchStudentDetails();
-    //fetchEnrolledCourses();
+    fetchEnrolledCourses();
   }, [id, studentData]);
   
-  /*
+  
   if (loadingStudent || loadingCourses) {
     return <div>Loading...</div>;
   }
@@ -112,7 +114,7 @@ export default function StudentDetails() {
   if (errorStudent || errorCourses) {
     return <div>Error: {errorStudent || errorCourses}</div>;
   }
-  */
+  
 
   //#region If studentData is not available after fetching or via state, show error
   if (!studentData) {
@@ -127,28 +129,72 @@ export default function StudentDetails() {
     );
   }
   //#endregion
+  
+  //#region Content for course tabs
+  const generateCourseTabContent = (enrollment) => {
+    console.log("Individual enrollment object:", enrollment); //log for verification
 
-  //#region Tab Content Definitions
+    //group grade items by category
+    const gradesByCategory = enrollment.Grade_Item.reduce((acc, item) => {
+      const categoryName = item.Grade_Category?.category_name || 'Uncategorized';
+      if (!acc[categoryName]) {
+        acc[categoryName] = [];
+      }
+      acc[categoryName].push(item);
+      return acc;
+    }, {});
 
-  const enrolledCoursesContent = (
-    <div className="mt-4">
-      <h2 className="text-xl font-semibold mb-2">Enrolled Courses</h2>
-      {apiEndpointBuilding ? (
-        <p className="text-yellow-500">The API endpoint for enrolled courses is currently being built!</p>
-      ) : enrolledCourses.length > 0 ? (
-        <ul>
-          {enrolledCourses.map(course => (
-            <li key={course.course_offering_code}>
-              Course Code: {course.course_code} - Offering Code: {course.course_offering_code}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>No enrolled courses found for this student.</p>
-      )}
-    </div>
-  );
+    return (
+      <div className="mt-4">
+        <h2 className="text-xl font-semibold mb-2">{enrollment.Course_offering?.Course?.course_name}</h2>
+        <p>Course Code: {enrollment.Course_offering?.Course?.course_code}</p>
+        <p>Offering Code: {enrollment.course_offering_code}</p>
+        <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
+        <p className="font-bold mt-5 text-lg">Final Grade: {enrollment.calculated_final_grade || 'N/A'}</p>
 
+        {/* Grade Charts */}
+        {enrollment.Grade_Item && enrollment.Grade_Item.length > 0 ? (
+          <div className="mt-4">
+            <h3 className="text-lg font-semibold mb-2">Grade Breakdown by Category</h3>
+            {Object.entries(gradesByCategory).map(([categoryName, items]) => (
+              <div key={categoryName} className="mb-8 p-4 border rounded-lg shadow-md bg-white">
+                {/* GradeCategoryChart for each category */}
+                <GradeCategoryChart categoryItems={items} categoryName={categoryName} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-4 text-gray-600">No grade items available for this course.</p>
+        )}
+
+        {/* Attendance Chart */}
+        {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
+          <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
+            <AttendanceTrendChart attendanceItems={enrollment.Attendance_Item} />
+          </div>
+        ) : (
+          <p className="mt-6 text-gray-600">No attendance data available for this course.</p>
+        )}
+
+        {/* attendance list, remove if not needed */}
+        {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 && (
+          <div className="mt-6">
+            <h3 className="text-lg font-semibold mb-2">Attendance</h3>
+            <ul className="list-disc pl-5">
+              {enrollment.Attendance_Item.map(attendance => (
+                <li key={attendance.attendance_id} className="mb-1 text-gray-700">
+                  Session: <span className="font-medium">{attendance.session_name || 'N/A'}</span>, Status: <span className={`font-bold ${attendance.Attendance_Status?.status_code === 'P' ? 'text-green-600' : 'text-red-600'}`}>{attendance.Attendance_Status?.status_code || 'N/A'}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  };
+  //#endregion
+
+  //#region summary tab content
   const summaryContent = (
     <div className="mt-4">
       <div className="flex gap-40 items-center mb-4">
@@ -158,14 +204,20 @@ export default function StudentDetails() {
       </div>
     </div>
   );
+  //#endregion
 
+  //#region tab names
   const tabsData = [
     { label: 'Summary', content: summaryContent },
-    { label: 'Courses', content: enrolledCoursesContent },
+    ...(enrolledCourses.map(enrollment => ({
+      label: enrollment.Course_offering?.Course?.course_name || 'No Course Name',
+      content: generateCourseTabContent(enrollment),
+    }))),
   ];
 
   //#endregion
 
+  //#region render components
   return (
     <>
       <Navbar />
@@ -177,5 +229,5 @@ export default function StudentDetails() {
       </div>
     </>
   );
+  //#endregion
 }
-//#endregion

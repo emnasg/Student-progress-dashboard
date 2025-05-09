@@ -25,12 +25,15 @@ export default function Login() {
       if (response.ok) {
         // Access the token from the nested data object
         const token = data.data?.token;
+        const user_id = data.data?.user_id;
         if (!token) {
           throw new Error("Token not found in response");
         }
 
+        console.log(user_id);
         // Store the token securely
         sessionStorage.setItem("authToken", token);
+        sessionStorage.setItem("user_id", user_id);
 
         // Navigate to the home page
         navigate("/home", { state: { fromLogin: true } });
