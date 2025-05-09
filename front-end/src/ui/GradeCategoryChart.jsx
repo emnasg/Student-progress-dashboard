@@ -37,7 +37,7 @@ const GradeCategoryChart = ({ categoryItems, categoryName }) => {
         percentage = ((pointsScored.value / maxPoints.value) * 100).toFixed(2) + '%';
       } else if (pointsScored && maxPoints && maxPoints.value === 0 && pointsScored.value === 0) {
         percentage = '0.00%';
-      }s
+      }
 
       return (
         <div className="custom-tooltip" style={{
