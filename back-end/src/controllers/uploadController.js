@@ -15,7 +15,6 @@ const prisma = new PrismaClient();
 // Upload CSV files
 const uploadCSVFiles = async (req, res) => {
   try {
-
     const userId = 1;
     if (!req.files || req.files.length === 0) {
       return sendErrorResponse(res, "NO_FILES", "No files uploaded", 400);
@@ -134,7 +133,8 @@ const uploadCSVFiles = async (req, res) => {
 
         const fileType = fileDetails.type.toLowerCase();
 
-        if (fileType === "attendance") { // Process as attendance CSV
+        if (fileType === "attendance") {
+          // Process as attendance CSV
           parsedData = await parseAttendanceCsv(fileContent);
           recordCount = await processAttendanceData(
             parsedData,
@@ -145,7 +145,8 @@ const uploadCSVFiles = async (req, res) => {
           fileType === "grades" ||
           fileType === "gradesexport" ||
           fileType.includes("grades")
-        ) { // Process as grades CSV
+        ) {
+          // Process as grades CSV
           parsedData = await parseGradesCsv(fileContent);
           recordCount = await processGradesData(parsedData, fileDetails);
         } else {
@@ -282,16 +283,59 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
     },
   });
 
-  // Delete all existing attendance items for this course offering
-  if (enrollments.length > 0) {
-    const enrollmentIds = enrollments.map((e) => e.enrollment_id);
+  // Collect all student IDs from the uploaded CSV
+  const uploadedStudentIds = new Set(
+    attendanceData.map((student) => student.orgDefinedId)
+  );
+
+  // Identify students that are in the database but not in the uploaded CSV
+  const missingStudents = enrollments.filter(
+    (enrollment) => !uploadedStudentIds.has(enrollment.org_defined_id)
+  );
+
+  // Remove missing students and their associated records
+  for (const student of missingStudents) {
+    // Delete attendance items for the student
     await prisma.attendance_Item.deleteMany({
       where: {
-        enrollment_id: {
-          in: enrollmentIds,
-        },
+        enrollment_id: student.enrollment_id,
       },
     });
+
+    // Delete grade items for the student
+    await prisma.grade_Item.deleteMany({
+      where: {
+        enrollment_id: student.enrollment_id,
+      },
+    });
+
+    // Remove the student from the course_student table
+    await prisma.course_Student.delete({
+      where: {
+        enrollment_id: student.enrollment_id,
+      },
+    });
+
+    console.log(
+      `Removed student ${student.org_defined_id} from course offering ${courseOffering.course_offering_code} as they are no longer enrolled.`
+    );
+  }
+
+  // Delete all existing attendance items for the remaining students
+  if (enrollments.length > 0) {
+    const remainingEnrollmentIds = enrollments
+      .filter((e) => uploadedStudentIds.has(e.org_defined_id))
+      .map((e) => e.enrollment_id);
+
+    if (remainingEnrollmentIds.length > 0) {
+      await prisma.attendance_Item.deleteMany({
+        where: {
+          enrollment_id: {
+            in: remainingEnrollmentIds,
+          },
+        },
+      });
+    }
   }
 
   // Identify dates where all students have a dash or empty value
@@ -449,7 +493,7 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
     // Extract the original attendance percentage from the CSV
     const originalAttendancePercentage =
       parseOriginalAttendancePercentage(student);
-      
+
     // Update the Course_Student record with attendance data
     await prisma.course_Student.update({
       where: { enrollment_id: enrollment.enrollment_id },
@@ -460,8 +504,8 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
         cancelled_count: cancelledCount,
         storm_day_count: stormDayCount,
         percentage_attendance: attendancePercentage,
-        original_percentage_attendance: originalAttendancePercentage
-      }
+        original_percentage_attendance: originalAttendancePercentage,
+      },
     });
 
     // Include both calculated and original percentages in the response
@@ -474,7 +518,7 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       absenceCount,
       approvedAbsenceCount,
       cancelledCount,
-      stormDayCount
+      stormDayCount,
     });
   }
   return studentCount; // Return the number of students processed instead of attendance items
@@ -501,16 +545,59 @@ async function processGradesData(gradesData, fileDetails) {
     },
   });
 
-  // Delete all existing grade items for this course offering
-  if (enrollments.length > 0) {
-    const enrollmentIds = enrollments.map((e) => e.enrollment_id);
-    await prisma.grade_Item.deleteMany({
+  // Collect all student IDs from the uploaded CSV
+  const uploadedStudentIds = new Set(
+    students.map((student) => student.orgDefinedId)
+  );
+
+  // Identify students that are in the database but not in the uploaded CSV
+  const missingStudents = enrollments.filter(
+    (enrollment) => !uploadedStudentIds.has(enrollment.org_defined_id)
+  );
+
+  // Remove missing students and their associated records
+  for (const student of missingStudents) {
+    // Delete attendance items for the student
+    await prisma.attendance_Item.deleteMany({
       where: {
-        enrollment_id: {
-          in: enrollmentIds,
-        },
+        enrollment_id: student.enrollment_id,
       },
     });
+
+    // Delete grade items for the student
+    await prisma.grade_Item.deleteMany({
+      where: {
+        enrollment_id: student.enrollment_id,
+      },
+    });
+
+    // Remove the student from the course_student table
+    await prisma.course_Student.delete({
+      where: {
+        enrollment_id: student.enrollment_id,
+      },
+    });
+
+    console.log(
+      `Removed student ${student.org_defined_id} from course offering ${courseOffering.course_offering_code} as they are no longer enrolled.`
+    );
+  }
+
+  // Delete all existing grade items for the remaining students
+  if (enrollments.length > 0) {
+    const remainingEnrollmentIds = enrollments
+      .filter((e) => uploadedStudentIds.has(e.org_defined_id))
+      .map((e) => e.enrollment_id);
+
+    if (remainingEnrollmentIds.length > 0) {
+      await prisma.grade_Item.deleteMany({
+        where: {
+          enrollment_id: {
+            in: remainingEnrollmentIds,
+          },
+        },
+      });
+    }
   }
 
   // Process each grade category
@@ -648,7 +735,6 @@ async function processGradesData(gradesData, fileDetails) {
       where: { enrollment_id: enrollment.enrollment_id },
       data: { calculated_final_grade: calculatedFinalGrade },
     });
-
   }
 
   // Update all categories with their calculated points and max points
@@ -809,12 +895,12 @@ function parseOriginalAttendancePercentage(student) {
   if (student["% Attendance"] !== undefined) {
     // Try to parse as a number
     let value = student["% Attendance"];
-    
+
     // If it's a string, clean it up
     if (typeof value === "string") {
       // Remove any % signs and trim whitespace
       value = value.replace(/%/g, "").trim();
-      
+
       // Try to parse as a float
       const parsed = parseFloat(value);
       if (!isNaN(parsed)) {
@@ -824,7 +910,7 @@ function parseOriginalAttendancePercentage(student) {
       return value;
     }
   }
-  
+
   // If we couldn't find the attendance percentage directly,
   // calculate it from the P, A, AA, and L counts if available
   if (student["P"] !== undefined) {
@@ -832,7 +918,7 @@ function parseOriginalAttendancePercentage(student) {
     const absent = parseInt(student["A"]) || 0;
     const approvedAbsent = parseInt(student["AA"]) || 0;
     const late = parseInt(student["L"]) || 0;
-    
+
     const totalSessions = present + absent + approvedAbsent + late;
     if (totalSessions > 0) {
       // Count P, AA, and L as present for attendance calculation
@@ -840,11 +926,14 @@ function parseOriginalAttendancePercentage(student) {
       return (presentEquivalent / totalSessions) * 100;
     }
   }
-  
+
   // For debugging
-  console.log("Could not find attendance percentage for student:", student.orgDefinedId);
+  console.log(
+    "Could not find attendance percentage for student:",
+    student.orgDefinedId
+  );
   console.log("Available fields:", Object.keys(student));
-  
+
   return null;
 }
 
