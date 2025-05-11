@@ -48,7 +48,7 @@ export default function Login() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-white">
-      <h1 className="text-[48px] leading-[54px] color-[#23272E] font-semibold mb-[8px]">
+      <h1 className="text-[48px] leading-[54px] color-[#23272E] font-semibold mb-[8px] tracking-tight">
         Sign-in
       </h1>
       <h5 className="text-[16px] text-center leading-[24px] color-[#23272E] font-semibold mb-10 not-italic">Student Progress Dashboard</h5>
@@ -73,7 +73,7 @@ export default function Login() {
           className="flex bg-white w-full text-sm px-[12px] py-[8px] border-[1px] border-[#D5D9E2] rounded-lg" placeholder="Password"
           required
         />
-        {/* <FontAwesomeIcon icon={ faEye } className="absolute top-1/2 right-4 transform -translate-y-1/2 cursor-pointer"/> */}
+        {/* <FontAwesomeIcon icon={ faEye } className="absolute top-1/2 right-4 transform -translate-y-1/2 curcfsor-pointer"/> */}
         
         </fieldset>
         <button

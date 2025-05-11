@@ -239,9 +239,10 @@ export default function Csv() {
   return (
     <>
       <Navbar />
-      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
+      <div className="flex flex-col items-center justify-center bg-gray-100">
+      <div className="flex flex-col justify-center max-w-[1536px] items-center mt-16 mb-[112px] bg-white h-[592px] px-[408px] py-[104px]">
         <div
-          className="w-full max-w-3xl p-20 mt-[76px] gap-[40px] border-2 border-dashed border-gray-400 bg-white rounded-lg shadow-md hover:bg-gray-50"
+          className="flex flex-col items-center p-16 w-[720px] gap-10 border-2 border-dashed border-[#D5D9E2] bg-white rounded-2xl hover:bg-gray-100"
           onDrop={handleDrop}
           onDragOver={handleDragOver}
         >
@@ -254,15 +255,20 @@ export default function Csv() {
             }}
           >
             <div>
-              <CloudArrowUp className="flex mx-auto justify-items-center bg-[#1677FF] w-[56px] h-[56px] p-[16px] gap-[4px] rounded-full"></CloudArrowUp>
+              <CloudArrowUp className="flex items-center bg-[#1677FF] w-14 h-14 p-4 gap-1 rounded-full"></CloudArrowUp>
             </div>
           </IconContext.Provider>
-          <h1 className="mx-auto text-center text-[#23272E] text-[30px] leading-[48px] text-wrap font-bold m-2 w-[440px] h-[48px]">
-            Upload C.S.V file
+          <div className="flex flex-col gap-6 items-center"><h1 className="text-center text-[#23272E] text-[38px] not-italic leading-[46px] text-wrap font-semibold tracking-tight">
+            Upload{" "}
+            <span className="relative group decoration-dotted decoration-1 underline inline-block whitespace-nowrap cursor-help">
+            CSV
+            <span className="absolute left-full top-[90%] mb-3 tracking-tight px-4 py-2 rounded-md bg-gray-800 text-white text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10 whitespace-nowrap">
+            Comma-Separated Values
+            </span>
+            </span>{" "}file
           </h1>
-          <p className="mx-auto text-center text-[16px] leading-[24px] w-[440px] h-[48px] text-wrap text-[#237272E]">
-            Drag and drop your C.S.V files here or click "Browse" button to
-            select files.
+          <p className="flex flex-col text-center text-4 gap-6 leading-6 text-wrap text-[#23272E]">
+            Click "Browse" button to select files or Drag and drop your &quot;.csv&quot; files here
           </p>
           <input
             type="file"
@@ -274,11 +280,13 @@ export default function Csv() {
           />
           <label
             htmlFor="fileInput"
-            className="block mx-auto mt-4 text-center text-white bg-[#1677FF] hover:bg-blue-600 gap-[4px] py-[8px] px-[16px] rounded-full cursor-pointer w-[208px] h-[40px]"
+            className="flex flex-col items-center justify-center text-white bg-[#1677FF] hover:bg-blue-600 gap-1 px-4 py-2 rounded-full cursor-pointer w-52 h-10"
           >
             Browse
           </label>
+          </div>
         </div>
+      </div>
         {files.length > 0 && (
           <div className="w-full max-w-lg mt-6 bg-white p-4 rounded-lg shadow-md">
             <h4 className="text-lg font-semibold text-gray-700">
@@ -331,7 +339,7 @@ export default function Csv() {
           </div>
         )}
         <button
-          className="mt-6 px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+          className="hidden px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600"
           onClick={handleUpload}
           disabled={isUploading} // Disable button while uploading
         >
