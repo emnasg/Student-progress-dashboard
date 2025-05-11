@@ -258,16 +258,11 @@ export default function Csv() {
               <CloudArrowUp className="flex items-center bg-[#1677FF] w-14 h-14 p-4 gap-1 rounded-full"></CloudArrowUp>
             </div>
           </IconContext.Provider>
-          <div className="flex flex-col gap-6 items-center"><h1 className="text-center text-[#23272E] text-[38px] not-italic leading-[46px] text-wrap font-semibold tracking-tight">
-            Upload{" "}
-            <span className="relative group decoration-dotted decoration-1 underline inline-block whitespace-nowrap cursor-help">
-            CSV
-            <span className="absolute left-full top-[90%] mb-3 tracking-tight px-4 py-2 rounded-md bg-gray-800 text-white text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10 whitespace-nowrap">
-            Comma-Separated Values
-            </span>
-            </span>{" "}file
-          </h1>
-          <p className="flex flex-col text-center text-4 gap-6 leading-6 text-wrap text-[#23272E]">
+          <div className="flex flex-col gap-6 items-center">
+            <h1 className="text-center text-[#23272E] text-[38px] not-italic leading-[46px] text-wrap font-semibold tracking-tight">
+              Upload <abbr title="Comma-Separated Values" className="top-full decoration-dotted decoration-1 cursor-help">CSV</abbr> file
+            </h1>
+          <p className="flex flex-col text-center text-4 leading-6 text-wrap text-[#23272E]">
             Click "Browse" button to select files or Drag and drop your &quot;.csv&quot; files here
           </p>
           <input
