@@ -3,7 +3,7 @@ const router = express.Router();
 const courseOfferingController = require('../controllers/courseOfferingController');
 
 router.get('/', courseOfferingController.getAllCourseOfferings);
-router.get('/:courseCode', courseOfferingController.getCourseOfferingById);
+router.get('/:course_offering_code', courseOfferingController.getCourseOfferingById);
 router.patch('/:courseOfferingCode/toggleArchived/', courseOfferingController.toggleArchiveCourseOffering);
 
 /**
@@ -43,14 +43,14 @@ router.patch('/:courseOfferingCode/toggleArchived/', courseOfferingController.to
 
 /**
  * @swagger
- * /course-offerings/{courseOfferingCode}:
+ * /course-offerings/{course_offering_code}:
  *   get:
  *     summary: Retrieve course offerings by ID
  *     tags:
  *       - Course Offerings
  *     parameters:
  *       - in: path
- *         name: id
+ *         name: course_offering_code
  *         required: true
  *         schema:
  *           type: string
@@ -58,8 +58,6 @@ router.patch('/:courseOfferingCode/toggleArchived/', courseOfferingController.to
  *     responses:
  *       200:
  *         description: A list of course offerings for the given ID
- *         security:
- *           - BearerAuth: []
  *         content:
  *           application/json:
  *             schema:
@@ -83,6 +81,7 @@ router.patch('/:courseOfferingCode/toggleArchived/', courseOfferingController.to
  *       404:
  *         description: No course offerings found for the given ID
  */
+
 
 
 /**
