@@ -179,6 +179,8 @@ export default function Home() {
               <FailingAttendanceReport
                 showAttendanceCourses={showAttendanceCourses}
                 setShowAttendanceCourses={setShowAttendanceCourses}
+                students={students}
+                courseOfferings={courseOfferings}
               />
             </div>
           </div>
