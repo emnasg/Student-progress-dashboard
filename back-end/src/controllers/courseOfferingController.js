@@ -20,10 +20,10 @@ const getAllCourseOfferings = async (req, res) => {
 
 const getCourseOfferingById = async (req, res) => {
   try {
-    const id = req.params.courseCode;
+    const course_offering_code = req.params.course_offering_code;
     
     // Fetch all course offerings from the service
-    const courseOfferings = await courseOfferingService.getCourseOfferingById(id);
+    const courseOfferings = await courseOfferingService.getCourseOfferingById(course_offering_code);
 
     // Send a success response with the data
     sendSuccessResponse(res, courseOfferings, messages.COURSE_OFFERING.FETCH_SUCCESS, 200);
