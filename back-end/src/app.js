@@ -5,9 +5,11 @@ const { verifyAndRefreshToken } = require('./middleware/authMiddleware');
 const app = express();
 
 // Middleware
-app.use(express.json());
 app.use(cors());
 swaggerSetup(app);
+
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
 app.use((req, res, next) => {
     if (req.path === '/login/userLogin') {
