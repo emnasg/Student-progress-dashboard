@@ -13,11 +13,11 @@ const getAllCourseOfferings = async () => {
 };
 
 
-const getCourseOfferingById = async (courseOfferingCode) => {
+const getCourseOfferingById = async (course_offering_code) => {
   try {
     return await prisma.course_offering.findUnique({
       where: {
-        course_offering_code: courseOfferingCode,
+        course_offering_code: course_offering_code,
       },
     });
   } catch (error) {
