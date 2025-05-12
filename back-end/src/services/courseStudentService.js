@@ -105,23 +105,23 @@ const getStudentsByOffering = async (course_offering_code) => {
 
 const getHighestFinalGrade = async (course_offering_code) => {
     try {
-        const allStudents = await prisma.course_Student.findMany({
+        const records = await prisma.course_Student.findMany({
             where: { course_offering_code: course_offering_code }
         });
 
-        if(!allStudents || allStudents.length == 0){
+        if(!records || records.length == 0){
             throw new Error(`No records found for provided course_offering_code.`);
         } 
         
-        let highestGradedStudent = allStudents[0];
+        let highest_calculated_final_grade = 0;
 
-        allStudents.forEach(element => {
-            if (element.calculated_final_grade > highestGradedStudent.calculated_final_grade) highestGradedStudent = element;
+        records.forEach(element => {
+            if (element.calculated_final_grade > highest_calculated_final_grade) highest_calculated_final_grade = element.calculated_final_grade;
         });
 
         return {
-            "course_offering_code": highestGradedStudent.course_offering_code,
-            "highest_calculated_final_grade": highestGradedStudent.calculated_final_grade,
+            "course_offering_code": course_offering_code,
+            "highest_calculated_final_grade": highest_calculated_final_grade,
         }
 
     } catch (error) {
