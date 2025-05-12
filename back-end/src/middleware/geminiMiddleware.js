@@ -14,5 +14,3 @@ const askGemini = async(input) => {
 }
 
 module.exports = askGemini;
-
-//

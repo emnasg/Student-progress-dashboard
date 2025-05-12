@@ -6,6 +6,7 @@ router.get('/:enrollment_id', courseStudentController.getCourseStudentById);
 
 router.get('/student/:org_defined_id', courseStudentController.getOfferingsByStudent);
 router.get('/course/:course_offering_code', courseStudentController.getStudentsByOffering);
+router.get('/highestFinalGrade/:course_offering_code', courseStudentController.getHighestFinalGrade);
 
 
 /**
@@ -141,6 +142,49 @@ router.get('/course/:course_offering_code', courseStudentController.getStudentsB
  *       500:
  *         description: Server Error
  */
+
+/**
+ * @swagger
+ * /course-students/highestFinalGrade/{course_offering_code}:
+ *   get:
+ *     summary: Retrieve the highest calculated_final_grade for a specific course_offering_code
+ *     tags:
+ *       - Course_Students
+ *     parameters:
+ *       - in: path
+ *         name: course_offering_code
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The course_offering_code of the course
+ *     responses:
+ *       200:
+ *         description: Highest calculated_final_grade for a specific course offering
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 statusCode:
+ *                   type: integer
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     course_offering_code:
+ *                       type: string
+ *                     highest_calculated_final_grade:
+ *                       type: number
+ *                       format: float
+ *       404:
+ *         description: Not Found
+ *       500:
+ *         description: Server Error
+ */
+
 
 
 module.exports = router;
