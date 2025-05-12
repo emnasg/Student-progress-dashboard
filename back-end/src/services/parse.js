@@ -380,9 +380,166 @@ function parseGradesCsv(fileContent) {
   });
 }
 
+// Helper function to parse date from file name
+function parseFileDate(dateString) {
+  if (!dateString) return null;
+
+  // Clean up the date string - remove any parenthetical additions like (1)
+  const cleanDateString = dateString.replace(/\s*\([^)]*\)\s*$/, "").trim();
+
+  // Try to parse date in various formats
+  // Format: MM-DD-YYYY or MM/DD/YYYY
+  const dateRegex1 = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/;
+  // Format: YYYY-MM-DD or YYYY/MM/DD
+  const dateRegex2 = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/;
+  // Format: YYYY-MM-DDThhmm or YYYY-MM-DDThhmmss
+  const dateRegex3 = /^(\d{4})-(\d{2})-(\d{2})T\d{6}$/;
+  // Format: YYYY-MM-DDThh:mm:ss
+  const dateRegex4 = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}$/;
+  // Format: YYYY-MM-DD-HH-MM or YYYY-MM-DD-HH-MM-SS
+  const dateRegex5 =
+    /^(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})-(\d{2})(?:-(\d{2}))?)?/;
+
+  let match = dateString.match(dateRegex1);
+  if (match) {
+    // MM-DD-YYYY format
+    const month = parseInt(match[1], 10) - 1;
+    const day = parseInt(match[2], 10);
+    const year = parseInt(match[3], 10);
+    const date = new Date(year, month, day);
+    return date;
+  }
+
+  match = dateString.match(dateRegex2);
+  if (match) {
+    // YYYY-MM-DD format
+    const year = parseInt(match[1], 10);
+    const month = parseInt(match[2], 10) - 1;
+    const day = parseInt(match[3], 10);
+    const date = new Date(year, month, day);
+    return date;
+  }
+
+  match = dateString.match(dateRegex3);
+  if (match) {
+    // YYYY-MM-DDThhmm format
+    const year = parseInt(match[1], 10);
+    const month = parseInt(match[2], 10) - 1;
+    const day = parseInt(match[3], 10);
+    const date = new Date(year, month, day);
+    return date;
+  }
+
+  match = dateString.match(dateRegex4);
+  if (match) {
+    // YYYY-MM-DDThh:mm:ss format
+    const year = parseInt(match[1], 10);
+    const month = parseInt(match[2], 10) - 1;
+    const day = parseInt(match[3], 10);
+    const date = new Date(year, month, day);
+    return date;
+  }
+
+  // Try the cleaned date string with the hyphenated date-time format
+  match = cleanDateString.match(dateRegex5);
+  if (match) {
+    // YYYY-MM-DD-HH-MM format
+    const year = parseInt(match[1], 10);
+    const month = parseInt(match[2], 10) - 1;
+    const day = parseInt(match[3], 10);
+    const date = new Date(year, month, day);
+    return date;
+  }
+
+  // Try to extract just the date part (first 10 chars of YYYY-MM-DD)
+  if (
+    cleanDateString.length >= 10 &&
+    cleanDateString.substring(4, 5) === "-" &&
+    cleanDateString.substring(7, 8) === "-"
+  ) {
+    const dateOnly = cleanDateString.substring(0, 10);
+    const year = parseInt(dateOnly.substring(0, 4), 10);
+    const month = parseInt(dateOnly.substring(5, 7), 10) - 1;
+    const day = parseInt(dateOnly.substring(8, 10), 10);
+
+    if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
+      const date = new Date(year, month, day);
+      return date;
+    }
+  }
+
+  // Try to parse as a simple date string
+  const date = new Date(cleanDateString);
+  if (!isNaN(date.getTime())) {
+    return date;
+  }
+
+  // Last resort: try to find any YYYY-MM-DD pattern in the string
+  const yearMonthDayMatch = dateString.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (yearMonthDayMatch) {
+    const year = parseInt(yearMonthDayMatch[1], 10);
+    const month = parseInt(yearMonthDayMatch[2], 10) - 1;
+    const day = parseInt(yearMonthDayMatch[3], 10);
+    const date = new Date(year, month, day);
+    return date;
+  }
+  return null;
+}
+
+// Helper function to extract the original attendance percentage from the student data
+function parseOriginalAttendancePercentage(student) {
+  // Check if the student object has the % Attendance field (most common in D2L exports)
+  if (student["% Attendance"] !== undefined) {
+    // Try to parse as a number
+    let value = student["% Attendance"];
+
+    // If it's a string, clean it up
+    if (typeof value === "string") {
+      // Remove any % signs and trim whitespace
+      value = value.replace(/%/g, "").trim();
+
+      // Try to parse as a float
+      const parsed = parseFloat(value);
+      if (!isNaN(parsed)) {
+        return parsed;
+      }
+    } else if (typeof value === "number") {
+      return value;
+    }
+  }
+
+  // If we couldn't find the attendance percentage directly,
+  // calculate it from the P, A, AA, and L counts if available
+  if (student["P"] !== undefined) {
+    const present = parseInt(student["P"]) || 0;
+    const absent = parseInt(student["A"]) || 0;
+    const approvedAbsent = parseInt(student["AA"]) || 0;
+    const late = parseInt(student["L"]) || 0;
+
+    const totalSessions = present + absent + approvedAbsent + late;
+    if (totalSessions > 0) {
+      // Count P, AA, and L as present for attendance calculation
+      const presentEquivalent = present + approvedAbsent + late;
+      return (presentEquivalent / totalSessions) * 100;
+    }
+  }
+
+  // For debugging
+  console.log(
+    "Could not find attendance percentage for student:",
+    student.orgDefinedId
+  );
+  console.log("Available fields:", Object.keys(student));
+
+  return null;
+}
+
+
 // Export the functions for use in other modules
 module.exports = {
   parseFileName,
   parseAttendanceCsv,
   parseGradesCsv,
+  parseOriginalAttendancePercentage,
+  parseFileDate
 };
