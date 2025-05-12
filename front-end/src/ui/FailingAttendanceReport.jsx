@@ -99,7 +99,18 @@ export default function FailingAttendanceReport({
             });
           });
         }
-        setFailingAttendanceCourses(Array.from(coursesWithRecentAbsences));
+
+        // Filter out archived courses
+        const filteredCourses = Array.from(coursesWithRecentAbsences).filter(
+          (courseCode) => {
+            const course = courseOfferings.find(
+              (offering) => offering.course_offering_code === courseCode
+            );
+            return course && course.archived === false;
+          }
+        );
+
+        setFailingAttendanceCourses(filteredCourses);
       } catch (error) {
         console.error("Error fetching failing attendance courses:", error);
       } finally {
@@ -111,7 +122,7 @@ export default function FailingAttendanceReport({
   }, [students]);
 
   return (
-    <div className="border-l border-gray-300 pl-5">
+    <div className="border-gray-300 pl-5">
       {loading ? ( // Show loading text while data is being fetched
         <p className="text-lg">Loading attendance data...</p>
       ) : (
@@ -141,14 +152,20 @@ export default function FailingAttendanceReport({
                   const relatedCourse = courseOfferings.find((offering) => {
                     return offering.course_offering_code == course;
                   });
+
                   return (
-                    <li key={relatedCourse.course_offering_code} className="mb-2">
+                    <li
+                      key={relatedCourse.course_offering_code}
+                      className="mb-2"
+                    >
                       <Link
                         to={`/course/${relatedCourse.course_offering_code}`}
                         className="text-blue-500 hover:underline"
                         state={{ course: relatedCourse }} // Pass relatedCourse as state
                       >
-                        {relatedCourse.course_offering_code} - {relatedCourse.course_code}: {relatedCourse.Course.course_name}
+                        {relatedCourse.course_offering_code} -{" "}
+                        {relatedCourse.course_code}:{" "}
+                        {relatedCourse.Course.course_name}
                       </Link>
                     </li>
                   );
