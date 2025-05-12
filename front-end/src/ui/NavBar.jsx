@@ -1,7 +1,11 @@
 import { Link } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBars, faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
+import {
+  faPuzzlePiece,
+  faEye,
+  faEyeSlash,
+} from "@fortawesome/free-solid-svg-icons";
 
 export default function Navbar({
   students = null,
@@ -72,7 +76,7 @@ export default function Navbar({
                 Upload CSV
               </Link>
               <button onClick={toggleMenu}>
-                <FontAwesomeIcon icon={faBars} />
+                <FontAwesomeIcon icon={faPuzzlePiece} size="lg"/>
               </button>
             </li>
           </ul>
@@ -90,25 +94,23 @@ export default function Navbar({
           </div>
           <ul className="p-4 space-y-4">
             {gridItems &&
-              gridItems.map((item) => {
-                // Retrieve visibility status from localStorage
+              gridItems.map((item, index) => {
                 const savedVisibility = localStorage.getItem(
                   "gridItemsVisibility"
                 );
                 const parsedVisibility = savedVisibility
                   ? JSON.parse(savedVisibility)
                   : {};
-                const isVisible = parsedVisibility[item.id] ?? true; // Default to true if not set
+                const isVisible = parsedVisibility[item.id] ?? true;
 
                 return (
                   <li
                     key={item.id}
                     className="flex justify-between items-center cursor-pointer"
                     onClick={() => {
-                      // Update visibility in localStorage
                       const updatedVisibility = {
                         ...parsedVisibility,
-                        [item.id]: !isVisible, // Toggle visibility
+                        [item.id]: !isVisible,
                       };
                       localStorage.setItem(
                         "gridItemsVisibility",
@@ -125,6 +127,22 @@ export default function Navbar({
                 );
               })}
           </ul>
+          <div className="p-4">
+            <button
+              className="w-full bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600"
+              onClick={() => {
+                // Save the current order of gridItems
+                const currentOrder = gridItems.map((item) => item.id);
+                localStorage.setItem(
+                  "gridItemsOrder",
+                  JSON.stringify(currentOrder)
+                );
+                alert("Component order saved!");
+              }}
+            >
+              Save Components Order
+            </button>
+          </div>
         </div>
       </div>
     </nav>
