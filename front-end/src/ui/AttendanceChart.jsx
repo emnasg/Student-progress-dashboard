@@ -1,13 +1,13 @@
 import React from 'react';
 import {
-    CartesianGrid,
-    Line,
-    LineChart,
-    ReferenceLine, //mark specific thresholds
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine, //mark specific thresholds
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
 } from 'recharts';
 
 const AttendanceTrendChart = ({ attendanceItems }) => {
@@ -24,6 +24,9 @@ const AttendanceTrendChart = ({ attendanceItems }) => {
       case 'A': return 0; //worst attendance
       case 'L': return 1; //late
       case 'P': return 2; //best attendance
+      case 'AA': return 2; //assumed to be present
+      case 'CC': return 2; //assumed to be present
+      case 'SD': return 2; //assumed to be present
       default: return -1; //every other status is not being shown
     }
   };
@@ -34,12 +37,15 @@ const AttendanceTrendChart = ({ attendanceItems }) => {
       case 'P': return '#4CAF50'; //Green for Present
       case 'L': return '#fca903'; //Orange for Late
       case 'A': return '#F44336'; //Red for Absent
-      default: return '#9E9E9E'; //Grey for unknown/other statuses
+      case 'AA': return '#006cff'; //Blue for AA
+      case 'CC': return '#006cff'; //Blue for CC
+      case 'SD': return '#006cff'; //Blue for SD
+      default: return '#9E9E9E'; //Grey for unknown
     }
   };
 
   const chartData = sortedAttendance
-    .filter(item => ['P', 'L', 'A'].includes(item.Attendance_Status?.status_code))
+    .filter(item => ['P', 'L', 'A', 'AA', 'SD', 'CC'].includes(item.Attendance_Status?.status_code))
     .map(item => ({
       name: item.session_name,
       statusValue: getStatusValue(item.Attendance_Status?.status_code),
@@ -57,7 +63,7 @@ const AttendanceTrendChart = ({ attendanceItems }) => {
       return (
         <div className="custom-tooltip" style={{ backgroundColor: '#fff', padding: '10px', border: '1px solid #ccc' }}>
           <p className="label">{`Session: ${label}`}</p>
-          <p className="intro">{`Status: ${status === 'P' ? 'Present' : status === 'L' ? 'Late' : status === 'A' ? 'Absent' : 'Unknown'}`}</p>
+          <p className="intro">{`Status: ${status === 'P' ? 'Present' : status === 'L' ? 'Late' : status === 'A' ? 'Absent' : status === 'AA' ? 'Authorized Absence' : status === 'CC' ? 'Course Canceled' : status === 'SD' ? 'Storm Day' : 'Unknown'}`}</p>
         </div>
       );
     }
