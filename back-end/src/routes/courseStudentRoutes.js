@@ -8,7 +8,6 @@ router.get('/student/:org_defined_id', courseStudentController.getOfferingsByStu
 router.get('/course/:course_offering_code', courseStudentController.getStudentsByOffering);
 router.get('/highestFinalGrade/:course_offering_code', courseStudentController.getHighestFinalGrade);
 
-
 /**
  * @swagger
  * /course-students/{enrollment_id}:
