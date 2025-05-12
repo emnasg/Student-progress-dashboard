@@ -11,7 +11,7 @@ const getCourseStudentById = async (req, res) => {
             return sendErrorResponse(res, 'NOT_FOUND', messages.COURSE_STUDENT.NOT_FOUND, 404);
         }
 
-        sendSuccessResponse(res, record, messages.COURSE_STUDENT.FETCH_SUCCESS, 200);
+        sendSuccessResponse(res, { data: record }, messages.COURSE_STUDENT.FETCH_SUCCESS, 200);
     } catch (error) {
         console.error('Error fetching course-student record:', error);
         sendErrorResponse(res, 'FETCH_FAILED', messages.COURSE_STUDENT.FETCH_FAILED, 500, { error: error.message });
@@ -27,7 +27,7 @@ const getOfferingsByStudent = async (req, res) => {
             return sendErrorResponse(res, 'NOT_FOUND', messages.COURSE_STUDENT.NOT_FOUND, 404);
         }
 
-        sendSuccessResponse(res, records, messages.COURSE_STUDENT.FETCH_SUCCESS, 200);
+        sendSuccessResponse(res, { data: records }, messages.COURSE_STUDENT.FETCH_SUCCESS, 200);
     } catch (error) {
         console.error('Error fetching course-student record:', error);
         sendErrorResponse(res, 'FETCH_FAILED', messages.COURSE_STUDENT.FETCH_FAILED, 500, { error: error.message });
@@ -43,7 +43,7 @@ const getStudentsByOffering = async (req, res) => {
             return sendErrorResponse(res, 'NOT_FOUND', messages.COURSE_STUDENT.NOT_FOUND, 404);
         }
 
-        sendSuccessResponse(res, records, messages.COURSE_STUDENT.FETCH_SUCCESS, 200);
+        sendSuccessResponse(res, { data: records }, messages.COURSE_STUDENT.FETCH_SUCCESS, 200);
     } catch (error) {
         console.error('Error fetching course-student record:', error);
         sendErrorResponse(res, 'FETCH_FAILED', messages.COURSE_STUDENT.FETCH_FAILED, 500, { error: error.message });
