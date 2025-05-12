@@ -50,8 +50,25 @@ const getStudentsByOffering = async (req, res) => {
     }
 };
 
+const getHighestFinalGrade = async (req, res) => {
+    try {
+        const { course_offering_code } = req.params;
+        const record = await courseStudentService.getHighestFinalGrade(course_offering_code);
+
+        if (!record || record.length == 0) {
+            return sendErrorResponse(res, 'NOT_FOUND', messages.COURSE_STUDENT.NOT_FOUND, 404);
+        }
+
+        sendSuccessResponse(res, record, messages.COURSE_STUDENT.FETCH_SUCCESS, 200);
+    } catch (error) {
+        console.error('Error fetching course-student record:', error);
+        sendErrorResponse(res, 'FETCH_FAILED', messages.COURSE_STUDENT.FETCH_FAILED, 500, { error: error.message });
+    }
+};
+
 module.exports = {
     getCourseStudentById,
     getOfferingsByStudent,
     getStudentsByOffering,
+    getHighestFinalGrade,
 };
