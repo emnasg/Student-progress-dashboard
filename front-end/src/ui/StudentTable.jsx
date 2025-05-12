@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 
 export default function StudentTable({ students }) {
-  // State for search term
   const [studentSearchTerm, setStudentSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const studentsPerPage = 10;
 
   // Filter students based on the search term
   const filteredStudents = students.filter(
@@ -40,7 +41,6 @@ export default function StudentTable({ students }) {
     const lowest_grade =
       grades.length > 0 ? Math.min(...grades).toFixed(2) : "0.00";
 
-    // Calculate percentages relative to maxGrade
     const avg_grade_percentage =
       maxGrade > 0 ? ((avg_grade / maxGrade) * 100).toFixed(2) : "0.00";
     const lowest_grade_percentage =
@@ -61,9 +61,9 @@ export default function StudentTable({ students }) {
   });
 
   const getGradeColor = (grade, maxGrade) => {
-    if (grade < maxGrade * 0.4) return "text-red-500"; // Less than 40% of max
-    if (grade < maxGrade * 0.6) return "text-yellow-500"; // Less than 60% of max
-    return ""; // Default color
+    if (grade < maxGrade * 0.4) return "text-red-500";
+    if (grade < maxGrade * 0.6) return "text-yellow-500";
+    return "";
   };
 
   const sortedStudents = [...studentsWithGrades].sort((a, b) => {
@@ -83,6 +83,24 @@ export default function StudentTable({ students }) {
           ? "desc"
           : "asc",
     }));
+  };
+
+  // Pagination logic
+  const indexOfLastStudent = currentPage * studentsPerPage;
+  const indexOfFirstStudent = indexOfLastStudent - studentsPerPage;
+  const currentStudents = sortedStudents.slice(
+    indexOfFirstStudent,
+    indexOfLastStudent
+  );
+
+  const totalPages = Math.ceil(sortedStudents.length / studentsPerPage);
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) setCurrentPage((prevPage) => prevPage + 1);
+  };
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) setCurrentPage((prevPage) => prevPage - 1);
   };
 
   return (
@@ -143,7 +161,7 @@ export default function StudentTable({ students }) {
             </tr>
           </thead>
           <tbody>
-            {sortedStudents.map((student) => (
+            {currentStudents.map((student) => (
               <tr
                 key={student.org_defined_id}
                 className="border-t border-gray-300"
@@ -190,6 +208,31 @@ export default function StudentTable({ students }) {
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Pagination Controls */}
+      <div className="flex justify-between items-center mt-4">
+        <button
+          onClick={handlePreviousPage}
+          disabled={currentPage === 1}
+          className={`px-4 py-2 border rounded ${
+            currentPage === 1 ? "bg-gray-300 cursor-not-allowed" : "bg-blue-500 text-white"
+          }`}
+        >
+          Previous
+        </button>
+        <span>
+          Page {currentPage} of {totalPages}
+        </span>
+        <button
+          onClick={handleNextPage}
+          disabled={currentPage === totalPages}
+          className={`px-4 py-2 border rounded ${
+            currentPage === totalPages ? "bg-gray-300 cursor-not-allowed" : "bg-blue-500 text-white"
+          }`}
+        >
+          Next
+        </button>
       </div>
     </div>
   );
