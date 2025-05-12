@@ -24,10 +24,10 @@ const getStudentNoteById = async (id) => {
     return await prisma.Student_Note.findUnique({
       where: {
         note_id: id,
-      },
-      select: {
-        text: true
       }
+      // select: {
+      //   text: true
+      // }
     });
   } catch (error) {
     throw new Error('Failed to fetch student note by ID');
