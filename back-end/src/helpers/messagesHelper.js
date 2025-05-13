@@ -62,6 +62,10 @@ const messages = {
     FETCH_BY_ID_FAILED: 'Failed to fetch grade category by ID',
     NOT_FOUND: 'Grade category not found',
   },
+  AI_RESPONSE: {
+    SUCCESS: 'AI Response successful.',
+    FAILED: 'Error in fetching AI Response.',
+  },
 
   SUCCESS: 'Operation successful',
   NO_DATA_FOUND: 'No data found',
