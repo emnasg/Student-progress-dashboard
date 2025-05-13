@@ -81,7 +81,7 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
                     margin={{
                         top: 20,
                         right: 20,
-                        left: 5,
+                        left: 10,
                         bottom: 20,
                     }}
                 >
