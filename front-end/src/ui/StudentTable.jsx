@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 export default function StudentTable({ students }) {
   const [studentSearchTerm, setStudentSearchTerm] = useState("");
   const navigate = useNavigate();
+  const [currentPage, setCurrentPage] = useState(1);
+  const studentsPerPage = 10;
 
   const filteredStudents = students.filter(
     (student) =>
@@ -82,10 +84,28 @@ export default function StudentTable({ students }) {
     }));
   };
 
+
   const handleViewNotes = (student) => {
     navigate(`/student/${student.org_defined_id}`, {
       state: { studentData: student },
     });
+
+  // Pagination logic
+  const indexOfLastStudent = currentPage * studentsPerPage;
+  const indexOfFirstStudent = indexOfLastStudent - studentsPerPage;
+  const currentStudents = sortedStudents.slice(
+    indexOfFirstStudent,
+    indexOfLastStudent
+  );
+
+  const totalPages = Math.ceil(sortedStudents.length / studentsPerPage);
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) setCurrentPage((prevPage) => prevPage + 1);
+  };
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) setCurrentPage((prevPage) => prevPage - 1);
   };
 
   return (
@@ -121,9 +141,16 @@ export default function StudentTable({ students }) {
             </tr>
           </thead>
           <tbody>
-            {sortedStudents.map((student) => (
+            {currentStudents.map((student) => (
               <tr key={student.org_defined_id} className="border-t border-gray-300">
-                <td className="px-2 py-2">{student.org_defined_id}</td>
+                <td className="px-2 py-2">
+                  <Link
+                    to={`/student/${student.org_defined_id}`}
+                    state={{ studentData: student }}
+                    className="hover:underline text-blue-600">
+                    {student.org_defined_id}
+                  </Link>
+                </td>
                 <td className="px-2 py-2">{student.first_name}</td>
                 <td className="px-2 py-2">{student.last_name}</td>
                 <td className="px-2 py-2 text-center font-semibold">{student.avg_grade_percentage}%</td>
@@ -133,8 +160,7 @@ export default function StudentTable({ students }) {
                 <td className="px-2 py-2">
                   <button
                     onClick={() => handleViewNotes(student)}
-                    className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
-                  >
+                    className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600">
                     View Notes
                   </button>
                 </td>
@@ -142,6 +168,31 @@ export default function StudentTable({ students }) {
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Pagination Controls */}
+      <div className="flex justify-between items-center mt-4">
+        <button
+          onClick={handlePreviousPage}
+          disabled={currentPage === 1}
+          className={`px-4 py-2 border rounded ${
+            currentPage === 1 ? "bg-gray-300 cursor-not-allowed" : "bg-blue-500 text-white"
+          }`}
+        >
+          Previous
+        </button>
+        <span>
+          Page {currentPage} of {totalPages}
+        </span>
+        <button
+          onClick={handleNextPage}
+          disabled={currentPage === totalPages}
+          className={`px-4 py-2 border rounded ${
+            currentPage === totalPages ? "bg-gray-300 cursor-not-allowed" : "bg-blue-500 text-white"
+          }`}
+        >
+          Next
+        </button>
       </div>
     </div>
   );
