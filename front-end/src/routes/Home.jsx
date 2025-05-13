@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { DndProvider, useDrag, useDrop } from "react-dnd";
+import { HTML5Backend } from "react-dnd-html5-backend";
 
 import CourseList from "../ui/CourseList";
 import CourseUpdatesReport from "../ui/CourseUpdatesReport";
@@ -8,37 +9,37 @@ import FailingGradesReport from "../ui/FailingGradesReport";
 import Navbar from "../ui/NavBar";
 import StudentTable from "../ui/StudentTable";
 
-// This is home page
+const GRID_ITEM_TYPE = "GRID_ITEM";
+
+function GridItem({ id, children, moveItem }) {
+  const [, ref] = useDrag({
+    type: GRID_ITEM_TYPE,
+    item: { id },
+  });
+
+  const [, drop] = useDrop({
+    accept: GRID_ITEM_TYPE,
+    hover: (draggedItem) => {
+      if (draggedItem.id !== id) {
+        moveItem(draggedItem.id, id);
+      }
+    },
+  });
+
+  return (
+    <div ref={(node) => ref(drop(node))} className="grid-item">
+      {children}
+    </div>
+  );
+}
+
 export default function Home() {
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  // State for CSV upload modal
-  const [showCsvModal, setShowCsvModal] = useState(false);
-
-  // Student and Course Offerings State
   const [students, setStudents] = useState([]);
   const [courseOfferings, setCourseOfferings] = useState([]);
-
-  // Failing Courses and Attendance Collapsible State
   const [showFailingCourses, setShowFailingCourses] = useState(false);
   const [showAttendanceCourses, setShowAttendanceCourses] = useState(false);
 
-  useEffect(() => {
-    // Check if coming from the login page
-    if (location.state?.fromLogin) {
-      setShowCsvModal(true);
-    }
-  }, [location.state]);
-
-  const handleCsvUploadNav = () => {
-    setShowCsvModal(false);
-    navigate("/csv");
-  };
-
-  const handleSkipCsvUpload = () => {
-    setShowCsvModal(false);
-  };
+  const [gridItems, setGridItems] = useState([]);
 
   // Fetch students from the API
   useEffect(() => {
@@ -63,7 +64,6 @@ export default function Home() {
         }
 
         const data = await response.json();
-
         setStudents(data.data);
       } catch (error) {
         console.error("Error fetching students:", error);
@@ -73,6 +73,7 @@ export default function Home() {
     fetchStudents();
   }, []);
 
+  // Fetch course offerings from the API
   useEffect(() => {
     const fetchCoursesWithNames = async () => {
       try {
@@ -83,28 +84,21 @@ export default function Home() {
           throw new Error("No authentication token found");
         }
 
-        // Fetch all course offerings
-        const courseOfferingsResponse = await fetch(
-          "http://localhost:3000/course-offerings",
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await fetch("http://localhost:3000/course-offerings", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
 
-        if (!courseOfferingsResponse.ok) {
+        if (!response.ok) {
           throw new Error("Failed to fetch course offerings");
         }
 
-        const courseOfferingsData = await courseOfferingsResponse.json();
-        const courseOfferings = courseOfferingsData.data;
-
-        // Filter course offerings by user_id
-        const filteredCourseOfferings = courseOfferings.filter(
-          (course) => course.user_id == userId
+        const data = await response.json();
+        const filteredCourseOfferings = data.data.filter(
+          (course) => course.user_id == userId && !course.archived
         );
 
         setCourseOfferings(filteredCourseOfferings);
@@ -116,113 +110,116 @@ export default function Home() {
     fetchCoursesWithNames();
   }, []);
 
-  // Filter students based on non-archived course offerings
-  const filteredStudents = students.map((student) => {
-    const filteredEnrollments = student.enrollment_ids.filter((enrollment) =>
-      courseOfferings.some(
-        (course) =>
-          course.course_offering_code === enrollment.course_offering_code &&
-          course.archived === false
+  // Update grid items whenever students or course offerings change
+  useEffect(() => {
+  setGridItems(() => {
+    const defaultItems = [
+      {
+        id: "failingGrades",
+        visible: true,
+        component: (
+          <FailingGradesReport
+            students={students}
+            courseOfferings={courseOfferings}
+            showFailingCourses={showFailingCourses}
+            setShowFailingCourses={setShowFailingCourses}
+          />
+        ),
+      },
+      {
+        id: "failingAttendance",
+        visible: true,
+        component: (
+          <FailingAttendanceReport
+            students={students}
+            courseOfferings={courseOfferings}
+            showAttendanceCourses={showAttendanceCourses}
+            setShowAttendanceCourses={setShowAttendanceCourses}
+          />
+        ),
+      },
+      {
+        id: "courseUpdates",
+        visible: true,
+        component: <CourseUpdatesReport courseOfferings={courseOfferings} />,
+      },
+      {
+        id: "courseList",
+        visible: true,
+        component: (
+          <CourseList
+            courseOfferings={courseOfferings}
+            setCourseOfferings={setCourseOfferings}
+          />
+        ),
+      },
+      {
+        id: "studentTable",
+        visible: true,
+        component: <StudentTable students={students} />,
+      },
+    ];
+
+    // Retrieve saved order from localStorage
+    const savedOrder = localStorage.getItem("gridItemsOrder");
+    if (savedOrder) {
+      const orderedIds = JSON.parse(savedOrder);
+      return orderedIds
+        .map((id) => defaultItems.find((item) => item.id === id))
+        .filter(Boolean); // Ensure no undefined items
+    }
+
+    return defaultItems;
+  });
+}, [students, courseOfferings, showFailingCourses, showAttendanceCourses]);
+
+  const toggleComponentVisibility = (id) => {
+    setGridItems((prevItems) =>
+      prevItems.map((item) =>
+        item.id === id ? { ...item, visible: !item.visible } : item
       )
     );
+  };
 
-    // Return a new student object with only the filtered enrollments
-    return {
-      ...student,
-      enrollment_ids: filteredEnrollments,
-    };
-  }).filter((student) => student.enrollment_ids.length > 0); // Ensure students with no valid enrollments are excluded
+  const moveItem = (draggedId, targetId) => {
+    const draggedIndex = gridItems.findIndex((item) => item.id === draggedId);
+    const targetIndex = gridItems.findIndex((item) => item.id === targetId);
 
+    if (draggedIndex === -1 || targetIndex === -1) return;
+
+    const updatedItems = [...gridItems];
+    const [draggedItem] = updatedItems.splice(draggedIndex, 1);
+    updatedItems.splice(targetIndex, 0, draggedItem);
+
+    setGridItems(updatedItems);
+  };
 
   return (
-    <>
-      {/* CSV Upload Modal */}
-      {showCsvModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded shadow-lg max-w-sm w-full">
-            <h2 className="text-xl font-bold mb-4">Upload CSV</h2>
-            <p className="mb-4">
-              Would you like to upload one or more CSV files?
-            </p>
-            <div className="flex justify-end space-x-4">
-              <button
-                onClick={handleSkipCsvUpload}
-                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
-              >
-                No
-              </button>
-              <button
-                onClick={handleCsvUploadNav}
-                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-              >
-                Yes
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+    <DndProvider backend={HTML5Backend}>
+      <Navbar
+        students={students}
+        courses={courseOfferings}
+        gridItems={gridItems}
+        toggleComponentVisibility={toggleComponentVisibility}
+      />
 
-      <Navbar students={students} courses={courseOfferings} />
-      {courseOfferings.length > 0 ? (
-        <>
-          <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
-            <h1 className="text-3xl font-bold mt-5">Flash Report</h1>
-          </div>
-          <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
-            <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
-              <FailingGradesReport
-                showFailingCourses={showFailingCourses}
-                setShowFailingCourses={setShowFailingCourses}
-                students={students}
-                courseOfferings={courseOfferings}
-              />
-              <FailingAttendanceReport
-                showAttendanceCourses={showAttendanceCourses}
-                setShowAttendanceCourses={setShowAttendanceCourses}
-              />
-            </div>
-          </div>
+      <div className="grid-container">
+        {gridItems.map((item) => {
+          const savedVisibility = localStorage.getItem("gridItemsVisibility");
+          const parsedVisibility = savedVisibility
+            ? JSON.parse(savedVisibility)
+            : {};
+          const isVisible = parsedVisibility[item.id] ?? true;
 
-          <hr className="border-t border-gray-300 my-2" />
-
-          <CourseUpdatesReport courseOfferings={courseOfferings} />
-
-          <hr className="border-t border-gray-300 my-2" />
-
-          <div className="max-w-screen-lg mx-auto flex p-5 space-x-5">
-            {/* Courses Section */}
-
-            <div className="w-1/2 border-gray-300 pl-5">
-              <h2 className="text-xl font-bold mb-4">Your courses:</h2>
-              <CourseList
-                courseOfferings={courseOfferings}
-                setCourseOfferings={setCourseOfferings}
-              />
-            </div>
-
-            {/* Sidebar for Students */}
-            <div className="w-1/2 border-l border-gray-300 pl-5">
-              <h2 className="text-xl font-bold mb-4">
-                Students with grade issues:
-              </h2>
-              <StudentTable students={filteredStudents} />
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="flex items-center justify-center h-screen">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold mb-4">
-              No courses have been uploaded
-            </h1>
-            <Link to="/csv">
-              <button className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
-                Upload CSV
-              </button>
-            </Link>
-          </div>
-        </div>
-      )}
-    </>
+          return (
+            isVisible && (
+              <GridItem key={item.id} id={item.id} moveItem={moveItem}>
+                {item.component}
+              </GridItem>
+            )
+          );
+        })}
+      </div>
+    </DndProvider>
   );
 }
