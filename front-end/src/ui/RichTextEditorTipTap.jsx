@@ -1,4 +1,5 @@
-import './tiptap.css';
+// import './tiptap.css';
+import "../index.css";
 import React from 'react'
 import { Color } from '@tiptap/extension-color'
 import ListItem from '@tiptap/extension-list-item'
@@ -6,6 +7,15 @@ import TextStyle from '@tiptap/extension-text-style'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
+
+const insertImage = (file, editor) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+        const base64 = reader.result
+        editor.chain().focus().setImage({ src: base64 }).run()
+    }
+    reader.readAsDataURL(file)
+}
 
 const MenuBar = ({ editor }) => {
 
@@ -106,7 +116,7 @@ const MenuBar = ({ editor }) => {
                 >
                     H3
                 </button>
-                <button
+                {/* <button
                     type="button"
                     onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
                     className={editor.isActive('heading', { level: 4 }) ? 'is-active' : ''}
@@ -126,7 +136,7 @@ const MenuBar = ({ editor }) => {
                     className={editor.isActive('heading', { level: 6 }) ? 'is-active' : ''}
                 >
                     H6
-                </button>
+                </button> */}
                 <button
                     type="button"
                     onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -194,6 +204,27 @@ const MenuBar = ({ editor }) => {
                 >
                     Red
                 </button>
+
+                <button
+                    type="button"
+                    onClick={() => document.getElementById('image-upload-input').click()}
+                    className="px-2 py-1 border rounded bg-gray-200 hover:bg-gray-300 text-sm"
+                >
+                    Insert Image
+                </button>
+                <input
+                    id="image-upload-input"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                        const file = e.target.files[0]
+                        if (file && editor) {
+                            insertImage(file, editor)
+                        }
+                    }}
+                    style={{ display: 'none' }}
+                />
+
             </div>
         </div>
     )
@@ -215,7 +246,7 @@ const extensions = [
     Image.configure({
         inline: false,
         allowBase64: true,
-    })
+    }),
 ]
 
 const RichTextEditorTipTap = ({ value, onChange }) => {
@@ -297,7 +328,7 @@ const RichTextEditorTipTap = ({ value, onChange }) => {
     if (!editor) return null
 
     return (
-        <div className="rich-text-editor">
+        <div className="rich-text-content">
             <MenuBar editor={editor} />
             <EditorContent editor={editor} />
         </div>

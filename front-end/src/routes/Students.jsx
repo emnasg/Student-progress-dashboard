@@ -3,6 +3,8 @@ import { useLocation } from 'react-router-dom';
 import Navbar from "../ui/NavBar";
 import { Link } from "react-router-dom";
 import RichTextEditorTipTap from "../ui/RichTextEditorTipTap";
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 export default function Students() {
   const location = useLocation();
@@ -110,12 +112,12 @@ export default function Students() {
     }
   }, [selectedStudentId, allStudentNotes]);
 
-useEffect(() => {
-  const sortedStudents = [...allStudentsData].sort((a, b) =>
-    a.last_name.localeCompare(b.last_name)
-  );
-  setAllStudents(sortedStudents);
-}, [allStudentsData]);  
+  useEffect(() => {
+    const sortedStudents = [...allStudentsData].sort((a, b) =>
+      a.last_name.localeCompare(b.last_name)
+    );
+    setAllStudents(sortedStudents);
+  }, [allStudentsData]);
 
   // Calculate note counts for each student using useMemo
   const studentNoteCounts = useMemo(() => {
@@ -236,7 +238,19 @@ useEffect(() => {
       setSelectStudentNotes(prevNotes => [...prevNotes, newNote.data]);
       setAllStudentNotes(prevNotes => [...prevNotes, newNote.data]);
 
+      // Show success message
+      toast.success(isEditingNote ? 'Note updated successfully!' : 'Note saved successfully!', {
+        position: 'top-right',
+        autoClose: 1250
+      });
+
     } catch (err) {
+
+      toast.error('Failed to save note. Please try again.', {
+        position: 'top-right',
+        autoClose: 1250
+      });
+
       console.error('Student note post failed:', err.message);
     }
   };
@@ -275,7 +289,19 @@ useEffect(() => {
         )
       );
 
+      // Show success message
+      toast.success(isEditingNote ? 'Note updated successfully!' : 'Note saved successfully!', {
+        position: 'top-right',
+        autoClose: 1250
+      });
+
     } catch (err) {
+
+      toast.error('Failed to save note. Please try again.', {
+        position: 'top-right',
+        autoClose: 1250
+      });
+
       console.error('Update failed:', err.message);
     }
   };
@@ -311,9 +337,19 @@ useEffect(() => {
         handleCancelForm();
       }
 
+      toast.success('Note deleted successfully!', {
+        position: 'top-right',
+        autoClose: 1250
+      });
+
     } catch (error) {
+
+      toast.error('Failed to delete note. Please try again.', {
+        position: 'top-right',
+        autoClose: 1250
+      });
+
       console.error("Error deleting note:", error.message);
-      alert("Failed to delete the note. Please try again.");
     }
   };
 
@@ -323,6 +359,19 @@ useEffect(() => {
   return (
     <>
       <Navbar />
+
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+      />
 
       <div className="container mx-auto p-4">
         <h1 className="text-2xl font-bold mb-4">All Students</h1>
@@ -378,7 +427,7 @@ useEffect(() => {
                     <th
                       className="px-2 py-2 cursor-pointer text-center"
                     >
-                      Show Notes
+                      View
                     </th>
                   </tr>
                 </thead>
@@ -391,9 +440,9 @@ useEffect(() => {
 
                     return (
                       <tr
-                        key={student.org_defined_id}                        
+                        key={student.org_defined_id}
                         className={`mb-2 p-2 rounded shadow-sm transition-colors
-                      ${selectedStudentId === student.org_defined_id ? 'bg-green-50 border border-green-400' : 'hover:bg-gray-50'}`}                        
+                      ${selectedStudentId === student.org_defined_id ? 'bg-green-50 border border-green-400' : 'hover:bg-gray-50'}`}
                       >
                         <td className="px-2 py-2">
                           <Link
@@ -423,14 +472,15 @@ useEffect(() => {
                           </Link>
                         </td>
                         <td className={`px-2 py-2 text-center`}>
-                          {noteCount} {noteCount === 1 ? 'Note' : 'Notes'}
+                          {noteCount}
+                          {/* {noteCount === 1 ? 'Note' : 'Notes'} */}
                         </td>
                         <td
                           className={`px-2 py-2 text-center`}>
                           <button
                             onClick={() => handleSelectStudent(student.org_defined_id, student.first_name, student.last_name)}
 
-                            className={`ml-2 px-3 py-1 text-white rounded text-sm transition-colors
+                            className={`ml-2 w-[90px] px-3 py-1 text-white rounded text-sm transition-colors
                           ${noteCount === 0
                                 ? 'bg-gray-400'
                                 : selectedStudentId === student.org_defined_id
@@ -464,7 +514,7 @@ useEffect(() => {
                   {!formActive && (
                     <button
                       onClick={handleShowNewNoteForm}
-                      className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 text-m"
+                      className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-m"
                     >
                       + New Note
                     </button>
@@ -535,29 +585,29 @@ useEffect(() => {
                 ) : (
                   // Notes List
                   selectStudentNotes.length > 0 ? (
-                    <ul className="list-none pl-0 space-y-3 max-h-[70vh]">
+                    <ul className="list-none p-0 space-y-4 max-h-[70vh] overflow-y-auto">
                       {selectStudentNotes.map((note) => (
-                        <li key={note.note_id} className="p-3 border rounded bg-gray-50 hover:shadow-md">
-                          <div className="text-m whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: note.text }} />
-                          <div className="text-m mt-2 space-y-1">
-                            <p><strong>Course:</strong> {note.course_offering_code}</p>
-                            <p><strong>Added:</strong> {new Date(note.date_added).toLocaleString()}</p>
-                            <p><strong>Modified:</strong> {new Date(note.date_modified).toLocaleString()}</p>
-                            <p><strong>Private:</strong> {note.private ? 'Yes' : 'No'}</p>
+                        <li key={note.note_id} className="p-4 border border-blue-500 rounded-lg bg-gray-50 hover:shadow-md transition-shadow">
+                          <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: note.text }} />
+                          <div className="text-sm mt-3 space-y-1 text-gray-700">
+                            <p><strong>Course:</strong>&nbsp; {note.course_offering_code}</p>
+                            <p><strong>Added:</strong>&nbsp;  {new Date(note.date_added).toLocaleString()}</p>
+                            <p><strong>Modified:</strong>&nbsp;  {new Date(note.date_modified).toLocaleString()}</p>
+                            <p><strong>Private:</strong>&nbsp;  {note.private ? 'Yes' : 'No'}</p>
                           </div>
-                          <div className="mt-3 text-right">
+                          <div className="mt-4 flex justify-end space-x-2">
                             {!formActive && ( // Only show Edit if no form is active
                               <div>
                                 <button
                                   onClick={() => handleShowEditNoteForm(note)}
-                                  className="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-m"
+                                  className="px-4 w-[90px] py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-sm"
                                 >
                                   Edit
                                 </button>
                                 &nbsp;
                                 <button
                                   onClick={() => handleDeleteNote(note.note_id)}
-                                  className="px-3 py-1 bg-red-500 text-white rounded hover:bg-yellow-600 text-m"
+                                  className="px-4 w-[90px] py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm"
                                 >
                                   Delete
                                 </button>
@@ -568,7 +618,7 @@ useEffect(() => {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-gray-500">No notes found for this student. Click "+ New Note" to add one.</p>
+                    <p className="text-gray-500 italic">No notes found for this student. Click "+ New Note" to add one.</p>
                   )
                 )}
               </div>
