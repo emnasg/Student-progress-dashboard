@@ -24,10 +24,10 @@ const getStudentNoteById = async (id) => {
     return await prisma.Student_Note.findUnique({
       where: {
         note_id: id,
-      },
-      select: {
-        text: true
       }
+      // select: {
+      //   text: true
+      // }
     });
   } catch (error) {
     throw new Error('Failed to fetch student note by ID');
@@ -73,10 +73,19 @@ const updateNote = async (id, data) => {
   }
 };
 
+// This function retrieves all notes for a specific student by their ID
+async function getStudentNotesByStudentId(studentId) {
+  return await prisma.Student_Note.findMany({
+    where: { student_id: studentId },
+    orderBy: { date_added: 'desc' },
+  });
+}
+
 module.exports = {
   getAllStudentNotes,
   getStudentNoteById,
   createNote,
   deleteNote,
-  updateNote
+  updateNote,
+  getStudentNotesByStudentId
 };

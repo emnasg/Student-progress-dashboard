@@ -14,6 +14,26 @@ export default function Csv() {
     setFiles((prevFiles) => prevFiles.filter((_, i) => i !== index));
   };
 
+  const parseTimestamp = (timestamp) => {
+    if (timestamp.includes("T")) {
+      // Format: 2025-05-05T143034
+      return timestamp.replace(/(\d{2})(\d{2})(\d{2})$/, "$1:$2:$3");
+    } else if (timestamp.match(/^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}$/)) {
+      // Format: 2025-05-05-14-24 (no time)
+      const currentTime = new Date();
+      const seconds = String(currentTime.getSeconds()).padStart(2, "0");
+      const formattedTimestamp = timestamp
+        .replace(/-/g, "")
+        .replace(
+          /(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/,
+          "$1-$2-$3T$4:$5:" + seconds
+        );
+      return formattedTimestamp;
+    } else {
+      return null; // Return null for invalid formats
+    }
+  };
+
   const handleDrop = async (event) => {
     event.preventDefault();
     const droppedItems = Array.from(event.dataTransfer.items);
@@ -63,14 +83,11 @@ export default function Csv() {
   };
 
   const handleUpload = async () => {
-    console.log("Upload button clicked");
     if (files.length === 0) {
       alert("No files to upload!");
       return;
     }
-  
-    console.log("Files to upload:", files);
-  
+
     // Fetch upload history
     let uploadHistory = [];
     try {
@@ -78,21 +95,22 @@ export default function Csv() {
       if (!token) {
         throw new Error("No authentication token found");
       }
-  
-      console.log("Fetching upload history...");
-      const historyResponse = await fetch("http://localhost:3000/upload-csv/history", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-  
+
+      const historyResponse = await fetch(
+        "http://localhost:3000/upload-csv/history",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
       if (!historyResponse.ok) {
         throw new Error("Failed to fetch upload history");
       }
-  
+
       uploadHistory = await historyResponse.json();
-      console.log("Upload history fetched:", uploadHistory);
     } catch (error) {
       console.error("Error fetching upload history:", error.message);
       alert("Could not fetch upload history. Please try again later.");
@@ -108,9 +126,7 @@ export default function Csv() {
       if (match) {
         const baseName = match[1];
         const timestamp = match[2] || match[3];
-        const parsedTimestamp = timestamp
-          ? new Date(timestamp.replace(/-/g, ":").replace("T", " "))
-          : new Date(0);
+        const parsedTimestamp = parseTimestamp(timestamp);
 
         if (
           !historyTimestamps[baseName] ||
@@ -121,6 +137,9 @@ export default function Csv() {
       }
     });
 
+
+    console.log("Upload history timestamps:", historyTimestamps);
+
     // Check for conflicts and prompt the user
     const conflictingFiles = [];
     files.forEach((file) => {
@@ -128,11 +147,10 @@ export default function Csv() {
         /^(.*?)(?:_(\d{4}-\d{2}-\d{2}T\d{6})|_(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}))?\.csv$/
       );
       if (match) {
+        console.log("Match found:", match);
         const baseName = match[1];
         const timestamp = match[2] || match[3];
-        const parsedTimestamp = timestamp
-          ? new Date(timestamp.replace(/-/g, ":").replace("T", " "))
-          : new Date(0);
+        const parsedTimestamp = parseTimestamp(timestamp);
 
         if (
           historyTimestamps[baseName] &&
@@ -164,9 +182,8 @@ export default function Csv() {
         const baseName = match[1];
         const timestamp = match[2] || match[3];
         const parsedTimestamp = timestamp
-          ? new Date(timestamp.replace(/-/g, ":").replace("T", " "))
+          ? new Date(timestamp.replace(/(\d{2})(\d{2})(\d{2})$/, "$1:$2:$3"))
           : new Date(0);
-
         if (
           !uniqueFiles[baseName] ||
           uniqueFiles[baseName].timestamp < parsedTimestamp
@@ -212,7 +229,6 @@ export default function Csv() {
         if (data.data.successfulUploads === 0) {
           throw new Error(`${data.data.results[0].error}`);
         }
-        console.log(`Successfully uploaded ${file.name}`);
         completedFiles++;
 
         // Update total progress
@@ -240,48 +256,56 @@ export default function Csv() {
     <>
       <Navbar />
       <div className="flex flex-col items-center justify-center bg-gray-100">
-      <div className="flex flex-col justify-center max-w-[1536px] items-center mt-16 mb-[112px] bg-white h-[592px] px-[408px] py-[104px]">
-        <div
-          className="flex flex-col items-center p-16 w-[720px] gap-10 border-2 border-dashed border-[#D5D9E2] bg-white rounded-2xl hover:bg-gray-100"
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-        >
-          <IconContext.Provider
-            value={{
-              color: "white",
-              size: 24,
-              weight: "regular",
-              mirrored: false,
-            }}
+        <div className="flex flex-col justify-center max-w-[1536px] items-center mt-16 mb-[112px] bg-white h-[592px] px-[408px] py-[104px]">
+          <div
+            className="flex flex-col items-center p-16 w-[720px] gap-10 border-2 border-dashed border-[#D5D9E2] bg-white rounded-2xl hover:bg-gray-100"
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
           >
-            <div>
-              <CloudArrowUp className="flex items-center bg-[#1677FF] w-14 h-14 p-4 gap-1 rounded-full"></CloudArrowUp>
+            <IconContext.Provider
+              value={{
+                color: "white",
+                size: 24,
+                weight: "regular",
+                mirrored: false,
+              }}
+            >
+              <div>
+                <CloudArrowUp className="flex items-center bg-[#1677FF] w-14 h-14 p-4 gap-1 rounded-full"></CloudArrowUp>
+              </div>
+            </IconContext.Provider>
+            <div className="flex flex-col gap-6 items-center">
+              <h1 className="text-center text-[#23272E] text-[38px] not-italic leading-[46px] text-wrap font-semibold tracking-tight">
+                Upload{" "}
+                <abbr
+                  title="Comma-Separated Values"
+                  className="top-full decoration-dotted decoration-1 cursor-help"
+                >
+                  CSV
+                </abbr>{" "}
+                file
+              </h1>
+              <p className="flex flex-col text-center text-4 leading-6 text-wrap text-[#23272E]">
+                Click "Browse" button to select files or Drag and drop your
+                &quot;.csv&quot; files here
+              </p>
+              <input
+                type="file"
+                multiple
+                accept=".csv"
+                onChange={(e) => setFiles(Array.from(e.target.files))}
+                className="hidden"
+                id="fileInput"
+              />
+              <label
+                htmlFor="fileInput"
+                className="flex flex-col items-center justify-center text-white bg-[#1677FF] hover:bg-blue-600 gap-1 px-4 py-2 rounded-full cursor-pointer w-52 h-10"
+              >
+                Browse
+              </label>
             </div>
-          </IconContext.Provider>
-          <div className="flex flex-col gap-6 items-center">
-            <h1 className="text-center text-[#23272E] text-[38px] not-italic leading-[46px] text-wrap font-semibold tracking-tight">
-              Upload <abbr title="Comma-Separated Values" className="top-full decoration-dotted decoration-1 cursor-help">CSV</abbr> file
-            </h1>
-          <p className="flex flex-col text-center text-4 leading-6 text-wrap text-[#23272E]">
-            Click "Browse" button to select files or Drag and drop your &quot;.csv&quot; files here
-          </p>
-          <input
-            type="file"
-            multiple
-            accept=".csv"
-            onChange={(e) => setFiles(Array.from(e.target.files))}
-            className="hidden"
-            id="fileInput"
-          />
-          <label
-            htmlFor="fileInput"
-            className="flex flex-col items-center justify-center text-white bg-[#1677FF] hover:bg-blue-600 gap-1 px-4 py-2 rounded-full cursor-pointer w-52 h-10"
-          >
-            Browse
-          </label>
           </div>
         </div>
-      </div>
         {files.length > 0 && (
           <div className="w-full max-w-lg mt-6 bg-white p-4 rounded-lg shadow-md">
             <h4 className="text-lg font-semibold text-gray-700">
@@ -334,7 +358,7 @@ export default function Csv() {
           </div>
         )}
         <button
-          className="hidden px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+          className="px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600"
           onClick={handleUpload}
           disabled={isUploading} // Disable button while uploading
         >

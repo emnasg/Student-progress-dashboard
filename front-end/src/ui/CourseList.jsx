@@ -2,15 +2,12 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArchive, faReply } from "@fortawesome/free-solid-svg-icons";
+import Swal from "sweetalert2";
 
 export default function CourseList({ courseOfferings, setCourseOfferings }) {
   // State for search term and archived filter
   const [courseSearchTerm, setCourseSearchTerm] = useState("");
   const [showArchived, setShowArchived] = useState(false);
-
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedCourse, setSelectedCourse] = useState(null);
 
   // Filter course offerings based on the search term and archived filter
   const filteredCourseOfferings = courseOfferings.filter((course) => {
@@ -21,26 +18,32 @@ export default function CourseList({ courseOfferings, setCourseOfferings }) {
       course.course_code
         .toLowerCase()
         .includes(courseSearchTerm.toLowerCase()) ||
-      course.Course.course_name.toLowerCase().includes(courseSearchTerm.toLowerCase());
+      course.Course.course_name
+        .toLowerCase()
+        .includes(courseSearchTerm.toLowerCase());
 
     const matchesArchivedFilter = showArchived || !course.archived;
 
     return matchesSearchTerm && matchesArchivedFilter;
   });
 
-  // Handle archive click (opens modal)
-  const handleArchiveClick = (course) => {
-    setSelectedCourse(course);
-    setIsModalOpen(true);
+  // Handle archive click (opens SweetAlert2 confirmation)
+  const handleArchiveClick = async (course) => {
+    const result = await Swal.fire({
+      title: "Confirm Archive",
+      html: `Are you sure you want to archive the course <strong>${course.Course.course_name}</strong>?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, archive it",
+      cancelButtonText: "Cancel",
+    });
+
+    if (result.isConfirmed) {
+      handleArchivePatch(course);
+    }
   };
 
   const handleArchivePatch = async (course) => {
-    const targetCourse = course || selectedCourse; // Use the passed course or fallback to selectedCourse
-    if (!targetCourse) {
-      console.error("No course selected for archiving");
-      return;
-    }
-
     try {
       const token = sessionStorage.getItem("authToken");
       if (!token) {
@@ -48,7 +51,7 @@ export default function CourseList({ courseOfferings, setCourseOfferings }) {
       }
 
       const response = await fetch(
-        `http://localhost:3000/course-offerings/${targetCourse.course_offering_code}/toggleArchived`,
+        `http://localhost:3000/course-offerings/${course.course_offering_code}/toggleArchived`,
         {
           method: "PATCH",
           headers: {
@@ -66,27 +69,22 @@ export default function CourseList({ courseOfferings, setCourseOfferings }) {
       const updatedCourse = await response.json();
       setCourseOfferings((prevCourses) =>
         prevCourses.map((c) =>
-          c.course_offering_code === targetCourse.course_offering_code
+          c.course_offering_code === course.course_offering_code
             ? { ...c, archived: updatedCourse.archived }
             : c
         )
       );
-    } catch (error) {
-      console.error("Error toggling archived status:", error);
-    } finally {
-      if (targetCourse === selectedCourse) {
-        setIsModalOpen(false);
-        setSelectedCourse(null);
-      }
 
       window.location.reload(); // Reload the page to reflect changes
+    } catch (error) {
+      console.error("Error toggling archived status:", error);
+      Swal.fire({
+        title: "Error",
+        text: "Failed to archive the course. Please try again.",
+        icon: "error",
+        confirmButtonText: "OK",
+      });
     }
-  };
-
-  // Handle cancel archive (closes modal)
-  const handleCancelArchive = () => {
-    setIsModalOpen(false);
-    setSelectedCourse(null);
   };
 
   return (
@@ -150,36 +148,6 @@ export default function CourseList({ courseOfferings, setCourseOfferings }) {
         </ul>
       ) : (
         <p className="text-gray-500">No courses found</p>
-      )}
-
-      {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded shadow-lg max-w-sm w-full">
-            <h2 className="text-xl font-bold mb-4">Confirm Archive</h2>
-            <p className="mb-4">
-              Are you sure you want to archive the course{" "}
-              <span className="font-semibold">
-                {selectedCourse.course_name}
-              </span>
-              ?
-            </p>
-            <div className="flex justify-end space-x-4">
-              <button
-                onClick={handleCancelArchive}
-                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => handleArchivePatch()} // Explicitly call the function
-                className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-              >
-                Confirm
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
