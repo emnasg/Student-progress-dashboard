@@ -2,6 +2,7 @@ import { faX } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CloudArrowUp, IconContext } from "@phosphor-icons/react";
 import React, { useState } from "react";
+import Swal from "sweetalert2";
 import Navbar from "../ui/NavBar";
 
 export default function Csv() {
@@ -83,6 +84,8 @@ export default function Csv() {
   };
 
   const handleUpload = async () => {
+    const skippedFiles = [];
+
     if (files.length === 0) {
       alert("No files to upload!");
       return;
@@ -137,8 +140,6 @@ export default function Csv() {
       }
     });
 
-    console.log("Upload history timestamps:", historyTimestamps);
-
     // Check for conflicts and prompt the user
     const conflictingFiles = [];
     files.forEach((file) => {
@@ -146,7 +147,6 @@ export default function Csv() {
         /^(.*?)(?:_(\d{4}-\d{2}-\d{2}T\d{6})|_(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}))?\.csv$/
       );
       if (match) {
-        console.log("Match found:", match);
         const baseName = match[1];
         const timestamp = match[2] || match[3];
         const parsedTimestamp = parseTimestamp(timestamp);
@@ -161,12 +161,18 @@ export default function Csv() {
     });
 
     if (conflictingFiles.length > 0) {
-      const proceed = window.confirm(
-        `The following files have a more recent version already uploaded:\n\n${conflictingFiles.join(
-          "\n"
-        )}\n\nAre you sure you want to upload them?`
-      );
-      if (!proceed) {
+      const { isConfirmed } = await Swal.fire({
+        title: "Conflicting Files Detected",
+        html: `The following files have a more recent version already uploaded:<br><br>${conflictingFiles
+          .map((file) => `<div>${file}</div>`)
+          .join("")}<br>Are you sure you want to upload them?`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Yes, upload them",
+        cancelButtonText: "Cancel",
+      });
+
+      if (!isConfirmed) {
         return;
       }
     }
@@ -188,6 +194,8 @@ export default function Csv() {
           uniqueFiles[baseName].timestamp < parsedTimestamp
         ) {
           uniqueFiles[baseName] = { file, timestamp: parsedTimestamp };
+        } else {
+          skippedFiles.push(file.name);
         }
       }
     });
@@ -245,10 +253,32 @@ export default function Csv() {
     setCurrentFile(""); // Clear current file indicator
     setIsUploading(false); // Set uploading state to false
 
-    // Display upload report
-    alert(
-      `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.`
-    );
+    if (skippedFiles.length > 0) {
+      Swal.fire({
+        title: "Some Files Were Skipped!",
+        html: `The following files were skipped, as a newer version was being uploaded in this session:<br><br>${skippedFiles
+          .map((file) => `<div>${file}</div>`)
+          .join("")}`,
+        icon: "warning",
+        confirmButtonText: "OK",
+      }).then(() => {
+        // Show the upload report after the skipped files alert is acknowledged
+        Swal.fire({
+          title: "Upload Completed",
+          text: `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.`,
+          icon: "success",
+          confirmButtonText: "OK",
+        });
+      });
+    } else {
+      // If no skipped files, directly show the upload report
+      Swal.fire({
+        title: "Upload Completed",
+        text: `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.`,
+        icon: "success",
+        confirmButtonText: "OK",
+      });
+    }
   };
 
   return (
