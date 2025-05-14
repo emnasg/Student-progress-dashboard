@@ -36,6 +36,7 @@ function GridItem({ id, children, moveItem }) {
 export default function Home() {
   const [students, setStudents] = useState([]);
   const [courseOfferings, setCourseOfferings] = useState([]);
+  const [filteredCourseOfferings, setFilteredCourseOfferings] = useState([]);
   const [showFailingCourses, setShowFailingCourses] = useState(false);
   const [showAttendanceCourses, setShowAttendanceCourses] = useState(false);
 
@@ -97,11 +98,12 @@ export default function Home() {
         }
 
         const data = await response.json();
+        setCourseOfferings(data.data);
         const filteredCourseOfferings = data.data.filter(
           (course) => course.user_id == userId && !course.archived
         );
 
-        setCourseOfferings(filteredCourseOfferings);
+        setFilteredCourseOfferings(filteredCourseOfferings);
       } catch (error) {
         console.error("Error fetching courses with names:", error);
       }
@@ -120,7 +122,7 @@ export default function Home() {
         component: (
           <FailingGradesReport
             students={students}
-            courseOfferings={courseOfferings}
+            courseOfferings={filteredCourseOfferings}
             showFailingCourses={showFailingCourses}
             setShowFailingCourses={setShowFailingCourses}
           />
