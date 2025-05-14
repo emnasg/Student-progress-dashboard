@@ -112,7 +112,8 @@ export default function Home() {
 
   // Update grid items whenever students or course offerings change
   useEffect(() => {
-    setGridItems([
+  setGridItems(() => {
+    const defaultItems = [
       {
         id: "failingGrades",
         visible: true,
@@ -157,8 +158,20 @@ export default function Home() {
         visible: true,
         component: <StudentTable students={students} />,
       },
-    ]);
-  }, [students, courseOfferings, showFailingCourses, showAttendanceCourses]);
+    ];
+
+    // Retrieve saved order from localStorage
+    const savedOrder = localStorage.getItem("gridItemsOrder");
+    if (savedOrder) {
+      const orderedIds = JSON.parse(savedOrder);
+      return orderedIds
+        .map((id) => defaultItems.find((item) => item.id === id))
+        .filter(Boolean); // Ensure no undefined items
+    }
+
+    return defaultItems;
+  });
+}, [students, courseOfferings, showFailingCourses, showAttendanceCourses]);
 
   const toggleComponentVisibility = (id) => {
     setGridItems((prevItems) =>

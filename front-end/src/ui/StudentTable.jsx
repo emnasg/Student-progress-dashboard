@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function StudentTable({ students }) {
   const [studentSearchTerm, setStudentSearchTerm] = useState("");
+  const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const studentsPerPage = 10;
 
-  // Filter students based on the search term
   const filteredStudents = students.filter(
     (student) =>
       student.first_name
@@ -26,7 +26,6 @@ export default function StudentTable({ students }) {
     )
   );
 
-  // Map enrollment grades to calculate average and lowest grades (in % relative to the max grade)
   const studentsWithGrades = filteredStudents.map((student) => {
     const grades = student.enrollment_ids.map(
       (enrollment) => enrollment.calculated_final_grade
@@ -85,6 +84,12 @@ export default function StudentTable({ students }) {
     }));
   };
 
+
+  const handleViewNotes = (student) => {
+    navigate(`/student/${student.org_defined_id}`, {
+      state: { studentData: student },
+    });
+
   // Pagination logic
   const indexOfLastStudent = currentPage * studentsPerPage;
   const indexOfFirstStudent = indexOfLastStudent - studentsPerPage;
@@ -105,7 +110,6 @@ export default function StudentTable({ students }) {
 
   return (
     <div className="w-full">
-      {/* Search Bar */}
       <input
         type="text"
         placeholder="Search students..."
@@ -118,91 +122,47 @@ export default function StudentTable({ students }) {
         <table className="table-auto w-full border-collapse border border-gray-300">
           <thead>
             <tr className="bg-gray-100">
-              <th
-                className="px-2 py-2 cursor-pointer"
-                onClick={() => handleSort("org_defined_id")}
-              >
-                ID{" "}
-                {sortConfig.key === "org_defined_id" &&
-                  (sortConfig.direction === "asc" ? "▲" : "▼")}
+              <th className="px-2 py-2 cursor-pointer" onClick={() => handleSort("org_defined_id")}>
+                ID {sortConfig.key === "org_defined_id" && (sortConfig.direction === "asc" ? "▲" : "▼")}
               </th>
-              <th
-                className="px-2 py-2 cursor-pointer"
-                onClick={() => handleSort("first_name")}
-              >
-                First Name{" "}
-                {sortConfig.key === "first_name" &&
-                  (sortConfig.direction === "asc" ? "▲" : "▼")}
+              <th className="px-2 py-2 cursor-pointer" onClick={() => handleSort("first_name")}>
+                First Name {sortConfig.key === "first_name" && (sortConfig.direction === "asc" ? "▲" : "▼")}
               </th>
-              <th
-                className="px-2 py-2 cursor-pointer"
-                onClick={() => handleSort("last_name")}
-              >
-                Last Name{" "}
-                {sortConfig.key === "last_name" &&
-                  (sortConfig.direction === "asc" ? "▲" : "▼")}
+              <th className="px-2 py-2 cursor-pointer" onClick={() => handleSort("last_name")}>
+                Last Name {sortConfig.key === "last_name" && (sortConfig.direction === "asc" ? "▲" : "▼")}
               </th>
-              <th
-                className="px-2 py-2 cursor-pointer text-center"
-                onClick={() => handleSort("avg_grade")}
-              >
-                Avg Grade{" "}
-                {sortConfig.key === "avg_grade" &&
-                  (sortConfig.direction === "asc" ? "▲" : "▼")}
+              <th className="px-2 py-2 cursor-pointer text-center" onClick={() => handleSort("avg_grade")}>
+                Avg Grade {sortConfig.key === "avg_grade" && (sortConfig.direction === "asc" ? "▲" : "▼")}
               </th>
-              <th
-                className="px-2 py-2 cursor-pointer text-center"
-                onClick={() => handleSort("lowest_grade")}
-              >
-                Lowest Grade{" "}
-                {sortConfig.key === "lowest_grade" &&
-                  (sortConfig.direction === "asc" ? "▲" : "▼")}
+              <th className="px-2 py-2 cursor-pointer text-center" onClick={() => handleSort("lowest_grade")}>
+                Lowest Grade {sortConfig.key === "lowest_grade" && (sortConfig.direction === "asc" ? "▲" : "▼")}
               </th>
+              <th className="px-2 py-2">Notes</th>
             </tr>
           </thead>
           <tbody>
             {currentStudents.map((student) => (
-              <tr
-                key={student.org_defined_id}
-                className="border-t border-gray-300"
-              >
+              <tr key={student.org_defined_id} className="border-t border-gray-300">
                 <td className="px-2 py-2">
                   <Link
                     to={`/student/${student.org_defined_id}`}
                     state={{ studentData: student }}
-                    className="hover:underline text-blue-600"
-                  >
+                    className="hover:underline text-blue-600">
                     {student.org_defined_id}
                   </Link>
                 </td>
-                <td className="px-2 py-2">
-                  <Link
-                    to={`/student/${student.org_defined_id}`}
-                    state={{ studentData: student }}
-                    className="hover:underline text-blue-600"
-                  >
-                    {student.first_name}
-                  </Link>
+                <td className="px-2 py-2">{student.first_name}</td>
+                <td className="px-2 py-2">{student.last_name}</td>
+                <td className="px-2 py-2 text-center font-semibold">{student.avg_grade_percentage}%</td>
+                <td className={`px-2 py-2 text-center font-semibold ${getGradeColor(student.lowest_grade, maxGrade)}`}>
+                  {student.lowest_grade_percentage}%
                 </td>
                 <td className="px-2 py-2">
-                  <Link
-                    to={`/student/${student.org_defined_id}`}
-                    state={{ studentData: student }}
-                    className="hover:underline text-blue-600"
-                  >
-                    {student.last_name}
-                  </Link>
-                </td>
-                <td className={`px-2 py-2 text-center`}>
-                  <b>{student.avg_grade_percentage}%</b>
-                </td>
-                <td
-                  className={`px-2 py-2 text-center ${getGradeColor(
-                    student.lowest_grade,
-                    maxGrade
-                  )}`}
-                >
-                  <b>{student.lowest_grade_percentage}%</b>
+                  <button
+                    onClick={() => handleViewNotes(student)}
+                    className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600">
+                    View Notes
+                  </button>
                 </td>
               </tr>
             ))}
