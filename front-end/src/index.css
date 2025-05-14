@@ -1,6 +1,182 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import "tailwindcss";
 
+/* styling for student notes content created by tiptap editor */
+.rich-text-content ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.rich-text-content ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.rich-text-content li {
+  margin-bottom: 0.25rem;
+  line-height: 1.6;
+}
+
+
+/* tiptap editor styles */
+
+.ProseMirror {
+  min-height: 200px;
+  padding: 1rem;
+  border: 1px solid #ccc;
+  border-radius: 0.375rem;
+  /* rounded-md */
+  background-color: #fff;
+  color: #111;
+  font-size: 1rem;
+  outline: none;
+}
+
+/* Show border/focus even when not active */
+.ProseMirror:focus {
+  border-color: #3b82f6;
+  /* blue-500 */
+  box-shadow: 0 0 0 1px #3b82f6;
+}
+
+.rich-text-editor {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 1rem;
+  background-color: #fff;
+  max-width: 100%;
+}
+
+.control-group {
+  margin-bottom: 0.75rem;
+}
+
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.button-group button {
+  background-color: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 0.875rem;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.button-group button:hover {
+  background-color: #e5e7eb;
+}
+
+.button-group button.is-active {
+  background-color: #3b82f6;
+  color: white;
+  border-color: #2563eb;
+}
+
+.button-group button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* code block start */
+/* Base code block styling */
+pre {
+  background: #1e1e2f;
+  color: #f8f8f2;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* Inner code tag */
+code {
+  font-family: 'Fira Code', 'Courier New', Courier, monospace;
+  color: #f1f1f1;
+  white-space: pre;
+  display: block;
+}
+
+/* Optional: syntax highlighting basics */
+code span.keyword {
+  color: #c792ea;
+}
+
+code span.string {
+  color: #ecc48d;
+}
+
+code span.comment {
+  color: #6272a4;
+  font-style: italic;
+}
+
+code span.function {
+  color: #82aaff;
+}
+/* code block end */
+
+.rich-text-content {
+  :first-child {
+    margin-top: 0;
+  }
+
+  /* Heading styles */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    line-height: 1.1;
+    margin-top: 1.0rem;
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2 {
+    margin-top: 1.0rem;
+    margin-bottom: 1.0rem;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+  }
+
+  h2 {
+    font-size: 1.2rem;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+  }
+
+  h4,
+  h5,
+  h6 {
+    font-size: 1rem;
+  }
+
+  hr {
+    border: none;
+    border-top: 0.5px solid gray;
+    margin: 1rem 0;
+  }
+}
+
 .grid-container {
   display: grid;
   grid-template-columns: repeat(2, 1fr); /* Two items per row */
