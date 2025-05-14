@@ -49,7 +49,9 @@ export default function Home() {
 
   // Show SweetAlert2 if navigated from the login page
   useEffect(() => {
-    if (location.state?.fromLogin) {
+    const alertShown = sessionStorage.getItem("alertShown");
+
+    if (location.state?.fromLogin && !alertShown) {
       Swal.fire({
         title: "Upload CSVs?",
         text: "Would you like to upload one or more CSV files?",
@@ -62,6 +64,9 @@ export default function Home() {
           navigate("/csv"); // Redirect to the CSV page
         }
       });
+
+      // Set a flag in sessionStorage to indicate the alert has been shown
+      sessionStorage.setItem("alertShown", "true");
     }
   }, [location, navigate]);
 
