@@ -241,23 +241,21 @@ export default function StudentDetails() {
         if (enrollment.Attendance_Item && enrollment.Attendance_Item.length >= 2) {
             //Sort attendance items by date (assuming they have a date or a logical order)
             const sortedAttendance = [...enrollment.Attendance_Item].reverse();
-    
-            const recentTwo = sortedAttendance.slice(0, 2);
-            const lastTwoAbsent = recentTwo.every(
-                (item) => item.Attendance_Status?.status_code !== 'P'
-            );
-    
-            if (lastTwoAbsent && enrollment.Attendance_Item.length === 2) {
-                attendanceFlagColor = '#FFB74D'; //Duller Orange (only 2 records and both absent)
-            } else if (enrollment.Attendance_Item.length >= 3) {
-                const recentThree = sortedAttendance.slice(0, 3);
-                const allAbsentRecentThree = recentThree.every(
-                    (item) => item.Attendance_Status?.status_code !== 'P'
-                );
-                if (allAbsentRecentThree) {
-                    attendanceFlagColor = '#E57373'; //Duller Red
-                } else if (lastTwoAbsent) {
-                    attendanceFlagColor = '#FFB74D'; //Duller Orange (more than 2 records, but last two absent)
+
+            const recentThree = sortedAttendance.slice(0, 3);
+
+            // Helper function to safely access status and check for 'A'
+            const isAbsent = (item) => item?.Attendance_Status?.status_code === 'A';
+
+            if (recentThree.length >= 1 && isAbsent(recentThree[0])) {
+                if (recentThree.length >= 2 && isAbsent(recentThree[1])) {
+                    if (recentThree.length >= 3 && isAbsent(recentThree[2])) {
+                        attendanceFlagColor = '#E57373'; // Red: A + A + A
+                    } else {
+                        attendanceFlagColor = '#FFB74D'; // Orange: P + A + A (P is not A)
+                    }
+                } else {
+                    attendanceFlagColor = '#FFB74D'; // Orange: X + A (X is not A)
                 }
             }
         }
