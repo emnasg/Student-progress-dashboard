@@ -26,6 +26,17 @@ export default function StudentTable({ students }) {
     )
   );
 
+  const maxAvgGrade = Math.max(
+    ...students.map((student) => {
+      const grades = student.enrollment_ids.map(
+        (enrollment) => enrollment.calculated_final_grade
+      );
+      return grades.length > 0
+        ? grades.reduce((sum, grade) => sum + grade, 0) / grades.length
+        : 0;
+    })
+  );
+
   const studentsWithGrades = filteredStudents.map((student) => {
     const grades = student.enrollment_ids.map(
       (enrollment) => enrollment.calculated_final_grade
@@ -41,7 +52,7 @@ export default function StudentTable({ students }) {
       grades.length > 0 ? Math.min(...grades).toFixed(2) : "0.00";
 
     const avg_grade_percentage =
-      maxGrade > 0 ? ((avg_grade / maxGrade) * 100).toFixed(2) : "0.00";
+      maxAvgGrade > 0 ? ((avg_grade / maxAvgGrade) * 100).toFixed(2) : "0.00";
     const lowest_grade_percentage =
       maxGrade > 0 ? ((lowest_grade / maxGrade) * 100).toFixed(2) : "0.00";
 
