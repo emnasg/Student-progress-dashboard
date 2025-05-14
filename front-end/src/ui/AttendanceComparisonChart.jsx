@@ -40,7 +40,7 @@ const AttendanceComparisonChart = ({ enrolledCourses }) => {
 
     //colors for different course lines in the chart
     const lineColors = [
-        '#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#0088FE'
+        '#8884d8', '#05b547', '#ffc658', '#ff7300', '#0088FE'
     ];
 
     // Initialize all lines as visible by default

@@ -81,7 +81,7 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
                     margin={{
                         top: 20,
                         right: 20,
-                        left: 5,
+                        left: 20,
                         bottom: 20,
                     }}
                 >
@@ -103,7 +103,7 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
                     <Tooltip
                         formatter={(value, name, props) => {
                             if (name === 'finalGrade') {
-                                return [`${value.toFixed(0)}%`, `Grade for ${props.payload.courseName}`];
+                                return [`${value.toFixed(0)}%`, `Grade`];
                             }
                             return null;
                         }}
@@ -116,7 +116,7 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
                     <Bar
                         dataKey="finalGrade"
                         stackId="a"
-                        barSize={30}
+                        barSize={20}
                     >
                         {
                             gradesData.map((entry, index) => (
@@ -138,7 +138,7 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
                         stackId="a"
                         fill="#E0E0E0"
                         radius={[0, 5, 5, 0]}
-                        barSize={30}
+                        barSize={20}
                     />
                 </BarChart>
             </ResponsiveContainer>
