@@ -89,6 +89,7 @@ export default function StudentTable({ students }) {
       state: { studentData: student },
     });
   };
+
   // Pagination logic
   const indexOfLastStudent = currentPage * studentsPerPage;
   const indexOfFirstStudent = indexOfLastStudent - studentsPerPage;
