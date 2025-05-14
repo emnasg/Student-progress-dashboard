@@ -2,6 +2,8 @@ const {
   parseFileName,
   parseAttendanceCsv,
   parseGradesCsv,
+  parseFileDate,
+  parseOriginalAttendancePercentage
 } = require("../services/parse");
 const { PrismaClient } = require("@prisma/client");
 const {
@@ -15,7 +17,6 @@ const prisma = new PrismaClient();
 // Upload CSV files
 const uploadCSVFiles = async (req, res) => {
   try {
-
     const userId = 1;
     if (!req.files || req.files.length === 0) {
       return sendErrorResponse(res, "NO_FILES", "No files uploaded", 400);
@@ -134,7 +135,8 @@ const uploadCSVFiles = async (req, res) => {
 
         const fileType = fileDetails.type.toLowerCase();
 
-        if (fileType === "attendance") { // Process as attendance CSV
+        if (fileType === "attendance") {
+          // Process as attendance CSV
           parsedData = await parseAttendanceCsv(fileContent);
           recordCount = await processAttendanceData(
             parsedData,
@@ -145,7 +147,8 @@ const uploadCSVFiles = async (req, res) => {
           fileType === "grades" ||
           fileType === "gradesexport" ||
           fileType.includes("grades")
-        ) { // Process as grades CSV
+        ) {
+          // Process as grades CSV
           parsedData = await parseGradesCsv(fileContent);
           recordCount = await processGradesData(parsedData, fileDetails);
         } else {
@@ -282,16 +285,59 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
     },
   });
 
-  // Delete all existing attendance items for this course offering
-  if (enrollments.length > 0) {
-    const enrollmentIds = enrollments.map((e) => e.enrollment_id);
+  // Collect all student IDs from the uploaded CSV
+  const uploadedStudentIds = new Set(
+    attendanceData.map((student) => student.orgDefinedId)
+  );
+
+  // Identify students that are in the database but not in the uploaded CSV
+  const missingStudents = enrollments.filter(
+    (enrollment) => !uploadedStudentIds.has(enrollment.org_defined_id)
+  );
+
+  // Remove missing students and their associated records
+  for (const student of missingStudents) {
+    // Delete attendance items for the student
     await prisma.attendance_Item.deleteMany({
       where: {
-        enrollment_id: {
-          in: enrollmentIds,
-        },
+        enrollment_id: student.enrollment_id,
       },
     });
+
+    // Delete grade items for the student
+    await prisma.grade_Item.deleteMany({
+      where: {
+        enrollment_id: student.enrollment_id,
+      },
+    });
+
+    // Remove the student from the course_student table
+    await prisma.course_Student.delete({
+      where: {
+        enrollment_id: student.enrollment_id,
+      },
+    });
+
+    console.log(
+      `Removed student ${student.org_defined_id} from course offering ${courseOffering.course_offering_code} as they are no longer enrolled.`
+    );
+  }
+
+  // Delete all existing attendance items for the remaining students
+  if (enrollments.length > 0) {
+    const remainingEnrollmentIds = enrollments
+      .filter((e) => uploadedStudentIds.has(e.org_defined_id))
+      .map((e) => e.enrollment_id);
+
+    if (remainingEnrollmentIds.length > 0) {
+      await prisma.attendance_Item.deleteMany({
+        where: {
+          enrollment_id: {
+            in: remainingEnrollmentIds,
+          },
+        },
+      });
+    }
   }
 
   // Identify dates where all students have a dash or empty value
@@ -381,26 +427,28 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       // Valid status codes: 'P', 'AA', 'L', 'A', 'CC', 'SD'
       let validStatusCode = status;
 
-      // If the status is not in the allowed list, map it to a default value
+      // Check if the status is in the allowed list
       const allowedStatusCodes = ["P", "AA", "L", "A", "CC", "SD"];
-      if (!allowedStatusCodes.includes(validStatusCode)) {
-        validStatusCode = "P"; // Default to Present if unknown status
+      const isValidStatus = allowedStatusCodes.includes(validStatusCode);
+      
+      // If not a valid status code, we'll track it but ignore it in calculations
+
+      // Track specific status counts (only for valid status codes)
+      if (isValidStatus) {
+        if (validStatusCode === "CC") {
+          cancelledCount++;
+        } else if (validStatusCode === "SD") {
+          stormDayCount++;
+        } else if (validStatusCode === "A") {
+          absenceCount++;
+        } else if (validStatusCode === "AA") {
+          approvedAbsenceCount++;
+        }
       }
 
-      // Track specific status counts
-      if (validStatusCode === "CC") {
-        cancelledCount++;
-      } else if (validStatusCode === "SD") {
-        stormDayCount++;
-      } else if (validStatusCode === "A") {
-        absenceCount++;
-      } else if (validStatusCode === "AA") {
-        approvedAbsenceCount++;
-      }
-
-      // Skip CC (Course Cancelled) and SD (School Dismissed) for attendance calculation
+      // Skip CC (Course Cancelled), SD (School Dismissed), and any unidentified status codes for attendance calculation
       const ignoredStatusCodes = ["CC", "SD"];
-      const isIgnoredStatus = ignoredStatusCodes.includes(validStatusCode);
+      const isIgnoredStatus = ignoredStatusCodes.includes(validStatusCode) || !isValidStatus;
 
       // Count this session for attendance calculation if it's not an ignored status
       if (!isIgnoredStatus) {
@@ -449,7 +497,7 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
     // Extract the original attendance percentage from the CSV
     const originalAttendancePercentage =
       parseOriginalAttendancePercentage(student);
-      
+
     // Update the Course_Student record with attendance data
     await prisma.course_Student.update({
       where: { enrollment_id: enrollment.enrollment_id },
@@ -460,8 +508,8 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
         cancelled_count: cancelledCount,
         storm_day_count: stormDayCount,
         percentage_attendance: attendancePercentage,
-        original_percentage_attendance: originalAttendancePercentage
-      }
+        original_percentage_attendance: originalAttendancePercentage,
+      },
     });
 
     // Include both calculated and original percentages in the response
@@ -474,7 +522,7 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       absenceCount,
       approvedAbsenceCount,
       cancelledCount,
-      stormDayCount
+      stormDayCount,
     });
   }
   return studentCount; // Return the number of students processed instead of attendance items
@@ -501,16 +549,59 @@ async function processGradesData(gradesData, fileDetails) {
     },
   });
 
-  // Delete all existing grade items for this course offering
-  if (enrollments.length > 0) {
-    const enrollmentIds = enrollments.map((e) => e.enrollment_id);
-    await prisma.grade_Item.deleteMany({
+  // Collect all student IDs from the uploaded CSV
+  const uploadedStudentIds = new Set(
+    students.map((student) => student.orgDefinedId)
+  );
+
+  // Identify students that are in the database but not in the uploaded CSV
+  const missingStudents = enrollments.filter(
+    (enrollment) => !uploadedStudentIds.has(enrollment.org_defined_id)
+  );
+
+  // Remove missing students and their associated records
+  for (const student of missingStudents) {
+    // Delete attendance items for the student
+    await prisma.attendance_Item.deleteMany({
       where: {
-        enrollment_id: {
-          in: enrollmentIds,
-        },
+        enrollment_id: student.enrollment_id,
       },
     });
+
+    // Delete grade items for the student
+    await prisma.grade_Item.deleteMany({
+      where: {
+        enrollment_id: student.enrollment_id,
+      },
+    });
+
+    // Remove the student from the course_student table
+    await prisma.course_Student.delete({
+      where: {
+        enrollment_id: student.enrollment_id,
+      },
+    });
+
+    console.log(
+      `Removed student ${student.org_defined_id} from course offering ${courseOffering.course_offering_code} as they are no longer enrolled.`
+    );
+  }
+
+  // Delete all existing grade items for the remaining students
+  if (enrollments.length > 0) {
+    const remainingEnrollmentIds = enrollments
+      .filter((e) => uploadedStudentIds.has(e.org_defined_id))
+      .map((e) => e.enrollment_id);
+
+    if (remainingEnrollmentIds.length > 0) {
+      await prisma.grade_Item.deleteMany({
+        where: {
+          enrollment_id: {
+            in: remainingEnrollmentIds,
+          },
+        },
+      });
+    }
   }
 
   // Process each grade category
@@ -648,7 +739,6 @@ async function processGradesData(gradesData, fileDetails) {
       where: { enrollment_id: enrollment.enrollment_id },
       data: { calculated_final_grade: calculatedFinalGrade },
     });
-
   }
 
   // Update all categories with their calculated points and max points
@@ -697,156 +787,7 @@ async function getCourseAndLinkToOffering(fileDetails, userId) {
   return courseOffering;
 }
 
-// Helper function to parse date from file name
-function parseFileDate(dateString) {
-  if (!dateString) return null;
 
-  // Clean up the date string - remove any parenthetical additions like (1)
-  const cleanDateString = dateString.replace(/\s*\([^)]*\)\s*$/, "").trim();
-
-  // Try to parse date in various formats
-  // Format: MM-DD-YYYY or MM/DD/YYYY
-  const dateRegex1 = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/;
-  // Format: YYYY-MM-DD or YYYY/MM/DD
-  const dateRegex2 = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/;
-  // Format: YYYY-MM-DDThhmm or YYYY-MM-DDThhmmss
-  const dateRegex3 = /^(\d{4})-(\d{2})-(\d{2})T\d{6}$/;
-  // Format: YYYY-MM-DDThh:mm:ss
-  const dateRegex4 = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}$/;
-  // Format: YYYY-MM-DD-HH-MM or YYYY-MM-DD-HH-MM-SS
-  const dateRegex5 =
-    /^(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})-(\d{2})(?:-(\d{2}))?)?/;
-
-  let match = dateString.match(dateRegex1);
-  if (match) {
-    // MM-DD-YYYY format
-    const month = parseInt(match[1], 10) - 1;
-    const day = parseInt(match[2], 10);
-    const year = parseInt(match[3], 10);
-    const date = new Date(year, month, day);
-    return date;
-  }
-
-  match = dateString.match(dateRegex2);
-  if (match) {
-    // YYYY-MM-DD format
-    const year = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
-    const day = parseInt(match[3], 10);
-    const date = new Date(year, month, day);
-    return date;
-  }
-
-  match = dateString.match(dateRegex3);
-  if (match) {
-    // YYYY-MM-DDThhmm format
-    const year = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
-    const day = parseInt(match[3], 10);
-    const date = new Date(year, month, day);
-    return date;
-  }
-
-  match = dateString.match(dateRegex4);
-  if (match) {
-    // YYYY-MM-DDThh:mm:ss format
-    const year = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
-    const day = parseInt(match[3], 10);
-    const date = new Date(year, month, day);
-    return date;
-  }
-
-  // Try the cleaned date string with the hyphenated date-time format
-  match = cleanDateString.match(dateRegex5);
-  if (match) {
-    // YYYY-MM-DD-HH-MM format
-    const year = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
-    const day = parseInt(match[3], 10);
-    const date = new Date(year, month, day);
-    return date;
-  }
-
-  // Try to extract just the date part (first 10 chars of YYYY-MM-DD)
-  if (
-    cleanDateString.length >= 10 &&
-    cleanDateString.substring(4, 5) === "-" &&
-    cleanDateString.substring(7, 8) === "-"
-  ) {
-    const dateOnly = cleanDateString.substring(0, 10);
-    const year = parseInt(dateOnly.substring(0, 4), 10);
-    const month = parseInt(dateOnly.substring(5, 7), 10) - 1;
-    const day = parseInt(dateOnly.substring(8, 10), 10);
-
-    if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-      const date = new Date(year, month, day);
-      return date;
-    }
-  }
-
-  // Try to parse as a simple date string
-  const date = new Date(cleanDateString);
-  if (!isNaN(date.getTime())) {
-    return date;
-  }
-
-  // Last resort: try to find any YYYY-MM-DD pattern in the string
-  const yearMonthDayMatch = dateString.match(/(\d{4})-(\d{2})-(\d{2})/);
-  if (yearMonthDayMatch) {
-    const year = parseInt(yearMonthDayMatch[1], 10);
-    const month = parseInt(yearMonthDayMatch[2], 10) - 1;
-    const day = parseInt(yearMonthDayMatch[3], 10);
-    const date = new Date(year, month, day);
-    return date;
-  }
-  return null;
-}
-
-// Helper function to extract the original attendance percentage from the student data
-function parseOriginalAttendancePercentage(student) {
-  // Check if the student object has the % Attendance field (most common in D2L exports)
-  if (student["% Attendance"] !== undefined) {
-    // Try to parse as a number
-    let value = student["% Attendance"];
-    
-    // If it's a string, clean it up
-    if (typeof value === "string") {
-      // Remove any % signs and trim whitespace
-      value = value.replace(/%/g, "").trim();
-      
-      // Try to parse as a float
-      const parsed = parseFloat(value);
-      if (!isNaN(parsed)) {
-        return parsed;
-      }
-    } else if (typeof value === "number") {
-      return value;
-    }
-  }
-  
-  // If we couldn't find the attendance percentage directly,
-  // calculate it from the P, A, AA, and L counts if available
-  if (student["P"] !== undefined) {
-    const present = parseInt(student["P"]) || 0;
-    const absent = parseInt(student["A"]) || 0;
-    const approvedAbsent = parseInt(student["AA"]) || 0;
-    const late = parseInt(student["L"]) || 0;
-    
-    const totalSessions = present + absent + approvedAbsent + late;
-    if (totalSessions > 0) {
-      // Count P, AA, and L as present for attendance calculation
-      const presentEquivalent = present + approvedAbsent + late;
-      return (presentEquivalent / totalSessions) * 100;
-    }
-  }
-  
-  // For debugging
-  console.log("Could not find attendance percentage for student:", student.orgDefinedId);
-  console.log("Available fields:", Object.keys(student));
-  
-  return null;
-}
 
 module.exports = {
   uploadCSVFiles,
