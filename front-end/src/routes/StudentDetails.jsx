@@ -285,11 +285,11 @@ export default function StudentDetails() {
     //#region tab names
     const tabsData = [
         { label: 'Summary', content: summaryContent },
+        { label: 'Notes', content: tabStudentNotes },
         ...(enrolledCourses.map(enrollment => ({
             label: enrollment.Course_offering?.Course?.course_name || 'No Course Name',
             content: generateCourseTabContent(enrollment),
-        }))),
-        { label: 'Notes', content: tabStudentNotes },
+        }))),        
     ];
     //#endregion
 
