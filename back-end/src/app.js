@@ -30,7 +30,7 @@ const attendanceStatusRoutes = require('./routes/attendanceStatusRoutes');
 const attendanceRoutes = require('./routes/attendanceRoutes');
 const userRoutes = require('./routes/userRoutes');
 const studentNoteRoutes = require('./routes/studentNoteRoutes');
-const askAIRoutes = require ('./routes/askAIRoutes')
+const askAIRoutes = require('./routes/askAIRoutes')
 
 //These are the controllers that are used in the routes
 app.use('/login', loginRoutes);

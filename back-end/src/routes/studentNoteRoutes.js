@@ -17,6 +17,9 @@ router.put('/:noteId', studentNoteController.updateStudentNote);
 //delete student note by id
 router.delete('/:noteId', studentNoteController.deleteStudentNote);
 
+// Get all notes for a specific student by student_id
+router.get('/student/:student_id', studentNoteController.getStudentNotesByStudentId);
+
 
 /**
  * @swagger
@@ -204,5 +207,43 @@ router.delete('/:noteId', studentNoteController.deleteStudentNote);
  *         description: Server error
  */
 
+/**
+ * @swagger
+ * /student-notes/student/{student_id}:
+ *   get:
+ *     summary: Retrieve all notes for a specific student
+ *     tags:
+ *       - Student Notes
+ *     parameters:
+ *       - in: path
+ *         name: student_id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The ID of the student
+ *     responses:
+ *       200:
+ *         description: A list of notes for the student
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   note_id:
+ *                     type: string
+ *                   student_id:
+ *                     type: string
+ *                   note:
+ *                     type: string
+ *                   date_added:
+ *                     type: string
+ *                     format: date-time
+ *       404:
+ *         description: No notes found for this student
+ *       500:
+ *         description: Server error
+ */
 
 module.exports = router;
