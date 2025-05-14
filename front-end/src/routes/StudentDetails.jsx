@@ -7,6 +7,7 @@ import CustomTabs from '../ui/CustomTabs';
 import GradeCategoryChart from '../ui/GradeCategoryChart';
 import GradeComparisonChart from '../ui/GradeComparisonChart'; // NEW: Import GradeComparisonChart
 import Navbar from "../ui/NavBar";
+import StudentNotesTable from '../ui/StudentNotesTable';
 
 export default function StudentDetails() {
     //#region Hooks and States
@@ -271,6 +272,16 @@ export default function StudentDetails() {
     );
     //#endregion
 
+    //#region tabStudentNotes content
+    const tabStudentNotes = (
+        <div>
+
+            <StudentNotesTable selectedStudentId={id}></StudentNotesTable>
+            
+        </div>
+    );
+    //#endregion    
+
     //#region tab names
     const tabsData = [
         { label: 'Summary', content: summaryContent },
@@ -278,6 +289,7 @@ export default function StudentDetails() {
             label: enrollment.Course_offering?.Course?.course_name || 'No Course Name',
             content: generateCourseTabContent(enrollment),
         }))),
+        { label: 'Notes', content: tabStudentNotes },
     ];
     //#endregion
 
