@@ -1,4 +1,5 @@
 const { getCourseById } = require('../services/courseService');
+const courseService = require('../services/courseService');
 
 async function fetchCourseById(req, res) {
   const { id } = req.params;
@@ -14,4 +15,13 @@ async function fetchCourseById(req, res) {
   }
 }
 
-module.exports = { fetchCourseById };
+async function getAllCourses(req, res) {
+  try {
+    const courses = await courseService.getAllCourses();
+    res.status(200).json(courses);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch courses' });
+  }
+}
+
+module.exports = { getAllCourses, fetchCourseById };

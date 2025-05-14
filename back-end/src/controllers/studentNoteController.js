@@ -91,10 +91,27 @@ const updateStudentNote = async (req, res) => {
   }
 };
 
+const getStudentNotesByStudentId = async (req, res) => {
+  try {
+    const { student_id } = req.params;
+    const notes = await studentNoteService.getStudentNotesByStudentId(student_id);
+
+    if (!notes || notes.length === 0) {
+      return sendErrorResponse(res, 'NOT_FOUND', 'No notes found for this student', 404);
+    }
+
+    sendSuccessResponse(res, notes, 'Student notes fetched successfully', 200);
+  } catch (error) {
+    console.error('Error fetching student notes:', error);
+    sendErrorResponse(res, 'FETCH_FAILED', 'Failed to fetch student notes', 500, { error: error.message });
+  }
+};
+
 module.exports = {
   getAllStudentNotes,
   getStudentNoteById,
   createStudentNote,
   deleteStudentNote,
-  updateStudentNote
+  updateStudentNote,
+  getStudentNotesByStudentId,
 };

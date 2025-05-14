@@ -1,6 +1,35 @@
 const express = require('express');
 const router = express.Router();
 const { fetchCourseById } = require('../controllers/courseController');
+const courseController = require('../controllers/courseController');
+/**
+ * @swagger
+ * /courses:
+ *   get:
+ *     summary: Retrieve a list of courses
+ *     tags:
+ *       - Courses
+ *     responses:
+ *       200:
+ *         description: A list of courses
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   course_id:
+ *                     type: integer
+ *                   course_name:
+ *                     type: string
+ *                   description:
+ *                     type: string
+ *                   credits:
+ *                     type: integer
+ *       500:
+ *         description: Server error
+ */
 
 /**
  * @swagger
@@ -68,7 +97,7 @@ const { fetchCourseById } = require('../controllers/courseController');
  *                   type: string
  *                   example: Internal server error
  */
-
+router.get('/', courseController.getAllCourses);
 router.get('/:id', fetchCourseById);
 
 module.exports = router;
