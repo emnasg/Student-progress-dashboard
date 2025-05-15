@@ -251,7 +251,7 @@ export default function StudentDetails() {
         let gradeComparisonPercentage = 'N/A';
         if (enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined &&
             highestGrade !== null && highestGrade !== undefined && highestGrade !== 0) {
-            gradeComparisonPercentage = ((enrollment.calculated_final_grade / highestGrade) * 100).toFixed(1) + '% of the highest grade in the course.';
+            gradeComparisonPercentage = ((enrollment.calculated_final_grade / highestGrade) * 100).toFixed(1) + '% of the highest grade in the course';
         }
     
         console.log("Course Offering Code:", enrollment.course_offering_code);

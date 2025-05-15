@@ -191,8 +191,24 @@ export default function StudentTable({ students }) {
                     {student.org_defined_id}
                   </Link>
                 </td>
-                <td className="px-2 py-2">{student.first_name}</td>
-                <td className="px-2 py-2">{student.last_name}</td>
+                <td className="px-2 py-2">
+                  <Link
+                    to={`/student/${student.org_defined_id}`}
+                    state={{ studentData: student }}
+                    className="hover:underline text-blue-600"
+                  >
+                    {student.first_name}
+                  </Link>
+                </td>
+                <td className="px-2 py-2">
+                  <Link
+                    to={`/student/${student.org_defined_id}`}
+                    state={{ studentData: student }}
+                    className="hover:underline text-blue-600"
+                  >
+                    {student.last_name}
+                  </Link>
+                </td>
                 <td className="px-2 py-2 text-center font-semibold">
                   {student.avg_grade_percentage}%
                 </td>
