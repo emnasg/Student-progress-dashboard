@@ -9,7 +9,7 @@ import {
 } from 'recharts';
 
 const GradeComparisonChart = ({ enrolledCourses }) => {
-    // Process data for Final Grade Comparison
+    //Process data for Final Grade Comparison
     const gradesData = enrolledCourses.map(enrollment => ({
         courseName: enrollment.Course_offering?.Course?.course_name || 'N/A',
         finalGrade: enrollment.calculated_final_grade || 0,
@@ -21,20 +21,18 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
     }
 
     const progressColors = [
-        '#4CAF50', // Green
-        '#FFC107', // Amber
-        '#FF4081', // Pink
-        '#00BCD4', // Light Blue
-        '#FF5722', // Deep Orange
-        '#00BFA5', // Teal
-        '#E91E63', // Rose
+        '#8884d8', //lavender/purple
+        '#05b547', //Green
+        '#b50472', //magenta
+        '#ff7300', //orange
+        '#0088FE' //blue
     ];
 
-    // Custom YAxis Tick for Course Name - Now supports multi-line
+    //Custom YAxis Tick for Course Name
     const CustomYAxisTick = (props) => {
         const { x, y, payload } = props;
         const courseName = payload.value;
-        const MAX_CHARS_PER_LINE = 20; //desired line length
+        const MAX_CHARS_PER_LINE = 20; //line length
         const words = courseName.split(' ');
         let lines = [];
         let currentLine = '';
@@ -49,9 +47,9 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
         });
         lines.push(currentLine);
 
-        // Handle cases where a single word is too long
+        //Handle cases where a single word is too long
         if (lines.length === 1 && lines[0].length > MAX_CHARS_PER_LINE) {
-            lines = []; // Reset to handle single long word
+            lines = []; //Reset to handle single long word
             for (let i = 0; i < courseName.length; i += MAX_CHARS_PER_LINE) {
                 lines.push(courseName.substring(i, i + MAX_CHARS_PER_LINE));
             }
@@ -68,6 +66,30 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
                 </text>
             </g>
         );
+    };
+
+    //Custom Tooltip component
+    const CustomTooltip = ({ active, payload, label }) => {
+        if (active && payload && payload.length) {
+            //Filter payload to only include 'finalGrade'
+            const finalGradePayload = payload.find(p => p.dataKey === 'finalGrade');
+
+            if (finalGradePayload) {
+                return (
+                    <div className="custom-tooltip" style={{
+                        backgroundColor: '#fff',
+                        padding: '10px',
+                        border: '1px solid #ccc',
+                        borderRadius: '4px',
+                        fontSize: '0.875rem'
+                    }}>
+                        <p className="label" style={{ fontWeight: 'bold', marginBottom: '5px' }}>{`${label}`}</p>
+                        <p style={{ color: finalGradePayload.color }}>{`Grade : ${finalGradePayload.value.toFixed(0)}%`}</p>
+                    </div>
+                );
+            }
+        }
+        return null;
     };
 
     return (
@@ -100,14 +122,7 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
                         axisLine={false}
                         tick={<CustomYAxisTick />}
                     />
-                    <Tooltip
-                        formatter={(value, name, props) => {
-                            if (name === 'finalGrade') {
-                                return [`${value.toFixed(0)}%`, `Grade`];
-                            }
-                            return null;
-                        }}
-                    />
+                    <Tooltip content={<CustomTooltip />} />
 
                     {/*
                         The main progress bar (colored, filled portion).

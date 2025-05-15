@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import AttendanceTrendChart from '../ui/AttendanceChart';
 import AttendanceComparisonChart from '../ui/AttendanceComparisonChart';
+import AttendancePieChart from '../ui/AttendancePieChart';
 import CollapsibleSection from '../ui/CollapsibleSection';
 import CustomTabs from '../ui/CustomTabs';
 import GradeCategoryChart from '../ui/GradeCategoryChart';
@@ -192,12 +193,26 @@ export default function StudentDetails() {
     //#endregion
 
     //#region Data Processing for Summary Tab
-    //Course Grade Summary (table format for clarity) - GradesData is now inside GradeComparisonChart
-    const courseGradeSummaryTable = enrolledCourses.map(enrollment => ({
-        course: enrollment.Course_offering?.Course?.course_name || 'N/A',
-        code: enrollment.Course_offering?.Course?.course_code || 'N/A',
-        grade: enrollment.calculated_final_grade || 'N/A',
-    }));
+    const courseGradeSummaryTable = enrolledCourses.map(enrollment => {
+        const highestGradeForCourse = highestGrades[enrollment.course_offering_code];
+        let gradePercentage = 'N/A';
+
+        if (
+            typeof enrollment.calculated_final_grade === 'number' &&
+            highestGradeForCourse !== null &&
+            highestGradeForCourse !== undefined &&
+            highestGradeForCourse !== 0
+        ) {
+            gradePercentage = ((enrollment.calculated_final_grade / highestGradeForCourse) * 100).toFixed(1) + '%';
+        }
+
+        return {
+            course: enrollment.Course_offering?.Course?.course_name || 'N/A',
+            code: enrollment.Course_offering?.Course?.course_code || 'N/A',
+            grade: enrollment.calculated_final_grade || 'N/A',
+            percentage: gradePercentage
+        };
+    });
     //#endregion
 
     //#region Content for course tabs
@@ -231,36 +246,44 @@ export default function StudentDetails() {
         };
     
         const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGrade);
+
+        // Calculate the percentage compared to the highest mark
+        let gradeComparisonPercentage = 'N/A';
+        if (enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined &&
+            highestGrade !== null && highestGrade !== undefined && highestGrade !== 0) {
+            gradeComparisonPercentage = ((enrollment.calculated_final_grade / highestGrade) * 100).toFixed(1) + '% of the highest grade in the course.';
+        }
     
         console.log("Course Offering Code:", enrollment.course_offering_code);
         console.log("Student Grade:", enrollment.calculated_final_grade);
         console.log("Highest Grade:", highestGrade);
         console.log("Grade Flag Color:", flagColor);
+        console.log("Grade Comparison Percentage:", gradeComparisonPercentage);
     
         //Attendance Flagging Logic (based on most recent 3 records)
         let attendanceFlagColor = null;
         if (enrollment.Attendance_Item && enrollment.Attendance_Item.length >= 2) {
-            //Sort attendance items by date (assuming they have a date or a logical order)
+            //Sort attendance items by date
             const sortedAttendance = [...enrollment.Attendance_Item].reverse();
-
             const recentThree = sortedAttendance.slice(0, 3);
-
-            // Helper function to safely access status and check for 'A'
             const isAbsent = (item) => item?.Attendance_Status?.status_code === 'A';
 
-            if (recentThree.length >= 1 && isAbsent(recentThree[0])) {
-                if (recentThree.length >= 2 && isAbsent(recentThree[1])) {
-                    if (recentThree.length >= 3 && isAbsent(recentThree[2])) {
-                        attendanceFlagColor = '#E57373'; // Red: A + A + A
-                    } else {
-                        attendanceFlagColor = '#FFB74D'; // Orange: P + A + A (P is not A)
-                    }
-                } else {
-                    attendanceFlagColor = '#FFB74D'; // Orange: X + A (X is not A)
+            let absentCount = 0;
+            for (let i = 0; i < Math.min(recentThree.length, 3); i++) {
+                if (isAbsent(recentThree[i])) {
+                    absentCount++;
                 }
             }
+
+            if (absentCount === 3) {
+                attendanceFlagColor = '#E57373';  //Red: A + A + A
+            } else if (absentCount === 2) {
+                attendanceFlagColor = '#FFB74D';  //Orange: Exactly two absences
+            }
+            //  else if (absentCount === 1) { // Removed: do not need a case for 1 absence.
+            //     attendanceFlagColor = null;  //No flag for only one absence
+            // }
         }
-    
         console.log(`Course: ${enrollment.Course_offering?.Course?.course_name}, Attendance Flag Color: ${attendanceFlagColor}`);
     
         return (
@@ -269,7 +292,10 @@ export default function StudentDetails() {
                 <p>Course Code: {enrollment.Course_offering?.Course?.course_code}</p>
                 <p>Offering Code: {enrollment.course_offering_code}</p>
                 <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
-                <p className="font-bold mt-5 text-lg">Final Grade: {enrollment.calculated_final_grade || 'N/A'}</p>
+                <p className="font-bold mt-5 text-lg">
+                    Final Grade: {enrollment.calculated_final_grade || 'N/A'}
+                    {highestGrade !== null && highestGrade !== undefined && highestGrade !== 0 && enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined && ` (${gradeComparisonPercentage})`}
+                </p>
     
                 {/* Collapsible Section for Grades */}
                 {Object.entries(gradesByCategory).length > 0 ? (
@@ -290,23 +316,16 @@ export default function StudentDetails() {
                 {/* Collapsible Section for Attendance */}
                 {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
                     <CollapsibleSection title="View Attendance Trend" defaultOpen={false} flagColor={attendanceFlagColor}>
-                        {/* This div wraps the attendance chart when opened */}
+                        {/* This div wraps the attendance charts */}
                         <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
+                            <h3 className="text-lg font-semibold mb-2 text-center">Attendance Trend Chart</h3>
                             <AttendanceTrendChart attendanceItems={enrollment.Attendance_Item} />
                         </div>
-                        {/* attendance list, remove if not needed */}
-                        {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 && (
-                            <div className="mt-6">
-                                <h3 className="text-lg font-semibold mb-2">Attendance List</h3>
-                                <ul className="list-disc pl-5">
-                                    {enrollment.Attendance_Item.map(attendance => (
-                                        <li key={attendance.attendance_id} className="mb-1 text-gray-700">
-                                            Session: <span className="font-medium">{attendance.session_name || 'N/A'}</span>, Status: <span className={`font-bold ${attendance.Attendance_Status?.status_code === 'P' ? 'text-green-600' : 'text-red-600'}`}>{attendance.Attendance_Status?.status_code || 'N/A'}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
+                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
+                            <h3 className="text-lg font-semibold mb-2 text-center">Attendance Distribution</h3>
+                            {/* Pie Chart for Attendance */}
+                            <AttendancePieChart attendanceItems={enrollment.Attendance_Item} />
+                        </div>
                     </CollapsibleSection>
                 ) : (
                     <p className="mt-6 text-gray-600">No attendance data available for this course.</p>
@@ -336,7 +355,10 @@ export default function StudentDetails() {
                                 {courseGradeSummaryTable.map((item, index) => (
                                     <tr key={index}>
                                         <td className="py-2 px-4 border-b">{item.course}</td>
-                                        <td className="py-2 px-4 border-b">{item.grade}</td>
+                                        <td className="py-2 px-4 border-b">
+                                            {item.grade}
+                                            {item.percentage && item.percentage !== 'N/A' && ` (${item.percentage})`}
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
