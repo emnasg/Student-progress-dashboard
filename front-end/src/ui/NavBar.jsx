@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -11,10 +11,10 @@ export default function Navbar({
   students = null,
   courses = null,
   gridItems = null,
-  toggleComponentVisibility = null,
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef(null);
+  const location = useLocation();
 
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
@@ -75,9 +75,11 @@ export default function Navbar({
               >
                 Upload CSV
               </Link>
-              <button onClick={toggleMenu}>
-                <FontAwesomeIcon icon={faPuzzlePiece} size="lg"/>
-              </button>
+              {location.pathname === "/home" && ( // Only show on Home page
+                <button onClick={toggleMenu} className="ml-10">
+                  <FontAwesomeIcon icon={faPuzzlePiece} size="lg"/>
+                </button>
+              )}
             </li>
           </ul>
         </div>
