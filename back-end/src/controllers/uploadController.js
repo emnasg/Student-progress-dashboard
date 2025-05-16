@@ -50,6 +50,25 @@ const uploadCSVFiles = async (req, res) => {
           );
         }
 
+        //BFORE INSERTS, TABLE ROWS COUNT
+
+        const beforeCountsPromise = Promise.all([
+          prisma.course.count(),
+          prisma.course_Student.count(),
+          prisma.attendance_Status.count(),
+          prisma.grade_Category.count(),
+          prisma.student.count()
+        ]).then(([course, courseStudent, attendanceStatus, gradeCategory, student]) => ({
+          course,
+          courseStudent,
+          attendanceStatus,
+          gradeCategory,
+          student
+        }));
+
+        const before = await beforeCountsPromise;
+        console.log("🚀 ~ uploadCSVFiles ~ before:", before)
+
         // Check if we have existing records for this course offering
         const existingUploads = await prisma.upload_CSV_History.findMany({
           where: {
@@ -166,6 +185,34 @@ const uploadCSVFiles = async (req, res) => {
           },
         });
 
+        //  //AFTER ALL INSERTS, TABLE ROWS COUNT
+
+        const afterCountsPromise = Promise.all([
+          prisma.course.count(),
+          prisma.course_Student.count(),
+          prisma.attendance_Status.count(),
+          prisma.grade_Category.count(),
+          prisma.student.count()
+        ]).then(([course, courseStudent, attendanceStatus, gradeCategory, student]) => ({
+          course,
+          courseStudent,
+          attendanceStatus,
+          gradeCategory,
+          student
+        }));
+
+        const after = await afterCountsPromise;
+        console.log('After:', after);
+        
+        var addedCounts = {
+          course: Number(after.course) - Number(before.course),
+          courseStudent: Number(after.courseStudent) - Number(before.courseStudent),
+          attendanceStatus: Number(after.attendanceStatus) - Number(before.attendanceStatus),
+          gradeCategory: Number(after.gradeCategory) - Number(before.gradeCategory),
+          student: Number(after.student) - Number(before.student)
+        };
+        console.log("🚀 ~ uploadCSVFiles ~ addedCounts:", addedCounts)
+
         // Add this file's results to the overall results array
         results.push({
           type: fileDetails.type,
@@ -173,7 +220,9 @@ const uploadCSVFiles = async (req, res) => {
           data: parsedData,
           recordCount,
           uploadId: uploadRecord.upload_id,
+          uploadReport: addedCounts,
         });
+
       } catch (error) {
         // Update the upload record with error status
         await prisma.upload_CSV_History.update({
@@ -192,6 +241,9 @@ const uploadCSVFiles = async (req, res) => {
         });
       }
     }
+
+   
+   
 
     // Send all results back to the frontend
     sendSuccessResponse(
@@ -430,7 +482,7 @@ async function processAttendanceData(attendanceData, fileDetails, results) {
       // Check if the status is in the allowed list
       const allowedStatusCodes = ["P", "AA", "L", "A", "CC", "SD"];
       const isValidStatus = allowedStatusCodes.includes(validStatusCode);
-      
+
       // If not a valid status code, we'll track it but ignore it in calculations
 
       // Track specific status counts (only for valid status codes)
