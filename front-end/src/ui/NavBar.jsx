@@ -70,17 +70,27 @@ export default function Navbar({
             </li>
             <li className="flex items-center space-x-2">
               <Link
+                to="/uploads"
+                className="block py-2 px-3 text-gray-900 rounded-sm hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 dark:text-white md:dark:hover:text-blue-500 dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent"
+              >
+                Upload History
+              </Link>
+            </li>
+            <li className="flex items-center space-x-2">
+              <Link
                 to="/csv"
                 className="block py-2 px-3 text-gray-900 rounded-sm hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 dark:text-white md:dark:hover:text-blue-500 dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent"
               >
                 Upload CSV
               </Link>
-              {location.pathname === "/home" && ( // Only show on Home page
-                <button onClick={toggleMenu} className="ml-10">
-                  <FontAwesomeIcon icon={faPuzzlePiece} size="lg"/>
-                </button>
-              )}
             </li>
+            {location.pathname === "/home" && ( // Only show on Home page
+              <li className="flex items-center space-x-2">
+                <button onClick={toggleMenu} className="ml-10">
+                  <FontAwesomeIcon icon={faPuzzlePiece} size="lg" />
+                </button>
+              </li>
+            )}
           </ul>
         </div>
         <div
