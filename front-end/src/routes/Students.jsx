@@ -33,6 +33,10 @@ export default function Students() {
   const [formCourse, setFormCourse] = useState("");
   const [formPrivate, setFormPrivate] = useState(false);
 
+  // States for course filtering
+  const [selectedCourse, setSelectedCourse] = useState("");
+
+
   // Fetch students from the API
   useEffect(() => {
     const fetchStudents = async () => {
@@ -100,19 +104,31 @@ export default function Students() {
     };
 
     fetchCoursesWithNames();
-  }, []);  
+  }, []);
 
   // Filter students based on the search term
-  const filteredStudents = allStudents.filter(
-    (student) =>
-      student.first_name
-        .toLowerCase()
-        .includes(studentSearchTerm.toLowerCase()) ||
-      student.last_name
-        .toLowerCase()
-        .includes(studentSearchTerm.toLowerCase()) ||
-      student.org_defined_id.toString().includes(studentSearchTerm)
-  );
+  const filteredStudents = allStudents.filter((student) => {
+    const matchesSearchTerm =
+      student.first_name.toLowerCase().includes(studentSearchTerm.toLowerCase()) ||
+      student.last_name.toLowerCase().includes(studentSearchTerm.toLowerCase()) ||
+      student.org_defined_id.toString().includes(studentSearchTerm);
+
+    const enrolledInNonArchivedCourse = student.enrollment_ids.some((enrollment) =>
+      allCourses.some(
+        (course) =>
+          course.course_offering_code === enrollment.course_offering_code &&
+          !course.archived
+      )
+    );
+
+    const matchesCourse =
+      !selectedCourse || // If no course is selected, include all students
+      student.enrollment_ids.some(
+        (enrollment) => enrollment.course_offering_code === selectedCourse
+      );
+
+    return matchesSearchTerm && matchesCourse && enrolledInNonArchivedCourse;
+  });
 
   // sorting logic start
   const [sortConfig, setSortConfig] = useState({
@@ -203,7 +219,7 @@ export default function Students() {
     } else {
       setSelectStudentNotes([]); // Clear notes if no student is selected
     }
-  }, [selectedStudentId, allStudentNotes]);  
+  }, [selectedStudentId, allStudentNotes]);
 
   // Calculate note counts for each student using useMemo
   const studentNoteCounts = useMemo(() => {
@@ -480,13 +496,32 @@ export default function Students() {
           <div className="flex-1">
 
             {/* Search Bar */}
-            <input
-              type="text"
-              placeholder="Search students..."
-              value={studentSearchTerm}
-              onChange={(e) => setStudentSearchTerm(e.target.value)}
-              className="w-full mb-4 p-2 border border-gray-300 rounded"
-            />
+            <div className="flex items-center gap-4 mb-4">
+              {/* Search Bar */}
+              <input
+                type="text"
+                placeholder="Search students..."
+                value={studentSearchTerm}
+                onChange={(e) => setStudentSearchTerm(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded"
+              />
+
+              {/* Course Dropdown */}
+              <select
+                value={selectedCourse}
+                onChange={(e) => setSelectedCourse(e.target.value)}
+                className="p-2 border border-gray-300 rounded"
+              >
+                <option value="">All Courses</option>
+                {allCourses
+                  .filter((course) => !course.archived) // Filter out archived courses
+                  .map((course) => (
+                    <option key={course.course_offering_code} value={course.course_offering_code}>
+                      {course.course_offering_code} - {course.Course.course_name}: {course.course_code}
+                    </option>
+                  ))}
+              </select>
+            </div>
 
             <div className="overflow-x-auto">
               <table className="w-full border border-gray-300 border-collapse">
