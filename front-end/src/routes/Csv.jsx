@@ -2,6 +2,7 @@ import { faX } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CloudArrowUp, IconContext } from "@phosphor-icons/react";
 import React, { useState } from "react";
+import Swal from "sweetalert2";
 import Navbar from "../ui/NavBar";
 
 export default function Csv() {
@@ -10,11 +11,20 @@ export default function Csv() {
   const [currentFile, setCurrentFile] = useState(""); // Current uploading file
   const [isUploading, setIsUploading] = useState(false); // Track if upload is in progress
 
+  const [uploadTotals, setUploadTotals] = useState({
+    course: 0,
+    courseStudent: 0,
+    attendanceStatus: 0,
+    gradeCategory: 0,
+    student: 0,
+  });
+
   const handleRemoveFile = (index) => {
     setFiles((prevFiles) => prevFiles.filter((_, i) => i !== index));
   };
 
   const parseTimestamp = (timestamp) => {
+    if (!timestamp) return null;
     if (timestamp.includes("T")) {
       // Format: 2025-05-05T143034
       return timestamp.replace(/(\d{2})(\d{2})(\d{2})$/, "$1:$2:$3");
@@ -83,6 +93,8 @@ export default function Csv() {
   };
 
   const handleUpload = async () => {
+    const skippedFiles = [];
+
     if (files.length === 0) {
       alert("No files to upload!");
       return;
@@ -137,9 +149,6 @@ export default function Csv() {
       }
     });
 
-
-    console.log("Upload history timestamps:", historyTimestamps);
-
     // Check for conflicts and prompt the user
     const conflictingFiles = [];
     files.forEach((file) => {
@@ -147,7 +156,6 @@ export default function Csv() {
         /^(.*?)(?:_(\d{4}-\d{2}-\d{2}T\d{6})|_(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}))?\.csv$/
       );
       if (match) {
-        console.log("Match found:", match);
         const baseName = match[1];
         const timestamp = match[2] || match[3];
         const parsedTimestamp = parseTimestamp(timestamp);
@@ -162,12 +170,22 @@ export default function Csv() {
     });
 
     if (conflictingFiles.length > 0) {
-      const proceed = window.confirm(
-        `The following files have a more recent version already uploaded:\n\n${conflictingFiles.join(
-          "\n"
-        )}\n\nAre you sure you want to upload them?`
-      );
-      if (!proceed) {
+      const { isConfirmed } = await Swal.fire({
+        title: "Conflicting Files Detected",
+        html: `The following files have a more recent version already uploaded:<br><br>${conflictingFiles
+          .map((file) => `<div>${file}</div>`)
+          .join("")}<br>Are you sure you want to upload them?`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Yes, upload them",
+        cancelButtonText: "Cancel",
+      });
+
+      if (!isConfirmed) {
+        setFiles([]); // Clear selected files if cancelled
+        setUploadProgress(0); // Reset progress
+        setCurrentFile(""); // Clear current file indicator
+        setIsUploading(false); // Ensure uploading state is false
         return;
       }
     }
@@ -189,6 +207,8 @@ export default function Csv() {
           uniqueFiles[baseName].timestamp < parsedTimestamp
         ) {
           uniqueFiles[baseName] = { file, timestamp: parsedTimestamp };
+        } else {
+          skippedFiles.push(file.name);
         }
       }
     });
@@ -199,6 +219,15 @@ export default function Csv() {
     setIsUploading(true); // Set uploading state to true
     let completedFiles = 0;
     setUploadProgress(0); // Reset progress
+
+    // Reset totals before upload
+    let totals = {
+      course: 0,
+      courseStudent: 0,
+      attendanceStatus: 0,
+      gradeCategory: 0,
+      student: 0,
+    };
 
     for (const file of filesToUpload) {
       const formData = new FormData();
@@ -231,6 +260,17 @@ export default function Csv() {
         }
         completedFiles++;
 
+        // --- Accumulate uploadReport totals ---
+        const lastResult = data.data.results[data.data.results.length - 1];
+        if (lastResult && lastResult.uploadReport) {
+          totals.course += lastResult.uploadReport.course || 0;
+          totals.courseStudent += lastResult.uploadReport.courseStudent || 0;
+          totals.attendanceStatus += lastResult.uploadReport.attendanceStatus || 0;
+          totals.gradeCategory += lastResult.uploadReport.gradeCategory || 0;
+          totals.student += lastResult.uploadReport.student || 0;
+        }
+        // --------------------------------------
+
         // Update total progress
         setUploadProgress(
           Math.round((completedFiles / filesToUpload.length) * 100)
@@ -241,15 +281,52 @@ export default function Csv() {
       }
     }
 
+    setUploadTotals(totals); // Save totals to state
+
     setFiles([]); // Clear the files after upload
     setUploadProgress(100); // Ensure progress bar stays at 100%
     setCurrentFile(""); // Clear current file indicator
     setIsUploading(false); // Set uploading state to false
 
-    // Display upload report
-    alert(
-      `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.`
-    );
+    const totalsHtml = `
+      <div style="text-align:left">
+        <strong>Records added/removed:</strong>
+        <ul>
+          <li>Courses: ${totals.course}</li>
+          <li>Course-Students links: ${totals.courseStudent}</li>
+          <li>Attendance Status: ${totals.attendanceStatus}</li>
+          <li>Grade Categories: ${totals.gradeCategory}</li>
+          <li>Students: ${totals.student}</li>
+        </ul>
+      </div>
+    `;
+
+    if (skippedFiles.length > 0) {
+      Swal.fire({
+        title: "Some Files Were Skipped!",
+        html: `The following files were skipped, as a newer version was being uploaded in this session:<br><br>${skippedFiles
+          .map((file) => `<div>${file}</div>`)
+          .join("")}`,
+        icon: "warning",
+        confirmButtonText: "OK",
+      }).then(() => {
+        // Show the upload report after the skipped files alert is acknowledged
+        Swal.fire({
+          title: "Upload Completed",
+          html: `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.<br><br>${totalsHtml}`,
+          icon: "success",
+          confirmButtonText: "OK",
+        });
+      });
+    } else {
+      // If no skipped files, directly show the upload report
+      Swal.fire({
+        title: "Upload Completed",
+        html: `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.<br><br>${totalsHtml}`,
+        icon: "success",
+        confirmButtonText: "OK",
+      });
+    }
   };
 
   return (
@@ -293,7 +370,12 @@ export default function Csv() {
                 type="file"
                 multiple
                 accept=".csv"
-                onChange={(e) => setFiles(Array.from(e.target.files))}
+                onChange={(e) =>
+                  setFiles((prevFiles) => [
+                    ...prevFiles,
+                    ...Array.from(e.target.files),
+                  ])
+                }
                 className="hidden"
                 id="fileInput"
               />
@@ -358,7 +440,7 @@ export default function Csv() {
           </div>
         )}
         <button
-          className="px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+          className="px-6 py-2 m-4 bg-green-500 text-white rounded hover:bg-green-600"
           onClick={handleUpload}
           disabled={isUploading} // Disable button while uploading
         >
