@@ -26,20 +26,7 @@ const getStudentReport = async (req, res) => {
     }
   };
 
-const getCourseReport = async (req, res) => {
-    try {
-      const input = req.params.input;
-      const AIResponse = await askAIService.getAIResponse(input);
-  
-      sendSuccessResponse(res, AIResponse, messages.AI_RESPONSE.SUCCESS, 200);
-    } catch (error) {
-      console.error('Error fetching AI Response:', error);
-      sendErrorResponse(res, 'FETCH_FAILED', messages.AI_RESPONSE.FAILED, 500, { error: error.message });
-    }
-  };
-
 module.exports = {
   getAIResponse,
   getStudentReport,
-  getCourseReport,
 };

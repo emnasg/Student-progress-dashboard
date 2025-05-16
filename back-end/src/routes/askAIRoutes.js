@@ -3,7 +3,6 @@ const router = express.Router();
 const askAIController = require('../controllers/askAIController');
 
 router.get('/student/:org_defined_id', askAIController.getStudentReport);
-router.get('/course/:course_offering_code', askAIController.getCourseReport);
 router.get('/:input', askAIController.getAIResponse);
 
 /**
@@ -58,11 +57,11 @@ router.get('/:input', askAIController.getAIResponse);
  *   get:
  *     summary: Get a student-specific AI-generated report
  *     description: |
- *       This endpoint retrieves an AI-generated report for a specific student based on their organization-defined ID.
+ *       Retrieves an AI-generated academic summary for a specific student, including grades, attendance, and other insights.
  *       
  *       **Usage Notes:**
- *       - The `org_defined_id` must be a valid identifier associated with a student.
- *       - This endpoint requires a valid GEMINI_API_KEY in your environment variables to function.
+ *       - `org_defined_id` must match a valid student identifier.
+ *       - A valid `GEMINI_API_KEY` must be set in your environment variables.
  *     tags:
  *       - AI Interaction
  *     parameters:
@@ -71,11 +70,10 @@ router.get('/:input', askAIController.getAIResponse);
  *         required: true
  *         schema:
  *           type: string
- *         description: >
- *           The organization-defined ID for the student whose report is being requested.
+ *         description: The organization-defined ID for the student.
  *     responses:
  *       200:
- *         description: AI successfully returned a student report
+ *         description: AI successfully returned a student report.
  *         content:
  *           application/json:
  *             schema:
@@ -89,18 +87,32 @@ router.get('/:input', askAIController.getAIResponse);
  *                   example: 200
  *                 message:
  *                   type: string
- *                   example: Student report retrieved successfully.
+ *                   example: AI Response successful.
  *                 data:
- *                   type: object
- *                   description: The AI-generated student report
- *                   example:
- *                     studentName: John Doe
- *                     insights: "John has shown improvement in engagement and participation."
- *                     recommendations: "Encourage continued participation and assign collaborative projects."
+ *                   type: string
+ *                   format: html
+ *                   description: HTML report inside a `<section>` tag.
+ *                   example: |
+ *                     <section>
+ *                       <h1>Student Grade and Attendance Summary</h1>
+ *                       <section>
+ *                         <h2>WEBD5555: Student Progress Dashboard</h2>
+ *                         <p><b>Final Grade:</b> 39.96</p>
+ *                         <p><b>Attendance:</b> 87.5% (14 presents, 2 absences)</p>
+ *                         <h3>Details:</h3>
+ *                         <ul>
+ *                           <li>Final Grade is below 60% of the highest grade for the course (53.58).</li>
+ *                         </ul>
+ *                         <h3>Notes:</h3>
+ *                         <ul>
+ *                           <li>Student will be missing 3 days of class next week, and handing in all missing assignments on June 1st.</li>
+ *                         </ul>
+ *                       </section>
+ *                     </section>
  *       400:
- *         description: Invalid or missing org_defined_id
+ *         description: Invalid or missing `org_defined_id`.
  *       500:
- *         description: Internal server error
+ *         description: Internal server error.
  */
 
 module.exports = router;
