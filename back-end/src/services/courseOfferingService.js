@@ -13,11 +13,31 @@ const getAllCourseOfferings = async () => {
 };
 
 
+// const getCourseOfferingById = async (course_offering_code) => {
+//   try {
+//     return await prisma.course_offering.findUnique({
+//       where: {
+//         course_offering_code: course_offering_code,
+//       },
+//     });
+//   } catch (error) {
+//     throw new Error('Failed to fetch course offerings');
+//   }
+// };
+
+//updated api which includes course name
 const getCourseOfferingById = async (course_offering_code) => {
   try {
     return await prisma.course_offering.findUnique({
       where: {
-        course_offering_code: course_offering_code,
+        course_offering_code,
+      },
+      include: {
+        Course: {
+          select: {
+            course_name: true,
+          },
+        },
       },
     });
   } catch (error) {
@@ -37,7 +57,7 @@ const toggleArchiveCourseOffering = async (id) => {
     }
 
     const result = await prisma.course_offering.update({
-      where: { course_offering_code: id }, 
+      where: { course_offering_code: id },
       data: { archived: !current.archived },
     });
 

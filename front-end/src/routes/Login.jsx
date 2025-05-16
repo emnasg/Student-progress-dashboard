@@ -48,32 +48,34 @@ export default function Login() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-white">
-      <h1 className="text-[48px] leading-[54px] color-[#23272E] font-bold mb-6">
+      <h1 className="text-[48px] leading-[54px] color-[#23272E] font-semibold mb-[8px] tracking-tight">
         Sign-in
       </h1>
-      <h5 className="text-[16px] leading-[24px] color-[#23272E] font-bold mb-6">Student Progress Dashboard</h5>
+      <h5 className="text-[16px] text-center leading-[24px] color-[#23272E] font-semibold mb-10 not-italic">Student Progress Dashboard</h5>
 
       <form
         onSubmit={handleLogin}
-        className="flex flex-col bg-[#F6F7F9] rounded-[16px] p-6 w-full max-w-sm"
+        className="flex flex-col gap-6 bg-[#F6F7F9] rounded-[16px] p-6 w-full max-w-sm"
       >
+        <fieldset className="flex flex-col gap-4">
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="flex bg-white items-center justify-center w-full px-[16px] py-[8px] gap-[8px] border-[1px] border-[#D5D9E2] rounded-4xl mb-4" placeholder="E-mail Address"
+          className="flex bg-white items-center justify-center text-sm w-full px-[12px] py-[8px] gap-[8px] border-[1px] border-[#D5D9E2] rounded-lg" placeholder="E-mail address"
           required
         />
-        <div className="relative mb-4">
+ 
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="flex bg-white w-full px-[16px] py-[8px] border-[1px] border-[#D5D9E2] rounded-4xl" placeholder="Password"
+          className="flex bg-white w-full text-sm px-[12px] py-[8px] border-[1px] border-[#D5D9E2] rounded-lg" placeholder="Password"
           required
         />
-        <FontAwesomeIcon icon={ faEye } className="absolute top-1/2 right-4 transform -translate-y-1/2 cursor-pointer"/>
-        </div>
+        {/* <FontAwesomeIcon icon={ faEye } className="absolute top-1/2 right-4 transform -translate-y-1/2 curcfsor-pointer"/> */}
+        
+        </fieldset>
         <button
           type="submit"
           className="flex justify-center w-full bg-[#1677FF] text-white px-[16px] py-[8px] gap-[4px] rounded-4xl cursor-pointer hover:bg-blue-700"
