@@ -67,6 +67,7 @@ const uploadCSVFiles = async (req, res) => {
         }));
 
         const before = await beforeCountsPromise;
+        console.log("🚀 ~ uploadCSVFiles ~ before:", before)
 
         // Check if we have existing records for this course offering
         const existingUploads = await prisma.upload_CSV_History.findMany({
@@ -204,12 +205,13 @@ const uploadCSVFiles = async (req, res) => {
         console.log('After:', after);
         
         var addedCounts = {
-          course: after.courseCount - before.courseCount,
-          courseStudent: after.courseStudentCount - before.courseStudentCount,
-          attendanceStatus: after.attendanceStatusCount - before.attendanceStatusCount,
-          gradeCategory: after.gradeCategoryCount - before.gradeCategoryCount,
-          student: after.studentCount - before.studentCount
+          course: Number(after.course) - Number(before.course),
+          courseStudent: Number(after.courseStudent) - Number(before.courseStudent),
+          attendanceStatus: Number(after.attendanceStatus) - Number(before.attendanceStatus),
+          gradeCategory: Number(after.gradeCategory) - Number(before.gradeCategory),
+          student: Number(after.student) - Number(before.student)
         };
+        console.log("🚀 ~ uploadCSVFiles ~ addedCounts:", addedCounts)
 
         // Add this file's results to the overall results array
         results.push({
