@@ -7,4 +7,8 @@ async function getCourseById(courseId) {
   });
 }
 
-module.exports = { getCourseById };
+async function getAllCourses() {
+  return await prisma.course.findMany();
+}
+
+module.exports = { getCourseById, getAllCourses };
