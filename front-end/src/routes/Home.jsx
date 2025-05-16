@@ -186,7 +186,7 @@ export default function Home() {
         {
           id: "studentTable",
           visible: true,
-          component: <StudentTable students={students} />,
+          component: <StudentTable students={students} nonArchivedCourses={filteredCourseOfferings}/>,
         },
       ];
 
