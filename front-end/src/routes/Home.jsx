@@ -225,31 +225,51 @@ export default function Home() {
   };
 
   return (
-    <DndProvider backend={HTML5Backend}>
-      <Navbar
-        students={students}
-        courses={courseOfferings}
-        gridItems={gridItems}
-        toggleComponentVisibility={toggleComponentVisibility}
-      />
+  <DndProvider backend={HTML5Backend}>
+    <Navbar
+      students={students}
+      courses={courseOfferings}
+      gridItems={gridItems}
+      toggleComponentVisibility={toggleComponentVisibility}
+    />
 
-      <div className="grid-container">
-        {gridItems.map((item) => {
-          const savedVisibility = localStorage.getItem("gridItemsVisibility");
-          const parsedVisibility = savedVisibility
-            ? JSON.parse(savedVisibility)
-            : {};
-          const isVisible = parsedVisibility[item.id] ?? true;
-
-          return (
-            isVisible && (
-              <GridItem key={item.id} id={item.id} moveItem={moveItem}>
-                {item.component}
-              </GridItem>
-            )
-          );
-        })}
+    {/* Show button if no courses are fetched */}
+    {courseOfferings.length === 0 && (
+      <div style={{ textAlign: "center", margin: "2rem" }}>
+        <button
+          onClick={() => navigate("/csv")}
+          style={{
+            padding: "1rem 2rem",
+            fontSize: "1.1rem",
+            background: "#1976d2",
+            color: "#fff",
+            border: "none",
+            borderRadius: "5px",
+            cursor: "pointer",
+          }}
+        >
+          No courses found. Upload CSVs
+        </button>
       </div>
-    </DndProvider>
-  );
+    )}
+
+    <div className="grid-container">
+      {gridItems.map((item) => {
+        const savedVisibility = localStorage.getItem("gridItemsVisibility");
+        const parsedVisibility = savedVisibility
+          ? JSON.parse(savedVisibility)
+          : {};
+        const isVisible = parsedVisibility[item.id] ?? true;
+
+        return (
+          isVisible && (
+            <GridItem key={item.id} id={item.id} moveItem={moveItem}>
+              {item.component}
+            </GridItem>
+          )
+        );
+      })}
+    </div>
+  </DndProvider>
+);
 }
