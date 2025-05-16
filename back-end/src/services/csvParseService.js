@@ -1,6 +1,9 @@
 const fs = require("fs");
 const Papa = require("papaparse");
 
+const csvParserHelper = require('../helpers/csvParserHelper');
+
+
 // Returns an object with the following properties:
 // {
 //   courseCode: string,
@@ -173,21 +176,10 @@ function parseAttendanceCsv(fileContent) {
         // Process each row of the CSV
         parsedData.data.forEach((row) => {
           // Get the org defined ID and always add a 'W' prefix
-          let orgDefinedId = row["Org Defined ID"];
-
-          if (orgDefinedId) {
-            orgDefinedId = orgDefinedId.toString().trim();
-
-            // First replace any # characters with W if they exist
-            if (orgDefinedId.includes('#')) {
-              orgDefinedId = orgDefinedId.replace(/#/g, "W");
-            }
-
-            // Always add 'W' prefix if it doesn't already start with 'W'
-            if (!orgDefinedId.startsWith('W')) {
-              orgDefinedId = 'W' + orgDefinedId;
-            }
-          }
+          
+          //CHANGE THIS TO USE THE HELPER FUNCTION
+          //Legasov
+          let orgDefinedId = csvParserHelper.processOrgDefinedId(row["OrgDefinedId"]);
 
           const studentData = {
             firstName: row["First Name"],
@@ -293,21 +285,10 @@ function parseGradesCsv(fileContent) {
         // Process each row of the CSV
         parsedData.data.forEach((row) => {
           // Get the org defined ID and always add a 'W' prefix
-          let orgDefinedId = row["OrgDefinedId"];
 
-          if (orgDefinedId) {
-            orgDefinedId = orgDefinedId.toString().trim();
-
-            // First replace any # characters with W if they exist
-            if (orgDefinedId.includes('#')) {
-              orgDefinedId = orgDefinedId.replace(/#/g, "W");
-            }
-
-            // Always add 'W' prefix if it doesn't already start with 'W'
-            if (!orgDefinedId.startsWith('W')) {
-              orgDefinedId = 'W' + orgDefinedId;
-            }
-          }
+          //CHANGE THIS TO USE THE HELPER FUNCTION
+          //Legasov
+          let orgDefinedId = csvParserHelper.processOrgDefinedId(row["OrgDefinedId"]);
 
           const student = {
             orgDefinedId: orgDefinedId,
