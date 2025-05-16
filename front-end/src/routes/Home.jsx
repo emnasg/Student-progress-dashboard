@@ -203,14 +203,6 @@ export default function Home() {
     });
   }, [students, courseOfferings, showFailingCourses, showAttendanceCourses]);
 
-  const toggleComponentVisibility = (id) => {
-    setGridItems((prevItems) =>
-      prevItems.map((item) =>
-        item.id === id ? { ...item, visible: !item.visible } : item
-      )
-    );
-  };
-
   const moveItem = (draggedId, targetId) => {
     const draggedIndex = gridItems.findIndex((item) => item.id === draggedId);
     const targetIndex = gridItems.findIndex((item) => item.id === targetId);
@@ -225,6 +217,7 @@ export default function Home() {
   };
 
   return (
+
   <DndProvider backend={HTML5Backend}>
     <Navbar
       students={students}
@@ -250,6 +243,7 @@ export default function Home() {
         >
           No courses found. Upload CSVs
         </button>
+
       </div>
     )}
 
