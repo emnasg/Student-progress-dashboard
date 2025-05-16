@@ -11,11 +11,20 @@ export default function Csv() {
   const [currentFile, setCurrentFile] = useState(""); // Current uploading file
   const [isUploading, setIsUploading] = useState(false); // Track if upload is in progress
 
+  const [uploadTotals, setUploadTotals] = useState({
+    course: 0,
+    courseStudent: 0,
+    attendanceStatus: 0,
+    gradeCategory: 0,
+    student: 0,
+  });
+
   const handleRemoveFile = (index) => {
     setFiles((prevFiles) => prevFiles.filter((_, i) => i !== index));
   };
 
   const parseTimestamp = (timestamp) => {
+    if (!timestamp) return null;
     if (timestamp.includes("T")) {
       // Format: 2025-05-05T143034
       return timestamp.replace(/(\d{2})(\d{2})(\d{2})$/, "$1:$2:$3");
@@ -173,6 +182,10 @@ export default function Csv() {
       });
 
       if (!isConfirmed) {
+        setFiles([]); // Clear selected files if cancelled
+        setUploadProgress(0); // Reset progress
+        setCurrentFile(""); // Clear current file indicator
+        setIsUploading(false); // Ensure uploading state is false
         return;
       }
     }
@@ -207,6 +220,15 @@ export default function Csv() {
     let completedFiles = 0;
     setUploadProgress(0); // Reset progress
 
+    // Reset totals before upload
+    let totals = {
+      course: 0,
+      courseStudent: 0,
+      attendanceStatus: 0,
+      gradeCategory: 0,
+      student: 0,
+    };
+
     for (const file of filesToUpload) {
       const formData = new FormData();
       formData.append("files", file);
@@ -238,6 +260,17 @@ export default function Csv() {
         }
         completedFiles++;
 
+        // --- Accumulate uploadReport totals ---
+        const lastResult = data.data.results[data.data.results.length - 1];
+        if (lastResult && lastResult.uploadReport) {
+          totals.course += lastResult.uploadReport.course || 0;
+          totals.courseStudent += lastResult.uploadReport.courseStudent || 0;
+          totals.attendanceStatus += lastResult.uploadReport.attendanceStatus || 0;
+          totals.gradeCategory += lastResult.uploadReport.gradeCategory || 0;
+          totals.student += lastResult.uploadReport.student || 0;
+        }
+        // --------------------------------------
+
         // Update total progress
         setUploadProgress(
           Math.round((completedFiles / filesToUpload.length) * 100)
@@ -248,10 +281,25 @@ export default function Csv() {
       }
     }
 
+    setUploadTotals(totals); // Save totals to state
+
     setFiles([]); // Clear the files after upload
     setUploadProgress(100); // Ensure progress bar stays at 100%
     setCurrentFile(""); // Clear current file indicator
     setIsUploading(false); // Set uploading state to false
+
+    const totalsHtml = `
+      <div style="text-align:left">
+        <strong>Records added/removed:</strong>
+        <ul>
+          <li>Courses: ${totals.course}</li>
+          <li>Course-Students links: ${totals.courseStudent}</li>
+          <li>Attendance Status: ${totals.attendanceStatus}</li>
+          <li>Grade Categories: ${totals.gradeCategory}</li>
+          <li>Students: ${totals.student}</li>
+        </ul>
+      </div>
+    `;
 
     if (skippedFiles.length > 0) {
       Swal.fire({
@@ -265,7 +313,7 @@ export default function Csv() {
         // Show the upload report after the skipped files alert is acknowledged
         Swal.fire({
           title: "Upload Completed",
-          text: `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.`,
+          html: `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.<br><br>${totalsHtml}`,
           icon: "success",
           confirmButtonText: "OK",
         });
@@ -274,7 +322,7 @@ export default function Csv() {
       // If no skipped files, directly show the upload report
       Swal.fire({
         title: "Upload Completed",
-        text: `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.`,
+        html: `Upload completed! ${completedFiles} out of ${filesToUpload.length} files uploaded successfully.<br><br>${totalsHtml}`,
         icon: "success",
         confirmButtonText: "OK",
       });
