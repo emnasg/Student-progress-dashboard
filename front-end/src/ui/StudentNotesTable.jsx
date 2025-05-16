@@ -7,8 +7,7 @@ export default function StudentNotesTable({ selectedStudentId }) {
 
     const [allStudentNotes, setAllStudentNotes] = useState([]);
     const [allCourses, setCourseOfferings] = useState([]);
-    //const [selectedStudentId, setSelectedStudentId] = useState(null);
-    const [selectStudentNotes, setSelectStudentNotes] = useState([]);
+
     // State for form mode
     const [isAddingNewNote, setIsAddingNewNote] = useState(false);
     const [isEditingNote, setIsEditingNote] = useState(false);
@@ -26,11 +25,13 @@ export default function StudentNotesTable({ selectedStudentId }) {
         const fetchStudentNotes = async () => {
             try {
                 const token = sessionStorage.getItem("authToken");
+                const currentUserId = Number(sessionStorage.getItem("user_id"));
+
                 if (!token) {
                     throw new Error("No authentication token found");
                 }
 
-                const response = await fetch("http://localhost:3000/student-notes", {
+                const response = await fetch("http://localhost:3000/student-notes/student/" + selectedStudentId, {
                     method: "GET",
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -43,7 +44,11 @@ export default function StudentNotesTable({ selectedStudentId }) {
                 }
 
                 const data = await response.json();
-                setAllStudentNotes(data.data);
+
+                const notes = data.data
+                    .filter(note => note.user_id === currentUserId)
+                    .sort((a, b) => new Date(b.date_modified) - new Date(a.date_modified));
+                setAllStudentNotes(notes);
 
             } catch (error) {
                 console.error("Error fetching student notes:", error);
@@ -51,20 +56,7 @@ export default function StudentNotesTable({ selectedStudentId }) {
         };
 
         fetchStudentNotes();
-    }, []);
-
-    useEffect(() => {
-        if (selectedStudentId) {
-
-            const notes = allStudentNotes
-                .filter(note => note.student_id === selectedStudentId)
-                .sort((a, b) => new Date(b.date_modified) - new Date(a.date_modified));
-
-            setSelectStudentNotes(notes);
-        } else {
-            setSelectStudentNotes([]); // Clear notes if no student is selected
-        }
-    }, [selectedStudentId, allStudentNotes]);
+    }, [allStudentNotes]);
 
     // Fetch course offerings from the API
     useEffect(() => {
@@ -112,14 +104,14 @@ export default function StudentNotesTable({ selectedStudentId }) {
         setFormPrivate(false);
     };
 
-    const handleSelectStudent = (studentId, firstName, lastName) => {
-        setSelectedStudentId(studentId);
-        setSelectedStudentName(`${firstName} ${lastName}`);
-        setIsAddingNewNote(false);
-        setIsEditingNote(false);
-        setCurrentEditingNoteId(null);
-        clearFormFields();
-    };
+    // const handleSelectStudent = (studentId, firstName, lastName) => {
+    //     setSelectedStudentId(studentId);
+    //     setSelectedStudentName(`${firstName} ${lastName}`);
+    //     setIsAddingNewNote(false);
+    //     setIsEditingNote(false);
+    //     setCurrentEditingNoteId(null);
+    //     clearFormFields();
+    // };
 
     const handleShowNewNoteForm = () => {
         clearFormFields();
@@ -161,7 +153,8 @@ export default function StudentNotesTable({ selectedStudentId }) {
                 date_modified: now,
                 user_id: 1, // grab current user's id
                 student_id: selectedStudentId,
-                course_offering_code: formCourse,
+                //course_offering_code: formCourse,
+                course_offering_code: formCourse?.trim() ? formCourse.trim() : null,
                 attachments: null,
                 private: formPrivate,
             };
@@ -206,7 +199,7 @@ export default function StudentNotesTable({ selectedStudentId }) {
             // console.log("newNote :" +  newNote.data);
             // console.log("newNote.note_id :" +  newNote.data.note_id);
 
-            setSelectStudentNotes(prevNotes => [...prevNotes, newNote.data]);
+            //setSelectStudentNotes(prevNotes => [...prevNotes, newNote.data]);
             setAllStudentNotes(prevNotes => [...prevNotes, newNote.data]);
 
             // Show success message
@@ -254,11 +247,11 @@ export default function StudentNotesTable({ selectedStudentId }) {
                 )
             );
 
-            setSelectStudentNotes(prevNotes =>
-                prevNotes.map(note =>
-                    note.note_id === updatedNote.data.note_id ? updatedNote.data : note
-                )
-            );
+            // setSelectStudentNotes(prevNotes =>
+            //     prevNotes.map(note =>
+            //         note.note_id === updatedNote.data.note_id ? updatedNote.data : note
+            //     )
+            // );
 
             // Show success message
             toast.success(isEditingNote ? 'Note updated successfully!' : 'Note saved successfully!', {
@@ -353,13 +346,14 @@ export default function StudentNotesTable({ selectedStudentId }) {
                 theme="light"
             />
 
-            <div className="flex-1">
+
+            <div className="flex-1 notes-table">
                 {selectedStudentId ? (
                     <div className="p-4 min-h-[200px]">
                         <div className="flex justify-between items-center mb-4">
                             <h2 className="text-xl font-bold">
-                                {isAddingNewNote ? `New Note for:  W${selectedStudentId}`
-                                    : isEditingNote ? `Edit Note for:  W${selectedStudentId} `
+                                {isAddingNewNote ? `New Note for: ${selectedStudentId}`
+                                    : isEditingNote ? `Edit Note for: ${selectedStudentId} `
                                         : `Notes for:  ${selectedStudentId}`}
                             </h2>
                             {!formActive && (
@@ -435,9 +429,9 @@ export default function StudentNotesTable({ selectedStudentId }) {
                             </form>
                         ) : (
                             // Notes List
-                            selectStudentNotes.length > 0 ? (
+                            allStudentNotes.length > 0 ? (
                                 <ul className="list-none p-0 space-y-4 max-h-[70vh] overflow-y-auto">
-                                    {selectStudentNotes.map((note) => (
+                                    {allStudentNotes.map((note) => (
                                         <li key={note.note_id} className="p-4 border border-blue-500 rounded-lg bg-gray-50 hover:shadow-md transition-shadow">
                                             <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: note.text }} />
                                             <div className="text-sm mt-3 space-y-1 text-gray-700">
