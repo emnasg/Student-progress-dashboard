@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import AttendanceTrendChart from '../ui/AttendanceChart';
 import AttendanceComparisonChart from '../ui/AttendanceComparisonChart';
 import CollapsibleSection from '../ui/CollapsibleSection';
@@ -203,7 +203,7 @@ export default function StudentDetails() {
     //#region Content for course tabs
     const generateCourseTabContent = (enrollment) => {
         console.log("Individual enrollment object:", enrollment);
-    
+
         //group grade items by category
         //Ensure enrollment.Grade_Item is an array before calling reduce
         const gradesByCategory = (enrollment.Grade_Item || []).reduce((acc, item) => {
@@ -214,9 +214,9 @@ export default function StudentDetails() {
             acc[categoryName].push(item);
             return acc;
         }, {});
-    
+
         const highestGrade = highestGrades[enrollment.course_offering_code];
-    
+
         const determineGradeFlagColor = (studentGrade, highestGrade) => {
             if (highestGrade === null || highestGrade === undefined) {
                 return null;
@@ -229,14 +229,14 @@ export default function StudentDetails() {
             }
             return null;
         };
-    
+
         const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGrade);
-    
+
         console.log("Course Offering Code:", enrollment.course_offering_code);
         console.log("Student Grade:", enrollment.calculated_final_grade);
         console.log("Highest Grade:", highestGrade);
         console.log("Grade Flag Color:", flagColor);
-    
+
         //Attendance Flagging Logic (based on most recent 3 records)
         let attendanceFlagColor = null;
         if (enrollment.Attendance_Item && enrollment.Attendance_Item.length >= 2) {
@@ -260,9 +260,9 @@ export default function StudentDetails() {
                 }
             }
         }
-    
+
         console.log(`Course: ${enrollment.Course_offering?.Course?.course_name}, Attendance Flag Color: ${attendanceFlagColor}`);
-    
+
         return (
             <div className="mt-4">
                 <h2 className="text-xl font-semibold mb-2">{enrollment.Course_offering?.Course?.course_name}</h2>
@@ -270,7 +270,7 @@ export default function StudentDetails() {
                 <p>Offering Code: {enrollment.course_offering_code}</p>
                 <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
                 <p className="font-bold mt-5 text-lg">Final Grade: {enrollment.calculated_final_grade || 'N/A'}</p>
-    
+
                 {/* Collapsible Section for Grades */}
                 {Object.entries(gradesByCategory).length > 0 ? (
                     <CollapsibleSection title="View Grade Breakdown by Category" defaultOpen={false} flagColor={flagColor}>
@@ -286,7 +286,7 @@ export default function StudentDetails() {
                 ) : (
                     <p className="mt-4 text-gray-600">No grade items available for this course.</p>
                 )}
-    
+
                 {/* Collapsible Section for Attendance */}
                 {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
                     <CollapsibleSection title="View Attendance Trend" defaultOpen={false} flagColor={attendanceFlagColor}>
@@ -373,9 +373,7 @@ export default function StudentDetails() {
     //#region tabStudentNotes content
     const tabStudentNotes = (
         <div>
-
             <StudentNotesTable selectedStudentId={id}></StudentNotesTable>
-            
         </div>
     );
     //#endregion    
@@ -387,7 +385,7 @@ export default function StudentDetails() {
         ...(enrolledCourses.map(enrollment => ({
             label: enrollment.Course_offering?.Course?.course_name || 'No Course Name',
             content: generateCourseTabContent(enrollment),
-        }))),        
+        }))),
     ];
     //#endregion
 

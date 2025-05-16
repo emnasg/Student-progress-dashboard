@@ -13,7 +13,7 @@ export default function Students() {
   // State for search term, pagination
   const [studentSearchTerm, setStudentSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const studentsPerPage = 10;
+  const studentsPerPage = 12;
 
   const [allStudents, setStudents] = useState([]);
   const [allCourses, setCourseOfferings] = useState([]);
@@ -100,7 +100,7 @@ export default function Students() {
     };
 
     fetchCoursesWithNames();
-  }, []);  
+  }, []);
 
   // Filter students based on the search term
   const filteredStudents = allStudents.filter(
@@ -165,6 +165,8 @@ export default function Students() {
     const fetchStudentNotes = async () => {
       try {
         const token = sessionStorage.getItem("authToken");
+        const currentUserId = Number(sessionStorage.getItem("user_id"));
+
         if (!token) {
           throw new Error("No authentication token found");
         }
@@ -182,8 +184,10 @@ export default function Students() {
         }
 
         const data = await response.json();
-        setAllStudentNotes(data.data);
-        //setAllStudentNotes([...sampleNotes, ...data.data]);
+        const notes = data.data
+          .filter(note => note.user_id === currentUserId)
+        setAllStudentNotes(notes);
+
       } catch (error) {
         console.error("Error fetching student notes:", error);
       }
@@ -203,7 +207,7 @@ export default function Students() {
     } else {
       setSelectStudentNotes([]); // Clear notes if no student is selected
     }
-  }, [selectedStudentId, allStudentNotes]);  
+  }, [selectedStudentId, allStudentNotes]);
 
   // Calculate note counts for each student using useMemo
   const studentNoteCounts = useMemo(() => {
@@ -276,7 +280,9 @@ export default function Students() {
         date_modified: now,
         user_id: 1, // grab current user's id
         student_id: selectedStudentId,
-        course_offering_code: formCourse,
+        //course_offering_code: formCourse,
+        //course_offering_code: formCourse ?? null, 
+        course_offering_code: formCourse?.trim() ? formCourse.trim() : null,
         attachments: null,
         private: formPrivate,
       };
@@ -318,8 +324,6 @@ export default function Students() {
       }
 
       const newNote = await response.json();
-      // console.log("newNote :" +  newNote.data);
-      // console.log("newNote.note_id :" +  newNote.data.note_id);
 
       setSelectStudentNotes(prevNotes => [...prevNotes, newNote.data]);
       setAllStudentNotes(prevNotes => [...prevNotes, newNote.data]);
@@ -477,7 +481,7 @@ export default function Students() {
         <div className="flex flex-col md:flex-row gap-6">
 
           {/* Left Column – Students Table */}
-          <div className="flex-1">
+          <div className="flex-1 notes-table">
 
             {/* Search Bar */}
             <input
@@ -624,7 +628,7 @@ export default function Students() {
           {/* students table added end */}
 
           {/* Notes/Form Section (Right Column) */}
-          <div className="flex-1">
+          <div className="flex-1 notes-table">
             {selectedStudentId ? (
               <div className="p-4 min-h-[200px]">
                 <div className="flex justify-between items-center mb-4">

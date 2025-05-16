@@ -96,7 +96,7 @@ export default function StudentTable({ students }) {
   };
 
   const handleViewNotes = (student) => {
-    navigate(`/student/${student.org_defined_id}`, {
+      navigate(`/student/${student.org_defined_id}?tab=Notes`, {
       state: { studentData: student },
     });
   };
