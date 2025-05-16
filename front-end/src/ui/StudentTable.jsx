@@ -1,13 +1,28 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-export default function StudentTable({ students }) {
+export default function StudentTable({ students, nonArchivedCourses = [] }) {
   const [studentSearchTerm, setStudentSearchTerm] = useState("");
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const studentsPerPage = 10;
 
-  const filteredStudents = students.filter(
+  // Get all non-archived course offering codes
+  const nonArchivedCodes = nonArchivedCourses.map(
+    (c) => c.course_offering_code
+  );
+
+  console.log("Non-archived course offering codes:", nonArchivedCodes);
+
+  // Only include students enrolled in at least one non-archived course
+  const filteredByCourse = students.filter((student) =>
+    student.enrollment_ids.some((enrollment) =>
+      nonArchivedCodes.includes(enrollment.course_offering_code)
+    )
+  );
+
+  // Apply search filter to this reduced list
+  const filteredStudents = filteredByCourse.filter(
     (student) =>
       student.first_name
         .toLowerCase()
