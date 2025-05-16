@@ -223,7 +223,6 @@ export default function Home() {
       students={students}
       courses={courseOfferings}
       gridItems={gridItems}
-      toggleComponentVisibility={toggleComponentVisibility}
     />
 
     {/* Show button if no courses are fetched */}
