@@ -119,7 +119,7 @@ export default function StudentTable({ students, nonArchivedCourses = [] }) {
   };
 
   const handleViewNotes = (student) => {
-    navigate(`/student/${student.org_defined_id}`, {
+      navigate(`/student/${student.org_defined_id}?tab=Notes`, {
       state: { studentData: student },
     });
   };
