@@ -72,7 +72,10 @@ const getStudentsByOffering = async (course_offering_code) => {
                     },
                 },
                 Attendance_Item: {
-                    include: {
+                    select: { // Explicitly selecting fields for Attendance_Item
+                        attendance_id: true, // Assuming this is a field in Attendance_Item
+                        session_name: true, // Assuming this is a field in Attendance_Item
+                        date_added: true, // Assuming this is a field in Attendance_Item
                         Attendance_Status: {
                             select: {
                                 attendance_status_id: true,
@@ -83,13 +86,21 @@ const getStudentsByOffering = async (course_offering_code) => {
                     }
                 },
                 Grade_Item: {
-                    include: {
+                    select: { // Explicitly selecting fields for Grade_Item
+                        item_id: true, // Assuming this is the primary key for Grade_Item
+                        item_name: true,
+                        points: true, // points achieved for this grade item
+                        max_points: true, // max points for this grade item
+                        item_weight: true,
+                        date_added: true,
                         Grade_Category: {
                             select: {
                                 category_id: true,
                                 category_name: true,
                                 category_weight: true,
                                 date_added: true,
+                                // These 'points' and 'max_points' are category-level properties,
+                                // not aggregated from individual grade items, but good to include if relevant.
                                 points: true,
                                 max_points: true,
                             }
