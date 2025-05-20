@@ -1,4 +1,4 @@
-/*
+//this component currently isnt being used. Will be used in the future
 import React from 'react';
 import AttendanceTrendChart from '../ui/AttendanceChart';
 import AttendancePieChart from '../ui/AttendancePieChart';
@@ -16,7 +16,7 @@ const processGradeItemsByCategory = (enrollment) => {
         return acc;
     }, {});
 };
-*/
+
 export default function CourseTabContent({ enrollment, highestGrade }) {
     const { gradeFlagColor, attendanceFlagColor } = useCourseFlagging(enrollment, highestGrade);
 
