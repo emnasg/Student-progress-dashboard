@@ -134,7 +134,7 @@ const AttendanceComparisonChart = ({ enrolledCourses }) => {
 
     return (
         <div className="attendance-trend-chart-container w-full h-[450px]">
-            <h4 className="text-md font-semibold mb-2 text-center">Attendance Trend Comparison</h4>
+            
             <ResponsiveContainer>
                 <LineChart
                     data={chartData}

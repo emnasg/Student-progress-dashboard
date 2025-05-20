@@ -9,5 +9,5 @@ const getAIResponse = async (input) => {
 };
 
 module.exports = {
-    getAIResponse,
-  };
+  getAIResponse,
+};

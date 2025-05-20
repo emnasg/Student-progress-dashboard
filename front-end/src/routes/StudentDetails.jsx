@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import AttendanceTrendChart from '../ui/AttendanceChart';
 import AttendanceComparisonChart from '../ui/AttendanceComparisonChart';
 import AttendancePieChart from '../ui/AttendancePieChart';
@@ -22,6 +22,10 @@ export default function StudentDetails() {
     const [errorStudent, setErrorStudent] = useState(null);
     const [apiEndpointBuilding, setApiEndpointBuilding] = useState(false);
     const [highestGrades, setHighestGrades] = useState({});
+    const [isReportPopupVisible, setIsReportPopupVisible] = useState(false);
+    const [aiReport, setAiReport] = useState(null);
+    const [isAIReportLoading, setIsAIReportLoading] = useState(false);
+    const [aiReportError, setAiReportError] = useState(null);
 
     //#endregion
 
@@ -170,6 +174,38 @@ export default function StudentDetails() {
 
     //#endregion
 
+    //#region AI Report Generation
+    const fetchAIReport = useCallback(async () => {
+        setIsAIReportLoading(true);
+        setAiReportError(null);
+        setAiReport(null); // Clear previous report
+
+        try {
+            const token = sessionStorage.getItem("authToken");
+            if (!token) {
+                throw new Error("No authentication token found");
+            }
+            const response = await fetch(`/askAI/${studentData.org_defined_id}`, { // Use studentData.org_defined_id
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || 'Failed to fetch AI report');
+            }
+            const data = await response.json();
+            setAiReport(data.data);
+        } catch (error) {
+            console.error('Error fetching AI report:', error);
+            setAiReportError(error.message);
+        } finally {
+            setIsAIReportLoading(false);
+        }
+      }, [studentData?.org_defined_id]); //Dependency on studentData to ensure org_defined_id is available
+    //#endregion
     //#region Loading and Error Handling
     if (loadingStudent || loadingCourses) {
         return <div>Loading...</div>;
@@ -190,6 +226,44 @@ export default function StudentDetails() {
             </>
         );
     }
+    //#endregion
+
+    //#region Report Popup Functions
+    //open and close the report popup
+    const openReportPopup = () => {
+        setIsReportPopupVisible(true);
+        fetchAIReport();
+    };
+    const closeReportPopup = () => {
+        setIsReportPopupVisible(false);
+    };
+    //#endregion
+
+    //#region Report Popup
+    const AIReportPopup = ({ report, isLoading, error, onClose }) => (
+        <div
+            style={{
+                position: 'fixed',
+                top: '50%',
+                eft: '50%',
+                transform: 'translate(-50%, -50%)',
+                backgroundColor: 'white',
+                padding: '20px',
+                border: '1px solid #ccc',
+                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
+                zIndex: 1000,
+                width: '80%',
+                maxWidth: '600px',
+                maxHeight: '80vh', // Add max height for scrollable content
+                overflowY: 'auto',
+            }}>
+            <h3>AI Generated Report:</h3>
+            {isLoading && <p>Loading AI Report...</p>}
+            {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+            {report && <pre style={{ whiteSpace: 'pre-wrap' }}>{report}</pre>}
+            <button onClick={onClose}>Close</button>
+        </div>
+    );
     //#endregion
 
     //#region Data Processing for Summary Tab
@@ -251,7 +325,7 @@ export default function StudentDetails() {
         let gradeComparisonPercentage = 'N/A';
         if (enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined &&
             highestGrade !== null && highestGrade !== undefined && highestGrade !== 0) {
-            gradeComparisonPercentage = ((enrollment.calculated_final_grade / highestGrade) * 100).toFixed(1) + '% of the highest grade in the course.';
+            gradeComparisonPercentage = ((enrollment.calculated_final_grade / highestGrade) * 100).toFixed(1) + '% of the highest grade in the course';
         }
     
         console.log("Course Offering Code:", enrollment.course_offering_code);
@@ -338,7 +412,11 @@ export default function StudentDetails() {
     //#region summary tab content
     const summaryContent = (
         <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8">
-
+            <div className="col-span-full flex justify-center mt-4">
+                <button onClick={openReportPopup} disabled={isAIReportLoading || !studentData?.org_defined_id}>
+                    Generate Report
+                </button>
+            </div>
             {/* Course Grade Summary (Table/List) */}
             <div className="p-4 border rounded-lg shadow-md bg-white">
                 <h2 className="text-xl font-semibold mb-4 text-center">Course Grade Summary</h2>
@@ -420,6 +498,14 @@ export default function StudentDetails() {
                     Student Details for {studentData.first_name} {studentData.last_name} (ID: {studentData.org_defined_id})
                 </h1>
                 <CustomTabs tabs={tabsData} />
+                
+                {isReportPopupVisible && (
+                    <AIReportPopup
+                        report={aiReport}
+                        isLoading={isAIReportLoading}
+                        error={aiReportError}
+                        onClose={closeReportPopup}/>
+                )}
             </div>
         </>
     );
