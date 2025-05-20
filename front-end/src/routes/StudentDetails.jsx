@@ -287,8 +287,8 @@ export default function StudentDetails() {
         console.log(`Course: ${enrollment.Course_offering?.Course?.course_name}, Attendance Flag Color: ${attendanceFlagColor}`);
     
         return (
-            <div className="mt-4">
-                <h2 className="text-xl font-semibold mb-2">{enrollment.Course_offering?.Course?.course_name}</h2>
+            <div className="mt-4 print:mt-6 print:p-4 print:bg-white print:leading-relaxed print:break-inside-avoid">
+                <h2 className="text-xl font-semibold mb-2 print:text-2xl">{enrollment.Course_offering?.Course?.course_name}</h2>
                 <p>Course Code: {enrollment.Course_offering?.Course?.course_code}</p>
                 <p>Offering Code: {enrollment.course_offering_code}</p>
                 <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
@@ -300,9 +300,9 @@ export default function StudentDetails() {
                 {/* Collapsible Section for Grades */}
                 {Object.entries(gradesByCategory).length > 0 ? (
                     <CollapsibleSection title="View Grade Breakdown by Category" defaultOpen={false} flagColor={flagColor}>
-                        <div className="mt-4">
+                        <div className="mt-4 print:mt-6">
                             {Object.entries(gradesByCategory).map(([categoryName, items]) => (
-                                <div key={categoryName} className="mb-8 p-4 border rounded-lg shadow-md bg-white">
+                                <div key={categoryName} className="mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid">
                                     {/* GradeCategoryChart for each category */}
                                     <GradeCategoryChart categoryItems={items} categoryName={categoryName} />
                                 </div>
@@ -310,19 +310,19 @@ export default function StudentDetails() {
                         </div>
                     </CollapsibleSection>
                 ) : (
-                    <p className="mt-4 text-gray-600">No grade items available for this course.</p>
+                    <p className="mt-4 text-gray-600 print:text-black">No grade items available for this course.</p>
                 )}
     
                 {/* Collapsible Section for Attendance */}
                 {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
                     <CollapsibleSection title="View Attendance Trend" defaultOpen={false} flagColor={attendanceFlagColor}>
                         {/* This div wraps the attendance charts */}
-                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
-                            <h3 className="text-lg font-semibold mb-2 text-center">Attendance Trend Chart</h3>
+                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid">
+                            <h3 className="text-lg font-semibold mb-2 text-center print:text-xl">Attendance Trend Chart</h3>
                             <AttendanceTrendChart attendanceItems={enrollment.Attendance_Item} />
                         </div>
-                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
-                            <h3 className="text-lg font-semibold mb-2 text-center">Attendance Distribution</h3>
+                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid">
+                            <h3 className="text-lg font-semibold mb-2 text-center print:text-xl">Attendance Distribution</h3>
                             {/* Pie Chart for Attendance */}
                             <AttendancePieChart attendanceItems={enrollment.Attendance_Item} />
                         </div>
