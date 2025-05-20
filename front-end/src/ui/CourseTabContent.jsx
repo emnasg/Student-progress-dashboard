@@ -1,11 +1,11 @@
-// src/components/CourseTabContent.jsx (create this new file)
+/*
 import React from 'react';
 import AttendanceTrendChart from '../ui/AttendanceChart';
 import AttendancePieChart from '../ui/AttendancePieChart';
 import CollapsibleSection from '../ui/CollapsibleSection';
 import GradeCategoryChart from '../ui/GradeCategoryChart';
 import StudentGradeDisplay from '../ui/studentGradeDisplay';
-// Helper for processing grade categories (can be moved to a utils file if not already)
+//Helper for processing grade categories (can be moved to a utils file if not already)
 const processGradeItemsByCategory = (enrollment) => {
     return (enrollment.Grade_Item || []).reduce((acc, item) => {
         const categoryName = item.Grade_Category?.category_name || 'Uncategorized';
@@ -16,9 +16,8 @@ const processGradeItemsByCategory = (enrollment) => {
         return acc;
     }, {});
 };
-
+*/
 export default function CourseTabContent({ enrollment, highestGrade }) {
-    // Use the new useCourseFlagging hook here!
     const { gradeFlagColor, attendanceFlagColor } = useCourseFlagging(enrollment, highestGrade);
 
     const gradesByCategory = processGradeItemsByCategory(enrollment);

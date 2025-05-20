@@ -4,8 +4,8 @@ import CourseSummaryCard from "../ui/CourseSummaryCard";
 import CustomTabs from "../ui/CustomTabs";
 import Navbar from "../ui/NavBar";
 
-// --- Custom Hook for Data Fetching: useCourseData ---
-// This hook encapsulates all data fetching logic for the course details page.
+
+//This custom hook encapsulates all data fetching logic for the course details page.
 const useCourseData = (courseOfferingCode) => {
     const [course, setCourse] = useState(null);
     const [enrollments, setEnrollments] = useState([]);
@@ -21,13 +21,13 @@ const useCourseData = (courseOfferingCode) => {
             setError("");
 
             if (!token) {
-                setError("Unauthorized – login required.");
+                setError("Unauthorized - login required.");
                 setLoading(false);
                 return;
             }
 
             try {
-                // Use Promise.all to fetch all data concurrently for efficiency
+                //Use Promise.all to fetch all data concurrently
                 const [courseRes, studRes, highestGradeRes] = await Promise.all([
                     fetch(`http://localhost:3000/course-offerings/${courseOfferingCode}`, {
                         headers: { Authorization: `Bearer ${token}` },
@@ -40,7 +40,7 @@ const useCourseData = (courseOfferingCode) => {
                     }),
                 ]);
 
-                // Handle HTTP errors for core data
+                //Handle HTTP errors for core data
                 if (!courseRes.ok) {
                     const errorText = await courseRes.text();
                     throw new Error(`Course not found: ${errorText}`);
@@ -50,7 +50,7 @@ const useCourseData = (courseOfferingCode) => {
                     throw new Error(`Student list not found: ${errorText}`);
                 }
 
-                // Handle highest grade fetch gracefully, as it might not always exist or be critical
+                //Handle highest grade fetch gracefully, as it might not always exist or be critical
                 let highestGradeJson = null;
                 if (highestGradeRes.ok) {
                     highestGradeJson = await highestGradeRes.json();
@@ -66,7 +66,7 @@ const useCourseData = (courseOfferingCode) => {
                 setCourse(courseJson.data);
                 setEnrollments(studJson.data.data);
 
-                // Update the state for the highest grade for the current course
+                //Update the state for the highest grade for the current course
                 setHighestGradeForCurrentCourse(highestGradeJson?.data?.highest_calculated_final_grade || null);
 
             } catch (e) {
@@ -78,14 +78,12 @@ const useCourseData = (courseOfferingCode) => {
         };
 
         fetchData();
-    }, [courseOfferingCode, token]); // Re-run effect if courseOfferingCode or token changes
+    }, [courseOfferingCode, token]); //Re-run effect if courseOfferingCode or token changes
 
     return { course, enrollments, highestGradeForCurrentCourse, loading, error };
 };
-// --- End Custom Hook ---
 
-// --- Helper for processing grade categories ---
-// This function calculates aggregated points for each grade category.
+//This helper function calculates aggregated points for each grade category.
 const processGradeCategories = (enrollments) => {
     const categoriesMap = new Map();
 
@@ -116,40 +114,38 @@ const processGradeCategories = (enrollments) => {
     return Array.from(categoriesMap.values());
 };
 
-// --- CourseDetails Component ---
 export default function CourseDetails() {
     const { courseOfferingCode } = useParams();
 
-    // Use the custom hook to fetch data
+    //use the custom hook to fetch data
     const { course, enrollments, highestGradeForCurrentCourse, loading, error } = useCourseData(courseOfferingCode);
 
-    // Memoize the grade categories processing for performance
+    //memoize the grade categories processing for performance
     const courseSpecificGradeCategories = useMemo(() =>
         processGradeCategories(enrollments),
         [enrollments]
     );
 
-    // --- Grade Flagging Logic (Copied from StudentDetails.jsx) ---
+    //Grade Flagging Logic (I copied from StudentDetails.jsx)
     const determineGradeFlagColor = (studentGrade, highestGrade) => {
         if (highestGrade === null || highestGrade === undefined || highestGrade === 0) {
-            return null; // No flag if highestGrade is not available or zero
+            return null; //no flag if highestGrade is not available or zero
         }
         if (studentGrade === null || studentGrade === undefined) {
-            return null; // No flag if studentGrade is not available
+            return null; //no flag if studentGrade is not available
         }
 
         const percentage = (studentGrade / highestGrade) * 100;
 
         if (percentage < 60) {
-            return '#E57373'; // Red
+            return '#E57373'; //red
         } else if (percentage >= 60 && percentage <= 75) {
-            return '#FFB74D'; // Orange
+            return '#FFB74D'; //orange
         }
-        return null; // No flag
+        return null; //no flag
     };
-    // --- End Grade Flagging Logic ---
 
-    // --- Render Loading and Error States ---
+    //Render Loading and Error States
     if (loading) {
         return (
             <>
@@ -172,11 +168,11 @@ export default function CourseDetails() {
         );
     }
 
-    // --- Prepare Tab Content ---
+    //Prepare Tab Content
     const lowGradeStudents = enrollments.filter(s => {
         const highest = highestGradeForCurrentCourse;
         if (highest === null || highest === undefined || highest === 0 || s.calculated_final_grade === null || s.calculated_final_grade === undefined) {
-            return false; // Cannot determine low grade if highest grade or student grade is missing
+            return false; //cannot determine low grade if highest grade or student grade is missing
         }
         return (s.calculated_final_grade / highest) * 100 < 60;
     });
@@ -184,7 +180,7 @@ export default function CourseDetails() {
     const midGradeStudents = enrollments.filter(s => {
         const highest = highestGradeForCurrentCourse;
         if (highest === null || highest === undefined || highest === 0 || s.calculated_final_grade === null || s.calculated_final_grade === undefined) {
-            return false; // Cannot determine mid grade if highest grade or student grade is missing
+            return false; //cannot determine mid grade if highest grade or student grade is missing
         }
         const percentage = (s.calculated_final_grade / highest) * 100;
         return percentage >= 60 && percentage < 75;
@@ -219,7 +215,7 @@ export default function CourseDetails() {
                             {enrollments.map((enrollment) => {
                                 const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGradeForCurrentCourse);
                                 
-                                // Calculate and format the grade display here
+                                //Calculate and format the grade display
                                 const studentGrade = enrollment.calculated_final_grade;
                                 const highestGrade = highestGradeForCurrentCourse;
                                 let gradeDisplay = "N/A";

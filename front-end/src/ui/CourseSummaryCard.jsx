@@ -1,4 +1,3 @@
-// src/components/CourseSummaryCard.jsx
 import React from 'react';
 
 const CourseSummaryCard = ({ course, students, lowGradeStudents, midGradeStudents }) => {
