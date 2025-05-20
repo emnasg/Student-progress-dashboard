@@ -281,7 +281,13 @@ export default function Csv() {
       }
     }
 
-    setUploadTotals(totals); // Save totals to state
+    setUploadTotals((prevTotals) => ({
+      course: prevTotals.course + totals.course,
+      courseStudent: prevTotals.courseStudent + totals.courseStudent,
+      attendanceStatus: prevTotals.attendanceStatus + totals.attendanceStatus,
+      gradeCategory: prevTotals.gradeCategory + totals.gradeCategory,
+      student: prevTotals.student + totals.student,
+    }));
 
     setFiles([]); // Clear the files after upload
     setUploadProgress(100); // Ensure progress bar stays at 100%
@@ -289,16 +295,16 @@ export default function Csv() {
     setIsUploading(false); // Set uploading state to false
 
     const totalsHtml = `
-      <div style="text-align:left">
-        <strong>Records added/removed:</strong>
-        <ul>
-          <li>Courses: ${totals.course}</li>
-          <li>Course-Students links: ${totals.courseStudent}</li>
-          <li>Attendance Status: ${totals.attendanceStatus}</li>
-          <li>Grade Categories: ${totals.gradeCategory}</li>
-          <li>Students: ${totals.student}</li>
-        </ul>
-      </div>
+  <div style="text-align:left">
+    <strong>Total records added/removed:</strong>
+    <ul>
+      <li>Courses: ${uploadTotals.course + totals.course}</li>
+      <li>Course-Students links: ${uploadTotals.courseStudent + totals.courseStudent}</li>
+      <li>Attendance Status: ${uploadTotals.attendanceStatus + totals.attendanceStatus}</li>
+      <li>Grade Categories: ${uploadTotals.gradeCategory + totals.gradeCategory}</li>
+      <li>Students: ${uploadTotals.student + totals.student}</li>
+    </ul>
+  </div>
     `;
 
     if (skippedFiles.length > 0) {
