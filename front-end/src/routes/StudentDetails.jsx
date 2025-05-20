@@ -22,6 +22,10 @@ export default function StudentDetails() {
     const [errorStudent, setErrorStudent] = useState(null);
     const [apiEndpointBuilding, setApiEndpointBuilding] = useState(false);
     const [highestGrades, setHighestGrades] = useState({});
+    const [isReportPopupVisible, setIsReportPopupVisible] = useState(false);
+    const [aiReport, setAiReport] = useState(null);
+    const [isAIReportLoading, setIsAIReportLoading] = useState(false);
+    const [aiReportError, setAiReportError] = useState(null);
 
     //#endregion
 
@@ -170,6 +174,38 @@ export default function StudentDetails() {
 
     //#endregion
 
+    //#region AI Report Generation
+    const fetchAIReport = useCallback(async () => {
+        setIsAIReportLoading(true);
+        setAiReportError(null);
+        setAiReport(null); // Clear previous report
+
+        try {
+            const token = sessionStorage.getItem("authToken");
+            if (!token) {
+                throw new Error("No authentication token found");
+            }
+            const response = await fetch(`/askAI/${studentData.org_defined_id}`, { // Use studentData.org_defined_id
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || 'Failed to fetch AI report');
+            }
+            const data = await response.json();
+            setAiReport(data.data);
+        } catch (error) {
+            console.error('Error fetching AI report:', error);
+            setAiReportError(error.message);
+        } finally {
+            setIsAIReportLoading(false);
+        }
+      }, [studentData?.org_defined_id]); //Dependency on studentData to ensure org_defined_id is available
+    //#endregion
     //#region Loading and Error Handling
     if (loadingStudent || loadingCourses) {
         return <div>Loading...</div>;
@@ -190,6 +226,44 @@ export default function StudentDetails() {
             </>
         );
     }
+    //#endregion
+
+    //#region Report Popup Functions
+    //open and close the report popup
+    const openReportPopup = () => {
+        setIsReportPopupVisible(true);
+        fetchAIReport();
+    };
+    const closeReportPopup = () => {
+        setIsReportPopupVisible(false);
+    };
+    //#endregion
+
+    //#region Report Popup
+    const AIReportPopup = ({ report, isLoading, error, onClose }) => (
+        <div
+            style={{
+                position: 'fixed',
+                top: '50%',
+                eft: '50%',
+                transform: 'translate(-50%, -50%)',
+                backgroundColor: 'white',
+                padding: '20px',
+                border: '1px solid #ccc',
+                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
+                zIndex: 1000,
+                width: '80%',
+                maxWidth: '600px',
+                maxHeight: '80vh', // Add max height for scrollable content
+                overflowY: 'auto',
+            }}>
+            <h3>AI Generated Report:</h3>
+            {isLoading && <p>Loading AI Report...</p>}
+            {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+            {report && <pre style={{ whiteSpace: 'pre-wrap' }}>{report}</pre>}
+            <button onClick={onClose}>Close</button>
+        </div>
+    );
     //#endregion
 
     //#region Data Processing for Summary Tab
@@ -218,7 +292,7 @@ export default function StudentDetails() {
     //#region Content for course tabs
     const generateCourseTabContent = (enrollment) => {
         console.log("Individual enrollment object:", enrollment);
-    
+
         //group grade items by category
         //Ensure enrollment.Grade_Item is an array before calling reduce
         const gradesByCategory = (enrollment.Grade_Item || []).reduce((acc, item) => {
@@ -229,9 +303,9 @@ export default function StudentDetails() {
             acc[categoryName].push(item);
             return acc;
         }, {});
-    
+
         const highestGrade = highestGrades[enrollment.course_offering_code];
-    
+
         const determineGradeFlagColor = (studentGrade, highestGrade) => {
             if (highestGrade === null || highestGrade === undefined) {
                 return null;
@@ -244,14 +318,14 @@ export default function StudentDetails() {
             }
             return null;
         };
-    
+
         const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGrade);
 
         // Calculate the percentage compared to the highest mark
         let gradeComparisonPercentage = 'N/A';
         if (enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined &&
             highestGrade !== null && highestGrade !== undefined && highestGrade !== 0) {
-            gradeComparisonPercentage = ((enrollment.calculated_final_grade / highestGrade) * 100).toFixed(1) + '% of the highest grade in the course.';
+            gradeComparisonPercentage = ((enrollment.calculated_final_grade / highestGrade) * 100).toFixed(1) + '% of the highest grade in the course';
         }
     
         console.log("Course Offering Code:", enrollment.course_offering_code);
@@ -285,7 +359,7 @@ export default function StudentDetails() {
             // }
         }
         console.log(`Course: ${enrollment.Course_offering?.Course?.course_name}, Attendance Flag Color: ${attendanceFlagColor}`);
-    
+
         return (
             <div className="mt-4 print:mt-6 print:p-4 print:bg-white print:leading-relaxed print:break-inside-avoid">
                 <h2 className="text-xl font-semibold mb-2 print:text-2xl">{enrollment.Course_offering?.Course?.course_name}</h2>
@@ -312,7 +386,7 @@ export default function StudentDetails() {
                 ) : (
                     <p className="mt-4 text-gray-600 print:text-black">No grade items available for this course.</p>
                 )}
-    
+
                 {/* Collapsible Section for Attendance */}
                 {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
                     <CollapsibleSection title="View Attendance Trend" defaultOpen={false} flagColor={attendanceFlagColor}>
@@ -338,7 +412,11 @@ export default function StudentDetails() {
     //#region summary tab content
     const summaryContent = (
         <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8">
-
+            <div className="col-span-full flex justify-center mt-4">
+                <button onClick={openReportPopup} disabled={isAIReportLoading || !studentData?.org_defined_id}>
+                    Generate Report
+                </button>
+            </div>
             {/* Course Grade Summary (Table/List) */}
             <div className="p-4 border rounded-lg shadow-md bg-white">
                 <h2 className="text-xl font-semibold mb-4 text-center">Course Grade Summary</h2>
@@ -395,9 +473,7 @@ export default function StudentDetails() {
     //#region tabStudentNotes content
     const tabStudentNotes = (
         <div>
-
             <StudentNotesTable selectedStudentId={id}></StudentNotesTable>
-            
         </div>
     );
     //#endregion    
@@ -409,7 +485,7 @@ export default function StudentDetails() {
         ...(enrolledCourses.map(enrollment => ({
             label: enrollment.Course_offering?.Course?.course_name || 'No Course Name',
             content: generateCourseTabContent(enrollment),
-        }))),        
+        }))),
     ];
     //#endregion
 
@@ -422,6 +498,14 @@ export default function StudentDetails() {
                     Student Details for {studentData.first_name} {studentData.last_name} (ID: {studentData.org_defined_id})
                 </h1>
                 <CustomTabs tabs={tabsData} />
+                
+                {isReportPopupVisible && (
+                    <AIReportPopup
+                        report={aiReport}
+                        isLoading={isAIReportLoading}
+                        error={aiReportError}
+                        onClose={closeReportPopup}/>
+                )}
             </div>
         </>
     );
