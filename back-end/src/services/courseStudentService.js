@@ -72,7 +72,10 @@ const getStudentsByOffering = async (course_offering_code) => {
                     },
                 },
                 Attendance_Item: {
-                    include: {
+                    select: {
+                        attendance_id: true,
+                        session_name: true,
+                        date_added: true,
                         Attendance_Status: {
                             select: {
                                 attendance_status_id: true,
@@ -83,7 +86,13 @@ const getStudentsByOffering = async (course_offering_code) => {
                     }
                 },
                 Grade_Item: {
-                    include: {
+                    select: {
+                        item_id: true,
+                        item_name: true,
+                        points: true,
+                        max_points: true,
+                        item_weight: true,
+                        date_added: true,
                         Grade_Category: {
                             select: {
                                 category_id: true,
