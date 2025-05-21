@@ -1,6 +1,5 @@
-import { faX } from "@fortawesome/free-solid-svg-icons";
+import { faX, faCloudArrowUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { CloudArrowUp, IconContext } from "@phosphor-icons/react";
 import React, { useState } from "react";
 import Swal from "sweetalert2";
 import Navbar from "../ui/NavBar";
@@ -265,7 +264,8 @@ export default function Csv() {
         if (lastResult && lastResult.uploadReport) {
           totals.course += lastResult.uploadReport.course || 0;
           totals.courseStudent += lastResult.uploadReport.courseStudent || 0;
-          totals.attendanceStatus += lastResult.uploadReport.attendanceStatus || 0;
+          totals.attendanceStatus +=
+            lastResult.uploadReport.attendanceStatus || 0;
           totals.gradeCategory += lastResult.uploadReport.gradeCategory || 0;
           totals.student += lastResult.uploadReport.student || 0;
         }
@@ -299,9 +299,15 @@ export default function Csv() {
     <strong>Total records added/removed:</strong>
     <ul>
       <li>Courses: ${uploadTotals.course + totals.course}</li>
-      <li>Course-Students links: ${uploadTotals.courseStudent + totals.courseStudent}</li>
-      <li>Attendance Status: ${uploadTotals.attendanceStatus + totals.attendanceStatus}</li>
-      <li>Grade Categories: ${uploadTotals.gradeCategory + totals.gradeCategory}</li>
+      <li>Course-Students links: ${
+        uploadTotals.courseStudent + totals.courseStudent
+      }</li>
+      <li>Attendance Status: ${
+        uploadTotals.attendanceStatus + totals.attendanceStatus
+      }</li>
+      <li>Grade Categories: ${
+        uploadTotals.gradeCategory + totals.gradeCategory
+      }</li>
       <li>Students: ${uploadTotals.student + totals.student}</li>
     </ul>
   </div>
@@ -345,18 +351,12 @@ export default function Csv() {
             onDrop={handleDrop}
             onDragOver={handleDragOver}
           >
-            <IconContext.Provider
-              value={{
-                color: "white",
-                size: 24,
-                weight: "regular",
-                mirrored: false,
-              }}
-            >
-              <div>
-                <CloudArrowUp className="flex items-center bg-[#1677FF] w-14 h-14 p-4 gap-1 rounded-full"></CloudArrowUp>
-              </div>
-            </IconContext.Provider>
+            <FontAwesomeIcon
+              icon={faCloudArrowUp}
+              size="2xl"
+              style={{ color: "#008efa" }}
+            />
+
             <div className="flex flex-col gap-6 items-center">
               <h1 className="text-center text-[#23272E] text-[38px] not-italic leading-[46px] text-wrap font-semibold tracking-tight">
                 Upload{" "}
