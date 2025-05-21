@@ -42,62 +42,22 @@ export default function FailingAttendanceReport({
           }
 
           const data = await response.json();
-          const attendanceItems = data?.data?.data[0]?.Attendance_Item || [];
 
-          // Fetch course_offering_code for each attendance item's enrollment_id
-          const attendanceByCourse = {};
-          for (const item of attendanceItems) {
-            const enrollmentId = item.enrollment_id;
-            const courseResponse = await fetch(
-              `http://localhost:3000/course-students/${enrollmentId}`,
-              {
-                method: "GET",
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                  "Content-Type": "application/json",
-                },
-              }
-            );
-
-            if (!courseResponse.ok) {
-              throw new Error(
-                `Failed to fetch course data for enrollment ${enrollmentId}`
-              );
+          for (const enrollment of data.data.data) {
+            const recentAttendance = enrollment.Attendance_Item.slice(-2);
+            if (recentAttendance.length <= 0) {
+              continue;
             }
 
-            const courseData = await courseResponse.json();
-            const courseCode = courseData?.data?.data?.course_offering_code;
+            // Check if there are 3 consecutive absences
+            const hasThreeConsecutiveAbsences = recentAttendance.every(
+              (attendance) => attendance.Attendance_Status.status_code === "A"
+            );
 
-            if (courseCode) {
-              if (!attendanceByCourse[courseCode]) {
-                attendanceByCourse[courseCode] = [];
-              }
-              attendanceByCourse[courseCode].push(item);
+            if (hasThreeConsecutiveAbsences) {
+              coursesWithRecentAbsences.add(enrollment.course_offering_code);
             }
           }
-
-          // Process each course's attendance items
-          Object.values(attendanceByCourse).forEach((items) => {
-            // Sort attendance items by date_added in descending order
-            const sortedItems = items.sort(
-              (a, b) => new Date(b.date_added) - new Date(a.date_added)
-            );
-
-            // Get the most recent 3 attendance items
-            const recentItems = sortedItems.slice(0, 3);
-
-            // Check for absences (status code "A") in the recent attendance items
-            recentItems.forEach((item) => {
-              if (item.Attendance_Status?.status_code === "A") {
-                const courseOfferingCode = Object.keys(attendanceByCourse).find(
-                  (key) => attendanceByCourse[key].includes(item)
-                );
-                if (courseOfferingCode) {
-                  coursesWithRecentAbsences.add(courseOfferingCode);
-                }
-              }
-            });
-          });
         }
 
         // Filter out archived courses
@@ -109,6 +69,8 @@ export default function FailingAttendanceReport({
             return course && course.archived === false;
           }
         );
+
+        console.log("Filtered courses:", filteredCourses);
 
         setFailingAttendanceCourses(filteredCourses);
       } catch (error) {
