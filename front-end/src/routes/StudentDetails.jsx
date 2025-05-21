@@ -29,15 +29,13 @@ export default function StudentDetails() {
 
     //#endregion
 
-    console.log("Location object in StudentDetails:", location);
-    console.log("Student Data: ", studentData);
-    console.log("Student ID from URL: ", id);
-
     //#region Fetching Student and Course Data
     useEffect(() => {
         //#region fetch student details based on student ID
         const fetchStudentDetails = async () => {
-            if (!id || studentData) return;
+            if (!id || studentData) {
+                return;
+            }
 
             setLoadingStudent(true);
             setErrorStudent(null);
@@ -46,7 +44,6 @@ export default function StudentDetails() {
                 if (!token) {
                     throw new Error("No authentication token found");
                 }
-
                 const response = await fetch(`http://localhost:3000/students/${id}`, {
                     method: "GET",
                     headers: {
@@ -57,14 +54,12 @@ export default function StudentDetails() {
 
                 if (!response.ok) {
                     const errorText = await response.text();
-                    console.error("Fetch Error Body:", errorText);
                     throw new Error(`Failed to fetch student details: Status ${response.status}`);
                 }
 
                 const data = await response.json();
                 setStudentData(data.data);
             } catch (error) {
-                console.error("Error fetching student details:", error);
                 setErrorStudent(error.message);
             } finally {
                 setLoadingStudent(false);
@@ -74,17 +69,18 @@ export default function StudentDetails() {
 
         //#region fetch enrolled courses based on student ID
         const fetchEnrolledCourses = async () => {
-            if (!id) return;
+            if (!id) {
+                return;
+            }
 
             setLoadingCourses(true);
             setErrorCourses(null);
-            setApiEndpointBuilding(false);
+            setApiEndpointBuilding(false); //Reset this
             try {
                 const token = sessionStorage.getItem("authToken");
                 if (!token) {
                     throw new Error("No authentication token found");
                 }
-
                 const response = await fetch(`http://localhost:3000/course-students/student/${id}`, {
                     method: "GET",
                     headers: {
@@ -98,7 +94,6 @@ export default function StudentDetails() {
                         setApiEndpointBuilding(true);
                     } else {
                         const errorText = await response.text();
-                        console.error("Error fetching enrolled courses:", errorText);
                         throw new Error(`Failed to fetch enrolled courses: Status ${response.status}`);
                     }
                 } else {
@@ -108,12 +103,10 @@ export default function StudentDetails() {
                     } else if (Array.isArray(data.data)) {
                         setEnrolledCourses(data.data);
                     } else {
-                        console.warn("Unexpected data structure for enrolled courses:", data);
                         setEnrolledCourses([]);
                     }
                 }
             } catch (error) {
-                console.error("Error fetching enrolled courses:", error);
                 setErrorCourses(error.message);
             } finally {
                 setLoadingCourses(false);
@@ -130,7 +123,6 @@ export default function StudentDetails() {
     const fetchHighestGradeForCourse = useCallback(async (courseOfferingCode) => {
         const token = sessionStorage.getItem("authToken");
         if (!token) {
-            console.error("No authentication token found");
             return null;
         }
         try {
@@ -143,13 +135,11 @@ export default function StudentDetails() {
             });
             if (!response.ok) {
                 const errorText = await response.text();
-                console.error(`Error fetching highest grade for ${courseOfferingCode}:`, errorText);
                 return null;
             }
             const data = await response.json();
             return data?.data?.highest_calculated_final_grade;
         } catch (error) {
-            console.error(`Error fetching highest grade for ${courseOfferingCode}:`, error);
             return null;
         }
     }, []);
@@ -165,7 +155,6 @@ export default function StudentDetails() {
                     }
                 }
                 setHighestGrades(grades);
-                console.log("Fetched highest grades:", grades);
             }
         };
 
@@ -180,32 +169,40 @@ export default function StudentDetails() {
         setAiReportError(null);
         setAiReport(null); // Clear previous report
 
+        if (!studentData?.org_defined_id) {
+            setAiReportError("Student ID not available for AI report generation.");
+            setIsAIReportLoading(false);
+            return;
+        }
+
         try {
             const token = sessionStorage.getItem("authToken");
             if (!token) {
-                throw new Error("No authentication token found");
+                throw new Error("No authentication token found for AI report.");
             }
-            const response = await fetch(`/askAI/${studentData.org_defined_id}`, { // Use studentData.org_defined_id
+            const apiUrl = `http://localhost:3000/askAI/student/${studentData.org_defined_id}`;
+            const response = await fetch(apiUrl, {
                 method: "GET",
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "application/json",
                 },
             });
+
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.message || 'Failed to fetch AI report');
+                throw new Error(errorData.message || `Failed to fetch AI report: Status ${response.status}`);
             }
+
             const data = await response.json();
             setAiReport(data.data);
         } catch (error) {
-            console.error('Error fetching AI report:', error);
             setAiReportError(error.message);
         } finally {
             setIsAIReportLoading(false);
         }
-      }, [studentData?.org_defined_id]); //Dependency on studentData to ensure org_defined_id is available
-    //#endregion
+    }, [studentData?.org_defined_id]); //Dependency on studentData to ensure org_defined_id is available
+
     //#region Loading and Error Handling
     if (loadingStudent || loadingCourses) {
         return <div>Loading...</div>;
@@ -226,44 +223,46 @@ export default function StudentDetails() {
             </>
         );
     }
-    //#endregion
 
-    //#region Report Popup Functions
-    //open and close the report popup
+    //functions to open and close the report popup
     const openReportPopup = () => {
         setIsReportPopupVisible(true);
         fetchAIReport();
     };
     const closeReportPopup = () => {
         setIsReportPopupVisible(false);
+        setAiReport(null); // Clear report content on close
+        setAiReportError(null); // Clear any errors on close
     };
     //#endregion
 
-    //#region Report Popup
-    const AIReportPopup = ({ report, isLoading, error, onClose }) => (
-        <div
-            style={{
-                position: 'fixed',
-                top: '50%',
-                eft: '50%',
-                transform: 'translate(-50%, -50%)',
-                backgroundColor: 'white',
-                padding: '20px',
-                border: '1px solid #ccc',
-                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
-                zIndex: 1000,
-                width: '80%',
-                maxWidth: '600px',
-                maxHeight: '80vh', // Add max height for scrollable content
-                overflowY: 'auto',
-            }}>
-            <h3>AI Generated Report:</h3>
-            {isLoading && <p>Loading AI Report...</p>}
-            {error && <p style={{ color: 'red' }}>Error: {error}</p>}
-            {report && <pre style={{ whiteSpace: 'pre-wrap' }}>{report}</pre>}
-            <button onClick={onClose}>Close</button>
-        </div>
-    );
+    //#region Report Popup Component (defined inline)
+    const AIReportPopup = ({ report, isLoading, error, onClose }) => {
+        return (
+            <div
+                style={{
+                    position: 'fixed',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    backgroundColor: 'white',
+                    padding: '20px',
+                    border: '1px solid #ccc',
+                    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
+                    zIndex: 1000,
+                    width: '80%',
+                    maxWidth: '600px',
+                    maxHeight: '80vh', // Add max height for scrollable content
+                    overflowY: 'auto',
+                }}>
+                <h3>AI Generated Report:</h3>
+                {isLoading && <p>Loading AI Report...</p>}
+                {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+                {report && <pre style={{ whiteSpace: 'pre-wrap' }}>{report}</pre>}
+                <button onClick={onClose}>Close</button>
+            </div>
+        );
+    };
     //#endregion
 
     //#region Data Processing for Summary Tab
@@ -291,8 +290,6 @@ export default function StudentDetails() {
 
     //#region Content for course tabs
     const generateCourseTabContent = (enrollment) => {
-        console.log("Individual enrollment object:", enrollment);
-
         //group grade items by category
         //Ensure enrollment.Grade_Item is an array before calling reduce
         const gradesByCategory = (enrollment.Grade_Item || []).reduce((acc, item) => {
@@ -327,13 +324,7 @@ export default function StudentDetails() {
             highestGrade !== null && highestGrade !== undefined && highestGrade !== 0) {
             gradeComparisonPercentage = ((enrollment.calculated_final_grade / highestGrade) * 100).toFixed(1) + '% of the highest grade in the course';
         }
-    
-        console.log("Course Offering Code:", enrollment.course_offering_code);
-        console.log("Student Grade:", enrollment.calculated_final_grade);
-        console.log("Highest Grade:", highestGrade);
-        console.log("Grade Flag Color:", flagColor);
-        console.log("Grade Comparison Percentage:", gradeComparisonPercentage);
-    
+
         //Attendance Flagging Logic (based on most recent 3 records)
         let attendanceFlagColor = null;
         if (enrollment.Attendance_Item && enrollment.Attendance_Item.length >= 2) {
@@ -354,11 +345,7 @@ export default function StudentDetails() {
             } else if (absentCount === 2) {
                 attendanceFlagColor = '#FFB74D';  //Orange: Exactly two absences
             }
-            //  else if (absentCount === 1) { // Removed: do not need a case for 1 absence.
-            //     attendanceFlagColor = null;  //No flag for only one absence
-            // }
         }
-        console.log(`Course: ${enrollment.Course_offering?.Course?.course_name}, Attendance Flag Color: ${attendanceFlagColor}`);
 
         return (
             <div className="mt-4">
@@ -370,7 +357,7 @@ export default function StudentDetails() {
                     Final Grade: {enrollment.calculated_final_grade || 'N/A'}
                     {highestGrade !== null && highestGrade !== undefined && highestGrade !== 0 && enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined && ` (${gradeComparisonPercentage})`}
                 </p>
-    
+
                 {/* Collapsible Section for Grades */}
                 {Object.entries(gradesByCategory).length > 0 ? (
                     <CollapsibleSection title="View Grade Breakdown by Category" defaultOpen={false} flagColor={flagColor}>
@@ -495,16 +482,16 @@ export default function StudentDetails() {
             <Navbar />
             <div className="container mx-auto p-4">
                 <h1 className="text-2xl font-bold mb-4">
-                    Student Details for {studentData.first_name} {studentData.last_name} (ID: {studentData.org_defined_id})
+                    Student Details for {studentData?.first_name} {studentData?.last_name} (ID: {studentData?.org_defined_id})
                 </h1>
                 <CustomTabs tabs={tabsData} />
-                
+
                 {isReportPopupVisible && (
                     <AIReportPopup
                         report={aiReport}
                         isLoading={isAIReportLoading}
                         error={aiReportError}
-                        onClose={closeReportPopup}/>
+                        onClose={closeReportPopup} />
                 )}
             </div>
         </>
