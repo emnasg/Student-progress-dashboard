@@ -347,9 +347,15 @@ export default function StudentNotesTable({ selectedStudentId }) {
             />
 
 
-            <div className="flex-1 notes-table">
+            <div className="flex-1 notes-table print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
                 {selectedStudentId ? (
-                    <div className="p-4 min-h-[200px]">
+                    <div className="p-4 min-h-[200px] print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                        {/* Print-only header for notes section */}
+                        <h2 className="hidden print:block print:font-bold print:text-lg print:mb-2">
+                            {isAddingNewNote ? `New Note for: ${selectedStudentId}`
+                                : isEditingNote ? `Edit Note for: ${selectedStudentId}`
+                                    : `Notes for:  ${selectedStudentId}`}
+                        </h2>
                         <div className="flex justify-between items-center mb-4">
                             <h2 className="text-xl font-bold">
                                 {isAddingNewNote ? `New Note for: ${selectedStudentId}`
@@ -430,9 +436,9 @@ export default function StudentNotesTable({ selectedStudentId }) {
                         ) : (
                             // Notes List
                             allStudentNotes.length > 0 ? (
-                                <ul className="list-none p-0 space-y-4 max-h-[70vh] overflow-y-auto">
+                                <ul className="list-none p-0 space-y-4 max-h-[70vh] overflow-y-auto print:max-h-full print:overflow-visible print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
                                     {allStudentNotes.map((note) => (
-                                        <li key={note.note_id} className="p-4 border border-blue-500 rounded-lg bg-gray-50 hover:shadow-md transition-shadow">
+                                        <li key={note.note_id} className="p-4 border border-blue-500 rounded-lg bg-gray-50 hover:shadow-md transition-shadow print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
                                             <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: note.text }} />
                                             <div className="text-sm mt-3 space-y-1 text-gray-700">
                                                 <p><strong>Course:</strong>&nbsp; {getCourseDisplayName(note.course_offering_code)}</p>

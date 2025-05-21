@@ -374,9 +374,9 @@ export default function StudentDetails() {
                 {/* Collapsible Section for Grades */}
                 {Object.entries(gradesByCategory).length > 0 ? (
                     <CollapsibleSection title="View Grade Breakdown by Category" defaultOpen={false} flagColor={flagColor}>
-                        <div className="mt-4 print:mt-6">
+                        <div className="mt-4 print:mt-6 print:p-4 print:bg-white print:leading-relaxed print:break-inside-avoid">
                             {Object.entries(gradesByCategory).map(([categoryName, items]) => (
-                                <div key={categoryName} className="mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid">
+                                <div key={categoryName} className="mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
                                     {/* GradeCategoryChart for each category */}
                                     <GradeCategoryChart categoryItems={items} categoryName={categoryName} />
                                 </div>
@@ -391,11 +391,11 @@ export default function StudentDetails() {
                 {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
                     <CollapsibleSection title="View Attendance Trend" defaultOpen={false} flagColor={attendanceFlagColor}>
                         {/* This div wraps the attendance charts */}
-                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid">
+                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
                             <h3 className="text-lg font-semibold mb-2 text-center print:text-xl">Attendance Trend Chart</h3>
                             <AttendanceTrendChart attendanceItems={enrollment.Attendance_Item} />
                         </div>
-                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid">
+                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
                             <h3 className="text-lg font-semibold mb-2 text-center print:text-xl">Attendance Distribution</h3>
                             {/* Pie Chart for Attendance */}
                             <AttendancePieChart attendanceItems={enrollment.Attendance_Item} />
@@ -411,18 +411,18 @@ export default function StudentDetails() {
 
     //#region summary tab content
     const summaryContent = (
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="col-span-full flex justify-center mt-4">
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8 print:gap-4 print:mt-2 print:p-2 print:bg-white print:leading-relaxed">
+            <div className="col-span-full flex justify-center mt-4 print:mt-2">
                 <button onClick={openReportPopup} disabled={isAIReportLoading || !studentData?.org_defined_id}>
                     Generate Report
                 </button>
             </div>
             {/* Course Grade Summary (Table/List) */}
-            <div className="p-4 border rounded-lg shadow-md bg-white">
-                <h2 className="text-xl font-semibold mb-4 text-center">Course Grade Summary</h2>
+            <div className="p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                <h2 className="text-xl font-semibold mb-4 text-center print:text-lg">Course Grade Summary</h2>
                 {enrolledCourses.length > 0 ? (
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full bg-white">
+                    <div className="overflow-x-auto print:overflow-visible">
+                        <table className="min-w-full bg-white print:w-full print:text-xs">
                             <thead>
                                 <tr>
                                     <th className="py-2 px-4 border-b text-left">Course Name</th>
@@ -448,8 +448,8 @@ export default function StudentDetails() {
             </div>
 
             {/* Final Grade Comparison (Chart) */}
-            <div className="p-4 border rounded-lg shadow-md bg-white col-span-full md:col-span-2">
-                <h2 className="text-xl font-semibold mb-4 text-center">Final Grade Comparison</h2>
+            <div className="p-4 border rounded-lg shadow-md bg-white col-span-full md:col-span-2 print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                <h2 className="text-xl font-semibold mb-4 text-center print:text-lg">Final Grade Comparison</h2>
                 {enrolledCourses.length > 0 ? (
                     <GradeComparisonChart enrolledCourses={enrolledCourses} />
                 ) : (
@@ -458,8 +458,8 @@ export default function StudentDetails() {
             </div>
 
             {/* Attendance Comparison (Line Chart) */}
-            <div className="p-4 border rounded-lg shadow-md bg-white col-span-full">
-                <h2 className="text-xl font-semibold mb-4 text-center">Attendance Trend Comparison</h2>
+            <div className="p-4 border rounded-lg shadow-md bg-white col-span-full print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                <h2 className="text-xl font-semibold mb-4 text-center print:text-lg">Attendance Trend Comparison</h2>
                 {enrolledCourses.length > 0 ? (
                     <AttendanceComparisonChart enrolledCourses={enrolledCourses} />
                 ) : (
