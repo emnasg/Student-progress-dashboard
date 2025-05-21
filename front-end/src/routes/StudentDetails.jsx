@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import AttendanceTrendChart from '../ui/AttendanceChart';
 import AttendanceComparisonChart from '../ui/AttendanceComparisonChart';
+import AttendancePieChart from '../ui/AttendancePieChart';
 import CollapsibleSection from '../ui/CollapsibleSection';
 import CustomTabs from '../ui/CustomTabs';
 import GradeCategoryChart from '../ui/GradeCategoryChart';
 import GradeComparisonChart from '../ui/GradeComparisonChart';
 import Navbar from "../ui/NavBar";
+import StudentNotesTable from '../ui/StudentNotesTable';
 
 export default function StudentDetails() {
     //#region Hooks and States
@@ -20,6 +22,10 @@ export default function StudentDetails() {
     const [errorStudent, setErrorStudent] = useState(null);
     const [apiEndpointBuilding, setApiEndpointBuilding] = useState(false);
     const [highestGrades, setHighestGrades] = useState({});
+    const [isReportPopupVisible, setIsReportPopupVisible] = useState(false);
+    const [aiReport, setAiReport] = useState(null);
+    const [isAIReportLoading, setIsAIReportLoading] = useState(false);
+    const [aiReportError, setAiReportError] = useState(null);
 
     //#endregion
 
@@ -168,6 +174,38 @@ export default function StudentDetails() {
 
     //#endregion
 
+    //#region AI Report Generation
+    const fetchAIReport = useCallback(async () => {
+        setIsAIReportLoading(true);
+        setAiReportError(null);
+        setAiReport(null); // Clear previous report
+
+        try {
+            const token = sessionStorage.getItem("authToken");
+            if (!token) {
+                throw new Error("No authentication token found");
+            }
+            const response = await fetch(`/askAI/${studentData.org_defined_id}`, { // Use studentData.org_defined_id
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || 'Failed to fetch AI report');
+            }
+            const data = await response.json();
+            setAiReport(data.data);
+        } catch (error) {
+            console.error('Error fetching AI report:', error);
+            setAiReportError(error.message);
+        } finally {
+            setIsAIReportLoading(false);
+        }
+      }, [studentData?.org_defined_id]); //Dependency on studentData to ensure org_defined_id is available
+    //#endregion
     //#region Loading and Error Handling
     if (loadingStudent || loadingCourses) {
         return <div>Loading...</div>;
@@ -190,19 +228,71 @@ export default function StudentDetails() {
     }
     //#endregion
 
+    //#region Report Popup Functions
+    //open and close the report popup
+    const openReportPopup = () => {
+        setIsReportPopupVisible(true);
+        fetchAIReport();
+    };
+    const closeReportPopup = () => {
+        setIsReportPopupVisible(false);
+    };
+    //#endregion
+
+    //#region Report Popup
+    const AIReportPopup = ({ report, isLoading, error, onClose }) => (
+        <div
+            style={{
+                position: 'fixed',
+                top: '50%',
+                eft: '50%',
+                transform: 'translate(-50%, -50%)',
+                backgroundColor: 'white',
+                padding: '20px',
+                border: '1px solid #ccc',
+                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
+                zIndex: 1000,
+                width: '80%',
+                maxWidth: '600px',
+                maxHeight: '80vh', // Add max height for scrollable content
+                overflowY: 'auto',
+            }}>
+            <h3>AI Generated Report:</h3>
+            {isLoading && <p>Loading AI Report...</p>}
+            {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+            {report && <pre style={{ whiteSpace: 'pre-wrap' }}>{report}</pre>}
+            <button onClick={onClose}>Close</button>
+        </div>
+    );
+    //#endregion
+
     //#region Data Processing for Summary Tab
-    //Course Grade Summary (table format for clarity) - GradesData is now inside GradeComparisonChart
-    const courseGradeSummaryTable = enrolledCourses.map(enrollment => ({
-        course: enrollment.Course_offering?.Course?.course_name || 'N/A',
-        code: enrollment.Course_offering?.Course?.course_code || 'N/A',
-        grade: enrollment.calculated_final_grade || 'N/A',
-    }));
+    const courseGradeSummaryTable = enrolledCourses.map(enrollment => {
+        const highestGradeForCourse = highestGrades[enrollment.course_offering_code];
+        let gradePercentage = 'N/A';
+
+        if (
+            typeof enrollment.calculated_final_grade === 'number' &&
+            highestGradeForCourse !== null &&
+            highestGradeForCourse !== undefined &&
+            highestGradeForCourse !== 0
+        ) {
+            gradePercentage = ((enrollment.calculated_final_grade / highestGradeForCourse) * 100).toFixed(1) + '%';
+        }
+
+        return {
+            course: enrollment.Course_offering?.Course?.course_name || 'N/A',
+            code: enrollment.Course_offering?.Course?.course_code || 'N/A',
+            grade: enrollment.calculated_final_grade || 'N/A',
+            percentage: gradePercentage
+        };
+    });
     //#endregion
 
     //#region Content for course tabs
     const generateCourseTabContent = (enrollment) => {
         console.log("Individual enrollment object:", enrollment);
-    
+
         //group grade items by category
         //Ensure enrollment.Grade_Item is an array before calling reduce
         const gradesByCategory = (enrollment.Grade_Item || []).reduce((acc, item) => {
@@ -213,9 +303,9 @@ export default function StudentDetails() {
             acc[categoryName].push(item);
             return acc;
         }, {});
-    
+
         const highestGrade = highestGrades[enrollment.course_offering_code];
-    
+
         const determineGradeFlagColor = (studentGrade, highestGrade) => {
             if (highestGrade === null || highestGrade === undefined) {
                 return null;
@@ -228,47 +318,58 @@ export default function StudentDetails() {
             }
             return null;
         };
-    
+
         const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGrade);
+
+        // Calculate the percentage compared to the highest mark
+        let gradeComparisonPercentage = 'N/A';
+        if (enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined &&
+            highestGrade !== null && highestGrade !== undefined && highestGrade !== 0) {
+            gradeComparisonPercentage = ((enrollment.calculated_final_grade / highestGrade) * 100).toFixed(1) + '% of the highest grade in the course';
+        }
     
         console.log("Course Offering Code:", enrollment.course_offering_code);
         console.log("Student Grade:", enrollment.calculated_final_grade);
         console.log("Highest Grade:", highestGrade);
         console.log("Grade Flag Color:", flagColor);
+        console.log("Grade Comparison Percentage:", gradeComparisonPercentage);
     
         //Attendance Flagging Logic (based on most recent 3 records)
         let attendanceFlagColor = null;
         if (enrollment.Attendance_Item && enrollment.Attendance_Item.length >= 2) {
-            //Sort attendance items by date (assuming they have a date or a logical order)
+            //Sort attendance items by date
             const sortedAttendance = [...enrollment.Attendance_Item].reverse();
-
             const recentThree = sortedAttendance.slice(0, 3);
-
-            // Helper function to safely access status and check for 'A'
             const isAbsent = (item) => item?.Attendance_Status?.status_code === 'A';
 
-            if (recentThree.length >= 1 && isAbsent(recentThree[0])) {
-                if (recentThree.length >= 2 && isAbsent(recentThree[1])) {
-                    if (recentThree.length >= 3 && isAbsent(recentThree[2])) {
-                        attendanceFlagColor = '#E57373'; // Red: A + A + A
-                    } else {
-                        attendanceFlagColor = '#FFB74D'; // Orange: P + A + A (P is not A)
-                    }
-                } else {
-                    attendanceFlagColor = '#FFB74D'; // Orange: X + A (X is not A)
+            let absentCount = 0;
+            for (let i = 0; i < Math.min(recentThree.length, 3); i++) {
+                if (isAbsent(recentThree[i])) {
+                    absentCount++;
                 }
             }
+
+            if (absentCount === 3) {
+                attendanceFlagColor = '#E57373';  //Red: A + A + A
+            } else if (absentCount === 2) {
+                attendanceFlagColor = '#FFB74D';  //Orange: Exactly two absences
+            }
+            //  else if (absentCount === 1) { // Removed: do not need a case for 1 absence.
+            //     attendanceFlagColor = null;  //No flag for only one absence
+            // }
         }
-    
         console.log(`Course: ${enrollment.Course_offering?.Course?.course_name}, Attendance Flag Color: ${attendanceFlagColor}`);
-    
+
         return (
             <div className="mt-4">
                 <h2 className="text-xl font-semibold mb-2">{enrollment.Course_offering?.Course?.course_name}</h2>
                 <p>Course Code: {enrollment.Course_offering?.Course?.course_code}</p>
                 <p>Offering Code: {enrollment.course_offering_code}</p>
                 <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
-                <p className="font-bold mt-5 text-lg">Final Grade: {enrollment.calculated_final_grade || 'N/A'}</p>
+                <p className="font-bold mt-5 text-lg">
+                    Final Grade: {enrollment.calculated_final_grade || 'N/A'}
+                    {highestGrade !== null && highestGrade !== undefined && highestGrade !== 0 && enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined && ` (${gradeComparisonPercentage})`}
+                </p>
     
                 {/* Collapsible Section for Grades */}
                 {Object.entries(gradesByCategory).length > 0 ? (
@@ -285,27 +386,20 @@ export default function StudentDetails() {
                 ) : (
                     <p className="mt-4 text-gray-600">No grade items available for this course.</p>
                 )}
-    
+
                 {/* Collapsible Section for Attendance */}
                 {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
                     <CollapsibleSection title="View Attendance Trend" defaultOpen={false} flagColor={attendanceFlagColor}>
-                        {/* This div wraps the attendance chart when opened */}
+                        {/* This div wraps the attendance charts */}
                         <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
+                            <h3 className="text-lg font-semibold mb-2 text-center">Attendance Trend Chart</h3>
                             <AttendanceTrendChart attendanceItems={enrollment.Attendance_Item} />
                         </div>
-                        {/* attendance list, remove if not needed */}
-                        {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 && (
-                            <div className="mt-6">
-                                <h3 className="text-lg font-semibold mb-2">Attendance List</h3>
-                                <ul className="list-disc pl-5">
-                                    {enrollment.Attendance_Item.map(attendance => (
-                                        <li key={attendance.attendance_id} className="mb-1 text-gray-700">
-                                            Session: <span className="font-medium">{attendance.session_name || 'N/A'}</span>, Status: <span className={`font-bold ${attendance.Attendance_Status?.status_code === 'P' ? 'text-green-600' : 'text-red-600'}`}>{attendance.Attendance_Status?.status_code || 'N/A'}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
+                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
+                            <h3 className="text-lg font-semibold mb-2 text-center">Attendance Distribution</h3>
+                            {/* Pie Chart for Attendance */}
+                            <AttendancePieChart attendanceItems={enrollment.Attendance_Item} />
+                        </div>
                     </CollapsibleSection>
                 ) : (
                     <p className="mt-6 text-gray-600">No attendance data available for this course.</p>
@@ -318,7 +412,11 @@ export default function StudentDetails() {
     //#region summary tab content
     const summaryContent = (
         <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8">
-
+            <div className="col-span-full flex justify-center mt-4">
+                <button onClick={openReportPopup} disabled={isAIReportLoading || !studentData?.org_defined_id}>
+                    Generate Report
+                </button>
+            </div>
             {/* Course Grade Summary (Table/List) */}
             <div className="p-4 border rounded-lg shadow-md bg-white">
                 <h2 className="text-xl font-semibold mb-4 text-center">Course Grade Summary</h2>
@@ -335,7 +433,10 @@ export default function StudentDetails() {
                                 {courseGradeSummaryTable.map((item, index) => (
                                     <tr key={index}>
                                         <td className="py-2 px-4 border-b">{item.course}</td>
-                                        <td className="py-2 px-4 border-b">{item.grade}</td>
+                                        <td className="py-2 px-4 border-b">
+                                            {item.grade}
+                                            {item.percentage && item.percentage !== 'N/A' && ` (${item.percentage})`}
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -369,9 +470,18 @@ export default function StudentDetails() {
     );
     //#endregion
 
+    //#region tabStudentNotes content
+    const tabStudentNotes = (
+        <div>
+            <StudentNotesTable selectedStudentId={id}></StudentNotesTable>
+        </div>
+    );
+    //#endregion    
+
     //#region tab names
     const tabsData = [
         { label: 'Summary', content: summaryContent },
+        { label: 'Notes', content: tabStudentNotes },
         ...(enrolledCourses.map(enrollment => ({
             label: enrollment.Course_offering?.Course?.course_name || 'No Course Name',
             content: generateCourseTabContent(enrollment),
@@ -388,6 +498,14 @@ export default function StudentDetails() {
                     Student Details for {studentData.first_name} {studentData.last_name} (ID: {studentData.org_defined_id})
                 </h1>
                 <CustomTabs tabs={tabsData} />
+                
+                {isReportPopupVisible && (
+                    <AIReportPopup
+                        report={aiReport}
+                        isLoading={isAIReportLoading}
+                        error={aiReportError}
+                        onClose={closeReportPopup}/>
+                )}
             </div>
         </>
     );

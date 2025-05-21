@@ -8,14 +8,16 @@ import 'react-toastify/dist/ReactToastify.css';
 
 export default function Students() {
   const location = useLocation();
-  const allStudentsData = location.state?.allStudents || [];
-  const allCoursesData = location.state?.allCourses || [];
+  //const allCoursesData = location.state?.allCourses || [];
 
-  // State for search term
+  // State for search term, pagination
   const [studentSearchTerm, setStudentSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const studentsPerPage = 12;
 
-  const [allStudents, setAllStudents] = useState(allStudentsData);
-  const [allCourses, setAllCourses] = useState(allCoursesData);     // course data won't be updated, could remove?
+  const [allStudents, setStudents] = useState([]);
+  const [allCourses, setCourseOfferings] = useState([]);
+  //const [allCourses, setAllCourses] = useState(allCoursesData);     // course data won't be updated, could remove?
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [selectStudentNotes, setSelectStudentNotes] = useState([]);
   const [selectedStudentName, setSelectedStudentName] = useState("");
@@ -31,18 +33,104 @@ export default function Students() {
   const [formCourse, setFormCourse] = useState("");
   const [formPrivate, setFormPrivate] = useState(false);
 
-  // Filter students based on the search term
-  const filteredStudents = allStudents.filter(
-    (student) =>
-      student.first_name
-        .toLowerCase()
-        .includes(studentSearchTerm.toLowerCase()) ||
-      student.last_name
-        .toLowerCase()
-        .includes(studentSearchTerm.toLowerCase()) ||
-      student.org_defined_id.toString().includes(studentSearchTerm)
-  );
+  // States for course filtering
+  const [selectedCourse, setSelectedCourse] = useState("");
 
+
+  // Fetch students from the API
+  useEffect(() => {
+    const fetchStudents = async () => {
+      try {
+        const token = sessionStorage.getItem("authToken");
+
+        if (!token) {
+          throw new Error("No authentication token found");
+        }
+
+        const response = await fetch("http://localhost:3000/students", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch students");
+        }
+
+        const data = await response.json();
+        setStudents(data.data);
+      } catch (error) {
+        console.error("Error fetching students:", error);
+      }
+    };
+
+    fetchStudents();
+  }, []);
+
+  // Fetch course offerings from the API
+  useEffect(() => {
+    const fetchCoursesWithNames = async () => {
+      try {
+        const token = sessionStorage.getItem("authToken");
+        const userId = sessionStorage.getItem("user_id");
+
+        if (!token) {
+          throw new Error("No authentication token found");
+        }
+
+        const response = await fetch("http://localhost:3000/course-offerings", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch course offerings");
+        }
+
+        const data = await response.json();
+        const filteredCourseOfferings = data.data.filter(
+          (course) => course.user_id == userId && !course.archived
+        );
+
+        setCourseOfferings(filteredCourseOfferings);
+      } catch (error) {
+        console.error("Error fetching courses with names:", error);
+      }
+    };
+
+    fetchCoursesWithNames();
+  }, []);
+
+  // Filter students based on the search term
+  const filteredStudents = allStudents.filter((student) => {
+    const matchesSearchTerm =
+      student.first_name.toLowerCase().includes(studentSearchTerm.toLowerCase()) ||
+      student.last_name.toLowerCase().includes(studentSearchTerm.toLowerCase()) ||
+      student.org_defined_id.toString().includes(studentSearchTerm);
+
+    const enrolledInNonArchivedCourse = student.enrollment_ids.some((enrollment) =>
+      allCourses.some(
+        (course) =>
+          course.course_offering_code === enrollment.course_offering_code &&
+          !course.archived
+      )
+    );
+
+    const matchesCourse =
+      !selectedCourse || // If no course is selected, include all students
+      student.enrollment_ids.some(
+        (enrollment) => enrollment.course_offering_code === selectedCourse
+      );
+
+    return matchesSearchTerm && matchesCourse && enrolledInNonArchivedCourse;
+  });
+
+  // sorting logic start
   const [sortConfig, setSortConfig] = useState({
     key: "lowest_grade",
     direction: "asc",
@@ -68,10 +156,33 @@ export default function Students() {
       return 0;
     })
 
+  // sorting logic end
+
+  // Pagination logic start
+  const indexOfLastStudent = currentPage * studentsPerPage;
+  const indexOfFirstStudent = indexOfLastStudent - studentsPerPage;
+  const currentStudents = sortedStudents.slice(
+    indexOfFirstStudent,
+    indexOfLastStudent
+  );
+
+  const totalPages = Math.ceil(sortedStudents.length / studentsPerPage);
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) setCurrentPage((prevPage) => prevPage + 1);
+  };
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) setCurrentPage((prevPage) => prevPage - 1);
+  };
+  // pagination end
+
   useEffect(() => {
     const fetchStudentNotes = async () => {
       try {
         const token = sessionStorage.getItem("authToken");
+        const currentUserId = Number(sessionStorage.getItem("user_id"));
+
         if (!token) {
           throw new Error("No authentication token found");
         }
@@ -89,8 +200,10 @@ export default function Students() {
         }
 
         const data = await response.json();
-        setAllStudentNotes(data.data);
-        //setAllStudentNotes([...sampleNotes, ...data.data]);
+        const notes = data.data
+          .filter(note => note.user_id === currentUserId)
+        setAllStudentNotes(notes);
+
       } catch (error) {
         console.error("Error fetching student notes:", error);
       }
@@ -111,13 +224,6 @@ export default function Students() {
       setSelectStudentNotes([]); // Clear notes if no student is selected
     }
   }, [selectedStudentId, allStudentNotes]);
-
-  useEffect(() => {
-    const sortedStudents = [...allStudentsData].sort((a, b) =>
-      a.last_name.localeCompare(b.last_name)
-    );
-    setAllStudents(sortedStudents);
-  }, [allStudentsData]);
 
   // Calculate note counts for each student using useMemo
   const studentNoteCounts = useMemo(() => {
@@ -190,7 +296,9 @@ export default function Students() {
         date_modified: now,
         user_id: 1, // grab current user's id
         student_id: selectedStudentId,
-        course_offering_code: formCourse,
+        //course_offering_code: formCourse,
+        //course_offering_code: formCourse ?? null, 
+        course_offering_code: formCourse?.trim() ? formCourse.trim() : null,
         attachments: null,
         private: formPrivate,
       };
@@ -232,8 +340,6 @@ export default function Students() {
       }
 
       const newNote = await response.json();
-      // console.log("newNote :" +  newNote.data);
-      // console.log("newNote.note_id :" +  newNote.data.note_id);
 
       setSelectStudentNotes(prevNotes => [...prevNotes, newNote.data]);
       setAllStudentNotes(prevNotes => [...prevNotes, newNote.data]);
@@ -353,6 +459,17 @@ export default function Students() {
     }
   };
 
+  const getCourseDisplayName = (courseOfferingCode) => {
+    if (!courseOfferingCode) return "General comment";
+
+    const course = allCourses.find(
+      (c) => c.course_offering_code === courseOfferingCode
+    );
+
+    if (!course) return courseOfferingCode; // fallback
+
+    return `${course.Course.course_name} – ${course.course_code} – ${course.course_offering_code}`;
+  };
 
   const formActive = isAddingNewNote || isEditingNote;
 
@@ -380,16 +497,35 @@ export default function Students() {
         <div className="flex flex-col md:flex-row gap-6">
 
           {/* Left Column – Students Table */}
-          <div className="flex-1">
+          <div className="flex-1 notes-table">
 
             {/* Search Bar */}
-            <input
-              type="text"
-              placeholder="Search students..."
-              value={studentSearchTerm}
-              onChange={(e) => setStudentSearchTerm(e.target.value)}
-              className="w-full mb-4 p-2 border border-gray-300 rounded"
-            />
+            <div className="flex items-center gap-4 mb-4">
+              {/* Search Bar */}
+              <input
+                type="text"
+                placeholder="Search students..."
+                value={studentSearchTerm}
+                onChange={(e) => setStudentSearchTerm(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded"
+              />
+
+              {/* Course Dropdown */}
+              <select
+                value={selectedCourse}
+                onChange={(e) => setSelectedCourse(e.target.value)}
+                className="p-2 border border-gray-300 rounded"
+              >
+                <option value="">All Courses</option>
+                {allCourses
+                  .filter((course) => !course.archived) // Filter out archived courses
+                  .map((course) => (
+                    <option key={course.course_offering_code} value={course.course_offering_code}>
+                      {course.course_offering_code} - {course.Course.course_name}: {course.course_code}
+                    </option>
+                  ))}
+              </select>
+            </div>
 
             <div className="overflow-x-auto">
               <table className="w-full border border-gray-300 border-collapse">
@@ -433,7 +569,7 @@ export default function Students() {
                 </thead>
                 <tbody>
 
-                  {sortedStudents.map((student) => {
+                  {currentStudents.map((student) => {
 
                     // Get the note count for the current student
                     const noteCount = studentNoteCounts.get(student.org_defined_id) || 0;
@@ -498,11 +634,36 @@ export default function Students() {
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Controls */}
+            <div className="flex justify-between items-center mt-4">
+              <button
+                onClick={handlePreviousPage}
+                disabled={currentPage === 1}
+                className={`px-4 py-2 border rounded ${currentPage === 1 ? "bg-gray-300 cursor-not-allowed" : "bg-blue-500 text-white"
+                  }`}
+              >
+                Previous
+              </button>
+              <span>
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                onClick={handleNextPage}
+                disabled={currentPage === totalPages}
+                className={`px-4 py-2 border rounded ${currentPage === totalPages ? "bg-gray-300 cursor-not-allowed" : "bg-blue-500 text-white"
+                  }`}
+              >
+                Next
+              </button>
+            </div>
+
+
           </div>
           {/* students table added end */}
 
           {/* Notes/Form Section (Right Column) */}
-          <div className="flex-1">
+          <div className="flex-1 notes-table">
             {selectedStudentId ? (
               <div className="p-4 min-h-[200px]">
                 <div className="flex justify-between items-center mb-4">
@@ -590,7 +751,7 @@ export default function Students() {
                         <li key={note.note_id} className="p-4 border border-blue-500 rounded-lg bg-gray-50 hover:shadow-md transition-shadow">
                           <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: note.text }} />
                           <div className="text-sm mt-3 space-y-1 text-gray-700">
-                            <p><strong>Course:</strong>&nbsp; {note.course_offering_code}</p>
+                            <p><strong>Course:</strong>&nbsp; {getCourseDisplayName(note.course_offering_code)}</p>
                             <p><strong>Added:</strong>&nbsp;  {new Date(note.date_added).toLocaleString()}</p>
                             <p><strong>Modified:</strong>&nbsp;  {new Date(note.date_modified).toLocaleString()}</p>
                             <p><strong>Private:</strong>&nbsp;  {note.private ? 'Yes' : 'No'}</p>

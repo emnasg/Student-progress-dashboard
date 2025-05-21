@@ -63,7 +63,7 @@ const AttendanceTrendChart = ({ attendanceItems }) => {
       return (
         <div className="custom-tooltip" style={{ backgroundColor: '#fff', padding: '10px', border: '1px solid #ccc' }}>
           <p className="label">{`Session: ${label}`}</p>
-          <p className="intro">{`Status: ${status === 'P' ? 'Present' : status === 'L' ? 'Late' : status === 'A' ? 'Absent' : status === 'AA' ? 'Authorized Absence' : status === 'CC' ? 'Course Canceled' : status === 'SD' ? 'Storm Day' : 'Unknown'}`}</p>
+          <p className="intro">{`Status: ${status === 'P' ? 'Present' : status === 'L' ? 'Late' : status === 'A' ? 'Absent' : status === 'AA' ? 'Authorized Absence' : status === 'CC' ? 'Class Canceled' : status === 'SD' ? 'Storm Day' : 'Unknown'}`}</p>
         </div>
       );
     }
