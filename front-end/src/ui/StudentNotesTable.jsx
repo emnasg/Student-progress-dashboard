@@ -7,6 +7,7 @@ export default function StudentNotesTable({ selectedStudentId }) {
 
     const [allStudentNotes, setAllStudentNotes] = useState([]);
     const [allCourses, setCourseOfferings] = useState([]);
+    const [allStudentCourses, setStudentCourses] = useState([]);
 
     // State for form mode
     const [isAddingNewNote, setIsAddingNewNote] = useState(false);
@@ -18,8 +19,6 @@ export default function StudentNotesTable({ selectedStudentId }) {
     const [formCourse, setFormCourse] = useState("");
     const [formPrivate, setFormPrivate] = useState(false);
     const [error, setError] = useState(null);
-
-    // console.log("selectedStudentId: " + selectedStudentId);
 
     useEffect(() => {
         const fetchStudentNotes = async () => {
@@ -60,7 +59,7 @@ export default function StudentNotesTable({ selectedStudentId }) {
 
     // Fetch course offerings from the API
     useEffect(() => {
-        const fetchCoursesWithNames = async () => {
+        const fetchStudentCourses = async () => {
             try {
                 const token = sessionStorage.getItem("authToken");
                 const userId = sessionStorage.getItem("user_id");
@@ -69,7 +68,7 @@ export default function StudentNotesTable({ selectedStudentId }) {
                     throw new Error("No authentication token found");
                 }
 
-                const response = await fetch("http://localhost:3000/course-offerings", {
+                const response = await fetch("http://localhost:3000/course-students/student/" + selectedStudentId, {
                     method: "GET",
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -82,17 +81,22 @@ export default function StudentNotesTable({ selectedStudentId }) {
                 }
 
                 const data = await response.json();
-                const filteredCourseOfferings = data.data.filter(
-                    (course) => course.user_id == userId && !course.archived
-                );
 
-                setCourseOfferings(filteredCourseOfferings);
+                const filteredStudentCourses = data.data.data
+                    .filter(item => item.Course_offering?.user_id == userId)
+                    .map(item => ({
+                        course_offering_code: item.course_offering_code,
+                        course_code: item.Course_offering.course_code,
+                        course_name: item.Course_offering.Course.course_name
+                    }));
+
+                setCourseOfferings(filteredStudentCourses);
             } catch (error) {
                 console.error("Error fetching courses with names:", error);
             }
         };
 
-        fetchCoursesWithNames();
+        fetchStudentCourses();
     }, []);
 
     if (error) return <div>Error: {error}</div>;
@@ -103,15 +107,6 @@ export default function StudentNotesTable({ selectedStudentId }) {
         setFormCourse("");
         setFormPrivate(false);
     };
-
-    // const handleSelectStudent = (studentId, firstName, lastName) => {
-    //     setSelectedStudentId(studentId);
-    //     setSelectedStudentName(`${firstName} ${lastName}`);
-    //     setIsAddingNewNote(false);
-    //     setIsEditingNote(false);
-    //     setCurrentEditingNoteId(null);
-    //     clearFormFields();
-    // };
 
     const handleShowNewNoteForm = () => {
         clearFormFields();
@@ -326,7 +321,7 @@ export default function StudentNotesTable({ selectedStudentId }) {
 
         if (!course) return courseOfferingCode; // fallback
 
-        return `${course.Course.course_name} – ${course.course_code} – ${course.course_offering_code}`;
+        return `${course.course_name} – ${course.course_code} – ${course.course_offering_code}`;
     };
 
     const formActive = isAddingNewNote || isEditingNote;
@@ -390,10 +385,9 @@ export default function StudentNotesTable({ selectedStudentId }) {
                                             General comment
                                         </option>
 
-                                        { /* TODO: filter courses for the selected student (enrollment_id from Course_Student) and by current user id */}
                                         {allCourses.map((course) => (
                                             <option key={course.course_offering_code} value={course.course_offering_code}>
-                                                {course.Course.course_name} - {course.course_code} - {course.course_offering_code} {/* Or course.name, or whatever your display property is */}
+                                                {course.course_name} - {course.course_code} - {course.course_offering_code} {/* Or course.name, or whatever your display property is */}
                                             </option>
                                         ))}
                                     </select>
