@@ -19,7 +19,3 @@ DELETE FROM sqlite_sequence WHERE name IN (
   'Student_Note', 'Attendance_Item', 'Attendance_Status', 'Grade_Item', 'Grade_Category',
   'Course_Student', 'Course_offering', 'Course', 'Upload_CSV_History'
 );
-
-UPDATE User
-SET email = 'michael.crocker@nscc.ca'
-WHERE user_id = 1;
