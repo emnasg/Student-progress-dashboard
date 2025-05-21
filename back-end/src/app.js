@@ -5,7 +5,6 @@ const { verifyAndRefreshToken } = require('./middleware/authMiddleware');
 const app = express();
 
 // Middleware
-app.use(express.json());
 app.use(cors());
 swaggerSetup(app);
 

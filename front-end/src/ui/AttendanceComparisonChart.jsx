@@ -25,22 +25,22 @@ const AttendanceComparisonChart = ({ enrolledCourses }) => {
         }
     };
 
-    // Define colors for each status dot
+    //colors for each status dot
     const getDotColor = (statusCode) => {
         switch (statusCode) {
-            case 'P': return '#4CAF50'; // Green for Present
-            case 'L': return '#fca903'; // Orange for Late
-            case 'A': return '#F44336'; // Red for Absent
-            case 'AA': return '#006cff'; // Blue for AA
-            case 'CC': return '#006cff'; // Blue for CC
-            case 'SD': return '#006cff'; // Blue for SD
-            default: return '#9E9E9E'; // Grey for unknown
+            case 'P': return '#4CAF50'; //Green for Present
+            case 'L': return '#fca903'; //Orange for Late
+            case 'A': return '#F44336'; //Red for Absent
+            case 'AA': return '#006cff'; //Blue for AA
+            case 'CC': return '#006cff'; //Blue for CC
+            case 'SD': return '#006cff'; //Blue for SD
+            default: return '#9E9E9E'; //Grey for unknown
         }
     };
 
     //colors for different course lines in the chart
     const lineColors = [
-        '#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#0088FE'
+        '#8884d8', '#05b547', '#b50472', '#ff7300', '#0088FE'
     ];
 
     // Initialize all lines as visible by default
@@ -134,7 +134,7 @@ const AttendanceComparisonChart = ({ enrolledCourses }) => {
 
     return (
         <div className="attendance-trend-chart-container w-full h-[450px]">
-            <h4 className="text-md font-semibold mb-2 text-center">Attendance Trend Comparison</h4>
+            
             <ResponsiveContainer>
                 <LineChart
                     data={chartData}
