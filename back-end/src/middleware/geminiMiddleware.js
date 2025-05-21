@@ -8,7 +8,6 @@ const askGemini = async(input) => {
     model: "gemini-2.0-flash",
     contents: input,
   });
-  console.log(response.text);
   return response.text;
 }
 
