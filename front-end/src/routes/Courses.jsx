@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import CustomTabs from '../ui/CustomTabs';
 import Navbar from "../ui/NavBar";
 
 const Courses = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const allCoursesFromState = location.state?.allCourses || [];
   const [courses, setCourses] = useState(allCoursesFromState);
 
@@ -52,10 +53,17 @@ const Courses = () => {
     ));
   };
 
-  const handleArchiveToggle = (courseOfferingCode, archived) => {
-    console.log(`Toggling archive for course ${courseOfferingCode} to ${!archived}`);
+  const handleArchive = (courseOfferingCode) => {
+    console.log(`Archiving course ${courseOfferingCode}`);
     setCourses(courses.map(course =>
-      course.course_offering_code === courseOfferingCode ? { ...course, archived: !archived } : course
+      course.course_offering_code === courseOfferingCode ? { ...course, archived: true } : course
+    ));
+  };
+
+  const handleUnarchive = (courseOfferingCode) => {
+    console.log(`Unarchiving course ${courseOfferingCode}`);
+    setCourses(courses.map(course =>
+      course.course_offering_code === courseOfferingCode ? { ...course, archived: false } : course
     ));
   };
 
@@ -66,18 +74,18 @@ const Courses = () => {
           key={course.course_offering_code}
           className={`p-4 rounded shadow border ${course.completed ? 'bg-gray-200 text-gray-500' : 'bg-white'}`}
         >
-          <h2 className="text-lg font-semibold">{course.course_name} ({course.course_code})</h2>
-          <p className="text-gray-600 mb-2">Offering Code: {course.course_offering_code}</p>
-          {!course.completed && (
+          <h2 className="text-lg font-semibold">
             <button
-              onClick={() => handleComplete(course.course_offering_code)}
-              className="px-4 py-1 mt-2 mr-2 text-white bg-green-500 rounded hover:bg-green-600"
+              onClick={() => navigate(`/course/${course.course_offering_code}`)}
+              className="text-blue-600 hover:underline"
             >
-              Mark as Complete
+              {course.Course?.course_name || course.course_name} ({course.course_code}-{course.course_offering_code})
             </button>
-          )}
+          </h2>
+          <p className="text-gray-600 mb-1">Instructor: {course.uploaded_by_name || 'Unknown'}</p>
+          <p className="text-gray-600 mb-1">Date Added: {course.date_added ? new Date(course.date_added).toLocaleDateString() : 'N/A'}</p>
           <button
-            onClick={() => handleArchiveToggle(course.course_offering_code, course.archived)}
+            onClick={() => handleArchive(course.course_offering_code)}
             className="px-4 py-1 mt-2 text-white bg-red-500 rounded hover:bg-red-600"
           >
             Archive
@@ -95,10 +103,13 @@ const Courses = () => {
           key={course.course_offering_code}
           className={`p-4 rounded shadow border bg-gray-100 text-gray-700`}
         >
-          <h2 className="text-lg font-semibold">{course.course_name} ({course.course_code})</h2>
-          <p className="text-gray-600 mb-2">Offering Code: {course.course_offering_code}</p>
+          <h2 className="text-lg font-semibold">
+            {course.Course?.course_name || course.course_name} ({course.course_code}-{course.course_offering_code})
+          </h2>
+          <p className="text-gray-600 mb-1">Instructor: {course.uploaded_by_name || 'Unknown'}</p>
+          <p className="text-gray-600 mb-1">Date Added: {course.date_added ? new Date(course.date_added).toLocaleDateString() : 'N/A'}</p>
           <button
-            onClick={() => handleArchiveToggle(course.course_offering_code, course.archived)}
+            onClick={() => handleUnarchive(course.course_offering_code)}
             className="px-4 py-1 mt-2 text-white bg-blue-500 rounded hover:bg-blue-600"
           >
             Unarchive
