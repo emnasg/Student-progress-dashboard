@@ -18,7 +18,18 @@ const getAttendanceStatus = async (attendanceStatusId) => {
   }
 };
 
+const addAttendanceStatus = async (attendanceStatus) => {
+  try {
+    return await prisma.attendance_Status.create({
+      status_code: attendanceStatus
+    });
+  } catch (error) {
+    throw new Error(`Failed to add attendance status: ${error}`);
+  }
+}
+
 module.exports = {
     getAllAttendanceStatuses,
     getAttendanceStatus,
+    addAttendanceStatus
 };

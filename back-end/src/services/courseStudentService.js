@@ -129,10 +129,23 @@ const getHighestFinalGrade = async (course_offering_code) => {
     }
 };
 
+const addCourseStudent = async (courseStudentObj) => {
+  try {
+    return await prisma.course_Student.create({
+        data: {
+          org_defined_id: courseStudentObj.formattedOrgId,
+          course_offering_code: courseStudentObj.course_offering_code,
+        },
+      });
+  } catch (error) {
+    throw new Error('Failed to create CSV History');
+  }
+};
 
 module.exports = {
     getCourseStudentById,
     getOfferingsByStudent,
     getStudentsByOffering,
     getHighestFinalGrade,
+    addCourseStudent,
 };
