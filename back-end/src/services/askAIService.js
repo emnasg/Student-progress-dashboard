@@ -85,8 +85,8 @@ const generateStudentReport = async (org_defined_id) => {
 
     const ai_report = await askGemini(ai_prompt)
 
-    console.log(ai_prompt)
-    console.log(ai_report)
+    // console.log(ai_prompt)
+    // console.log(ai_report)
 
     return ai_report
 
