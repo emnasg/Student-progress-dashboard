@@ -4,18 +4,19 @@ const prisma = require('../prismaClient');
 const striptags = require('striptags');
 
 const SUMMARY_PROMPTS = [
-  "Create a report titled 'Student Report' based on the following student's information. ",
-  "Create a section in the report for each course_offering_code, include course_code and course_name in its heading but not the course_offering_code. ",
-  "For each course section, provide Final Grade points(include '(% of highest grade)'). ",
-  "For each course section, provide Attendance, give percentage for Present(include '(# Present, # Late, # Absent)'). ",
-  "For each course section, create Details section, include details based on the following instructions: ",
-  "If there are attendance warnings, include a detail under the relevant course section. ",
-  "If there are grade warnings, include a detail under the relevant course section. ",
-  "If assignment information is provided, include a detail titled 'Student has not submitted or has received a 0 in the following deliverables:' make a sub-list that includes all assignment names provided. ",
-  "If notes are provided, list them in a Notes section after the Details section. Make sure they are in the relevant course section. If no course is provided with the note, include the note in a General Notes section after the course sections",
-  "If there are no other details, include the Details section but put a point for 'No Concerns",
-  "Provide no other details or explanations, only the report.",
+  "Create a report titled 'Student Report' based on the following student's information.",
+  "Create a section in the report for each course_offering_code, include 'course_code : course_name' in its heading but not the course_offering_code.",
+  "For each course section, provide Final Grade points including percent of highest grade. Format it like this example: 'Final Grade: 39.96 (74.6% of Highest Grade)'.",
+  "For each course section, provide Attendance, Format it like this example: 'Attendance: 81.25% Present (13 Present, 1 Late, 2 Absent)'.",
+  "For each course section, create Concerns section, include concerns based on the following instructions:",
+  "If there are attendance warnings, include only the warning as a detail under the relevant course section.",
+  "If there are grade warnings, include only the warning as a detail under the relevant course section.",
+  "If assignment information is provided, include a detail titled 'Student has not submitted or has received a 0 in the following deliverables:' make a sub-list that includes all assignment names provided.",
+  "If notes are provided, list them in a Notes section after the Concerns section. Make sure they are in the relevant course section. If no course is provided with the note, include the note in a General Notes section after the course sections.",
+  "If there are no other concerns, include the Concerns section but put a point for 'No Concerns'.",
+  "Provide no other concerns, details or explanations, only the report.",
   "Present it in an html div element.",
+  "If no data exists, do not create data, simply say NO DATA.",
 ];
 
 const ABSENT_COUNT_THRESHOLD = 2;
@@ -33,7 +34,7 @@ const generateStudentReport = async (org_defined_id) => {
     let ai_prompt = ``
 
     for (const prompt of SUMMARY_PROMPTS) {
-      ai_prompt += prompt;
+      ai_prompt += (prompt + " ");
     }
 
     let student_courses = await prisma.course_Student.findMany({
@@ -54,58 +55,63 @@ const generateStudentReport = async (org_defined_id) => {
           }
         },
       }
-
     })
     
     ai_prompt += JSON.stringify(student_courses, null, 1);
 
     for (const course_code of student_courses) {
       const course_record = await courseStudentService.getHighestFinalGrade(course_code.course_offering_code);
-      ai_prompt += JSON.stringify(course_record, null, 1);
+      course_record.warning = '';
 
       const grade_percentage = (course_code.calculated_final_grade / course_record.highest_calculated_final_grade) * 100;
     
-      if(grade_percentage < 75) {
-        ai_prompt += "Student's calculated final grade is less than 75% of the highest calculated final grade."
-      } else if (grade_percentage < 60) {
-        ai_prompt += "Student's calculated final grade is less than 60% of the highest calculated final grade."
+      if(grade_percentage < 60) {
+        course_record.warning = "Student's calculated final grade is less than 60% of the highest calculated final grade."
+      } else if (grade_percentage < 75) {
+        course_record.warning = "Student's calculated final grade is less than 75% of the highest calculated final grade."
       }
+
+      ai_prompt += JSON.stringify(course_record, null, 1);
     }
 
-    const attendance_records = await getAttendanceRecords(student_courses)
+    const attendance_data = await getAttendanceData(student_courses)
+    ai_prompt += JSON.stringify(attendance_data, null, 1);
 
-    ai_prompt += JSON.stringify(attendance_records, null, 1);
+    const student_note_data = await getStudentNotesData(org_defined_id)
+    ai_prompt += JSON.stringify(student_note_data, null, 1);
 
-    const student_notes = await prisma.Student_Note.findMany({
-      where: { student_id: org_defined_id },
-      select: {
-        text: true,
-        course_offering_code: true,
-      },
-    });
+    const grades_data = await getGradesData(student_courses)
+    ai_prompt += JSON.stringify(grades_data, null, 1);
 
-    for (const notes of student_notes) {
-      notes.text = striptags(notes.text)
-    }
+    const ai_report = await askGemini(ai_prompt)
 
-    ai_prompt += JSON.stringify(student_notes, null, 1);
+    console.log(ai_prompt)
+    console.log(ai_report)
 
-    const course_offering_grades = await getGradesForOfferings(student_courses)
-
-    ai_prompt += JSON.stringify(course_offering_grades, null, 1);
-
-    const report = await askGemini(ai_prompt)
-
-    // console.log(ai_prompt)
-    // console.log(report)
-    return report
+    return ai_report
 
   } catch (error) {
     throw new Error(`Failed to fetch AI response: ${error}`);
   }
 };
 
-const getGradesForOfferings = async (student_courses) => {
+const getStudentNotesData = async (org_defined_id) => {
+    const student_notes = await prisma.Student_Note.findMany({
+    where: { student_id: org_defined_id },
+    select: {
+      text: true,
+      course_offering_code: true,
+    },
+  });
+
+  for (const notes of student_notes) {
+    notes.text = striptags(notes.text)
+  }
+
+  return student_notes;
+}
+
+const getGradesData = async (student_courses) => {
   const course_offering_grades = {};
 
   for (const student_course_record of student_courses) {
@@ -179,7 +185,7 @@ const getGradesForOfferings = async (student_courses) => {
   return filtered_records;
 };
 
-const getAttendanceRecords = async (student_courses) => {
+const getAttendanceData = async (student_courses) => {
   const student_records = {};
 
   for (const student_course_record of student_courses) {
