@@ -32,6 +32,7 @@ const attendanceRoutes = require('./routes/attendanceRoutes');
 const userRoutes = require('./routes/userRoutes');
 const studentNoteRoutes = require('./routes/studentNoteRoutes');
 const askAIRoutes = require('./routes/askAIRoutes')
+const dbResetRoutes = require('./routes/dbResetRoutes');
 
 //These are the controllers that are used in the routes
 app.use('/login', loginRoutes);
@@ -46,5 +47,6 @@ app.use('/users', userRoutes);
 app.use('/student-notes', studentNoteRoutes);
 app.use('/grade-categories', require('./routes/gradeCategoryRoutes'));
 app.use('/askAI', askAIRoutes);
+app.use('/api', dbResetRoutes);
 
 module.exports = app;
