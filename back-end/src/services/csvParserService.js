@@ -6,6 +6,12 @@ const {sendErrorResponse, sendSuccessResponse} = require('../helpers/responseHel
 const prisma = require('../prismaClient');
 const messages = require('../helpers/messagesHelper');
 const attendanceService = require('../services/attendanceService');
+const attendanceStatusService = require("../services/attendanceStatusService");
+const courseStudentService = require("../services/courseStudentService");
+
+
+
+
 
 // Returns an object with the following properties:
 // {
@@ -999,9 +1005,6 @@ async function getCourseAndLinkToOffering(fileDetails, userId) {
 
 
 ///////////////////////////////////
-
-
-
 // SERVICES ARE HERE
 
 const addCSVHistory = async (csvHistory) => {
@@ -1041,7 +1044,6 @@ const getTableCounts = async (userId) => {
     throw new Error('Failed to table count');
   }
 };
-
 
 const uploadCSVFiles = async (req, res) => {
   try {
@@ -1271,6 +1273,27 @@ const uploadCSVFiles = async (req, res) => {
   }
 }
 
+const getAllUploadHistory = async () => {
+    try {
+        return await prisma.upload_CSV_History.findMany({
+      orderBy: { upload_date: "desc" },
+      include: { User: true },
+    });
+    } catch (error) {
+        throw new Error('Failed to retrieve upload history');
+    }
+};
+
+
+const getUploadHistoryById = async (uploadId) => {
+  try {
+    return await prisma.upload_CSV_History.findUnique({
+      where: { upload_id: uploadId },
+    });
+  } catch (error) {
+    throw new Error('Failed to fetch Upload History by ID');
+  }
+};
 
 // Export the functions for use in other modules
 module.exports = {
@@ -1281,5 +1304,7 @@ module.exports = {
   parseFileDate,
   addCSVHistory,
   getTableCounts,
-  uploadCSVFiles
+  uploadCSVFiles,
+  getAllUploadHistory,
+  getUploadHistoryById
 };
