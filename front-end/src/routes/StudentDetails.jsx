@@ -26,7 +26,7 @@ export default function StudentDetails() {
     const [isAIReportLoading, setIsAIReportLoading] = useState(false);
 
     //#endregion
-
+    const token = sessionStorage.getItem("authToken");
     //#region Fetching Student and Course Data
     useEffect(() => {
         //#region fetch student details based on student ID
@@ -38,7 +38,6 @@ export default function StudentDetails() {
             setLoadingStudent(true);
             setErrorStudent(null);
             try {
-                const token = sessionStorage.getItem("authToken");
                 if (!token) {
                     throw new Error("No authentication token found");
                 }
@@ -75,7 +74,6 @@ export default function StudentDetails() {
             setErrorCourses(null);
             setApiEndpointBuilding(false); //Reset this
             try {
-                const token = sessionStorage.getItem("authToken");
                 if (!token) {
                     throw new Error("No authentication token found");
                 }
@@ -119,7 +117,6 @@ export default function StudentDetails() {
 
     //#region Fetch Highest Grades
     const fetchHighestGradeForCourse = useCallback(async (courseOfferingCode) => {
-        const token = sessionStorage.getItem("authToken");
         if (!token) {
             return null;
         }
@@ -249,7 +246,6 @@ export default function StudentDetails() {
             </>
         );
     }
-
     //#endregion
 
     //#region Data Processing for Summary Tab
@@ -271,6 +267,25 @@ export default function StudentDetails() {
             code: enrollment.Course_offering?.Course?.course_code || 'N/A',
             grade: enrollment.calculated_final_grade || 'N/A',
             percentage: gradePercentage
+        };
+    });
+
+    //Prepare data for GradeComparisonChart for final grades
+    const finalGradesForChart = enrolledCourses.map(enrollment => {
+        const highestGradeForCourse = highestGrades[enrollment.course_offering_code] || 0; //Default to 0 to avoid division by zero
+        const studentFinalGrade = enrollment.calculated_final_grade || 0; // Default to 0
+        let percentage = 0;
+        if (highestGradeForCourse > 0) {
+            //ask michael about this, if he wants the final grade or the percentage of the highest grade
+            percentage = (studentFinalGrade / highestGradeForCourse) * 100;
+            //percentage = studentFinalGrade;
+        }
+
+        return {
+            courseName: enrollment.Course_offering?.Course?.course_name || 'N/A',
+            finalGrade: studentFinalGrade,
+            percentage: percentage,
+            unfilledPercentage: 100 - percentage,
         };
     });
     //#endregion
@@ -305,7 +320,7 @@ export default function StudentDetails() {
 
         const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGrade);
 
-        // Calculate the percentage compared to the highest mark
+        //Calculate the percentage compared to the highest mark
         let gradeComparisonPercentage = 'N/A';
         if (enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined &&
             highestGrade !== null && highestGrade !== undefined && highestGrade !== 0) {
@@ -364,14 +379,12 @@ export default function StudentDetails() {
                 {/* Collapsible Section for Attendance */}
                 {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
                     <CollapsibleSection title="View Attendance Trend" defaultOpen={false} flagColor={attendanceFlagColor}>
-                        {/* This div wraps the attendance charts */}
                         <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
                             <h3 className="text-lg font-semibold mb-2 text-center">Attendance Trend Chart</h3>
                             <AttendanceTrendChart attendanceItems={enrollment.Attendance_Item} />
                         </div>
                         <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white">
                             <h3 className="text-lg font-semibold mb-2 text-center">Attendance Distribution</h3>
-                            {/* Pie Chart for Attendance */}
                             <AttendancePieChart attendanceItems={enrollment.Attendance_Item} />
                         </div>
                     </CollapsibleSection>
@@ -433,9 +446,16 @@ export default function StudentDetails() {
             <div className="p-4 border rounded-lg shadow-md bg-white col-span-full md:col-span-2">
                 <h2 className="text-xl font-semibold mb-4 text-center">Final Grade Comparison</h2>
                 {enrolledCourses.length > 0 ? (
-                    <GradeComparisonChart enrolledCourses={enrolledCourses} />
+                    <GradeComparisonChart
+                        gradesData={finalGradesForChart}
+                        dataKey="percentage"
+                        yAxisKey="courseName"
+                        xAxisLabel="Final Grade (%)"
+                        chartTitle=""
+                        unfilledDataKey="unfilledPercentage"
+                    />
                 ) : (
-                    <p className="text-center text-gray-500">Not enrolled in any courses to compare grades.</p>
+                    <p className="text-center text-gray-500">No enrolled courses to compare final grades.</p>
                 )}
             </div>
 
@@ -458,7 +478,7 @@ export default function StudentDetails() {
             <StudentNotesTable selectedStudentId={id}></StudentNotesTable>
         </div>
     );
-    //#endregion    
+    //#endregion
 
     //#region tab names
     const tabsData = [
