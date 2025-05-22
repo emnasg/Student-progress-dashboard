@@ -2,6 +2,7 @@ const askGemini = require('../middleware/geminiMiddleware')
 const courseStudentService = require('../services/courseStudentService');
 const prisma = require('../prismaClient');
 const striptags = require('striptags');
+const sanitizeHtml = require('sanitize-html');
 
 const SUMMARY_PROMPTS = [
   "Create a report titled 'Student Report' based on the following student's information.",
@@ -86,9 +87,15 @@ const generateStudentReport = async (org_defined_id) => {
     const ai_report = await askGemini(ai_prompt)
 
     // console.log(ai_prompt)
-    // console.log(ai_report)
+    
+    let cleaned_report = sanitizeHtml(ai_report)
+    
+    cleaned_report = cleaned_report.replace("```html", "")
+    cleaned_report = cleaned_report.replace("```", "")
+    
+    console.log(cleaned_report)
 
-    return ai_report
+    return cleaned_report;
 
   } catch (error) {
     throw new Error(`Failed to fetch AI response: ${error}`);
