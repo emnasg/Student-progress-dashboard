@@ -39,6 +39,7 @@ app.use('/course-offerings', courseOfferingRoutes);
 app.use('/course-students', courseStudentRoutes);
 app.use('/students', studentRoutes);
 app.use('/upload-csv', uploadRoutes);
+app.use('/updated/upload-csv', uploadRoutes);
 app.use('/courses', courseRoutes);
 app.use('/attendanceStatus', attendanceStatusRoutes);
 app.use('/attendance', attendanceRoutes);

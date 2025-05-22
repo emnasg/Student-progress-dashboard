@@ -1,22 +1,18 @@
 const express = require('express');
 const multer = require('multer');
 const { uploadCSVFiles, getUploadHistory, getOneUploadHistoryRecord } = require('../controllers/uploadController');
-const { uploadCSVFile } = require('../controllers/uploadControllerUpdated');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() }); // Store file in memory
 
 // Route to handle both single and multiple file uploads for attendance and grades CSVs
 router.post('/', upload.array('files', 10), uploadCSVFiles);
-router.post('/updated', upload.array('files', 10), uploadCSVFile);
 
 // Get upload history
 router.get('/history', getUploadHistory);
-router.get('/updated/history', getUploadHistory);
 
 // Get one history record
 router.get('/history/:uploadId', getOneUploadHistoryRecord);
-router.get('/updated/history/:uploadId', getOneUploadHistoryRecord);
 
 /**
  * @swagger
