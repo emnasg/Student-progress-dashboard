@@ -17,7 +17,7 @@ export default function Students() {
 
   const [allStudents, setStudents] = useState([]);
   const [allCourses, setCourseOfferings] = useState([]);
-  //const [allCourses, setAllCourses] = useState(allCoursesData);     // course data won't be updated, could remove?
+  const [studentCourses, setStudentCourses] = useState([]);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [selectStudentNotes, setSelectStudentNotes] = useState([]);
   const [selectedStudentName, setSelectedStudentName] = useState("");
@@ -60,7 +60,14 @@ export default function Students() {
         }
 
         const data = await response.json();
-        setStudents(data.data);
+
+        const sortedStudentsData = data.data.sort((a, b) => {
+          const lastA = a.last_name.toLowerCase();
+          const lastB = b.last_name.toLowerCase();
+          return lastA.localeCompare(lastB);
+        });
+
+        setStudents(sortedStudentsData);
       } catch (error) {
         console.error("Error fetching students:", error);
       }
@@ -220,6 +227,16 @@ export default function Students() {
         .sort((a, b) => new Date(b.date_modified) - new Date(a.date_modified));
 
       setSelectStudentNotes(notes);
+
+      const student = allStudents.find(s => s.org_defined_id === selectedStudentId);
+      const courseCodes = student.enrollment_ids.map(e => e.course_offering_code);
+
+      const studentCourses = allCourses.filter(course =>
+        courseCodes.includes(course.course_offering_code)
+      );
+
+      setStudentCourses(studentCourses);
+
     } else {
       setSelectStudentNotes([]); // Clear notes if no student is selected
     }
@@ -711,9 +728,8 @@ export default function Students() {
                         <option value="">
                           General comment
                         </option>
-
-                        { /* TODO: filter courses for the selected student (enrollment_id from Course_Student) and by current user id */}
-                        {allCourses.map((course) => (
+                        
+                        {studentCourses.map((course) => (
                           <option key={course.course_offering_code} value={course.course_offering_code}>
                             {course.Course.course_name} - {course.course_code} - {course.course_offering_code} {/* Or course.name, or whatever your display property is */}
                           </option>

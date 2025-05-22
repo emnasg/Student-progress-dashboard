@@ -55,16 +55,17 @@ const useCourseData = (courseOfferingCode) => {
                 if (highestGradeRes.ok) {
                     highestGradeJson = await highestGradeRes.json();
                 } else {
-                    console.warn(`Could not fetch highest grade for ${courseOfferingCode}. Status: ${highestGradeRes.status}`);
-                    const errorText = await highestGradeRes.text();
-                    console.warn(`Highest grade fetch error details: ${errorText}`);
+                    // console.warn(`Could not fetch highest grade for ${courseOfferingCode}. Status: ${highestGradeRes.status}`);
+                    // const errorText = await highestGradeRes.text();
+                    // console.warn(`Highest grade fetch error details: ${errorText}`);
                 }
 
                 const courseJson = await courseRes.json();
                 const studJson = await studRes.json();
 
                 setCourse(courseJson.data);
-                setEnrollments(studJson.data.data);
+                // Ensure studJson.data exists and has a 'data' property
+                setEnrollments(studJson.data && studJson.data.data ? studJson.data.data : []);
 
                 //Update the state for the highest grade for the current course
                 setHighestGradeForCurrentCourse(highestGradeJson?.data?.highest_calculated_final_grade || null);
@@ -83,7 +84,7 @@ const useCourseData = (courseOfferingCode) => {
     return { course, enrollments, highestGradeForCurrentCourse, loading, error };
 };
 
-//This helper function calculates aggregated points for each grade category.
+//This helper function calculates aggregated points for each grade category and stores unique individual items based on item_name.
 const processGradeCategories = (enrollments) => {
     const categoriesMap = new Map();
 
@@ -102,17 +103,41 @@ const processGradeCategories = (enrollments) => {
                                 category_weight: gradeItem.Grade_Category.category_weight,
                                 points: 0,
                                 max_points: 0,
+                                uniqueGradeItemNames: new Map(), // Use a Map to store unique grade items by item_name
                             });
                         }
-                        categoriesMap.get(categoryId).points += gradeItem.points || 0;
-                        categoriesMap.get(categoryId).max_points += gradeItem.max_points || 0;
+                        const categoryEntry = categoriesMap.get(categoryId);
+                        categoryEntry.points += gradeItem.points || 0;
+                        categoryEntry.max_points += gradeItem.max_points || 0;
+
+                        // Store unique grade items based on item_name
+                        // Store the relevant properties needed for AssignmentDetails here
+                        // We will use item_name for the URL, and item_id will be available in the fetched data
+                        if (!categoryEntry.uniqueGradeItemNames.has(gradeItem.item_name)) {
+                            categoryEntry.uniqueGradeItemNames.set(gradeItem.item_name, {
+                                item_id: gradeItem.item_id, // Still include item_id, it's part of the data
+                                item_name: gradeItem.item_name,
+                                max_points: gradeItem.max_points,
+                                // If you had description/due_date and they were consistent, you'd add them here too
+                                // description: gradeItem.description,
+                                // due_date: gradeItem.date_added // Or a specific due_date field if it exists
+                            });
+                        }
                     }
                 }
             });
         }
     });
-    return Array.from(categoriesMap.values());
+
+    // Convert the uniqueGradeItemNames Map back to an array for easier rendering
+    const processedCategories = Array.from(categoriesMap.values()).map(category => ({
+        ...category,
+        gradeItems: Array.from(category.uniqueGradeItemNames.values()),
+    }));
+
+    return processedCategories;
 };
+
 
 export default function CourseDetails() {
     const { courseOfferingCode } = useParams();
@@ -168,6 +193,19 @@ export default function CourseDetails() {
         );
     }
 
+    // If course data is still null after loading, handle this case (e.g., course not found)
+    if (!course) {
+        return (
+            <>
+                <Navbar />
+                <div className="flex items-center justify-center h-screen text-xl text-gray-700">
+                    Course details not available.
+                </div>
+            </>
+        );
+    }
+
+
     //Prepare Tab Content
     const lowGradeStudents = enrollments.filter(s => {
         const highest = highestGradeForCurrentCourse;
@@ -207,14 +245,14 @@ export default function CourseDetails() {
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">First Name</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Name</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Final Grade</th>
+                                <th className="px-6 py-3 text-left text-xs font-xs font-medium text-gray-500 uppercase tracking-wider">Final Grade</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Flag</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200 print:break-inside-avoid">
                             {enrollments.map((enrollment) => {
                                 const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGradeForCurrentCourse);
-                                
+
                                 //Calculate and format the grade display
                                 const studentGrade = enrollment.calculated_final_grade;
                                 const highestGrade = highestGradeForCurrentCourse;
@@ -285,7 +323,30 @@ export default function CourseDetails() {
                 <h3 className="text-xl font-semibold mb-2 text-gray-700">{category.category_name} Overview</h3>
                 <p className="mb-1">Category Weight: <span className="font-medium">{category.category_weight}%</span></p>
                 <p>Total Points for all students in this category: <span className="font-medium">{category.points}</span> / <span className="font-medium">{category.max_points}</span></p>
-                <p className="mt-4 text-gray-600 italic">Charts and detailed performance for this category will be implemented here.</p>
+
+                {/* List individual unique grade items */}
+                {category.gradeItems && category.gradeItems.length > 0 ? (
+                    <div className="mt-4">
+                        <h4 className="text-lg font-semibold mb-2">Grade Items:</h4>
+                        <ul className="list-disc pl-5">
+                            {category.gradeItems.map(item => (
+                                // Use item.item_name as key for uniqueness here.
+                                // IMPORTANT: Link to AssignmentDetails, passing courseOfferingCode and ENCODED item.item_name.
+                                <li key={item.item_name} className="mb-1">
+                                    <Link
+                                        to={`/course/${courseOfferingCode}/assignment-name/${encodeURIComponent(item.item_name)}`}
+                                        className="text-blue-600 hover:underline"
+                                    >
+                                        <span className="font-medium">{item.item_name}</span>
+                                    </Link>
+                                    : {item.max_points || 'N/A'} points possible
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : (
+                    <p className="mt-4 text-gray-600 italic">No grade items available for this category.</p>
+                )}
             </div>
         ),
     }));
@@ -300,7 +361,9 @@ export default function CourseDetails() {
         <>
             <Navbar />
             <div className="max-w-screen-lg mx-auto p-6 bg-gray-100 min-h-screen">
-                <h1 className="text-4xl font-extrabold text-gray-800 mb-6 border-b-2 border-blue-300 pb-2">Course Details for {course.Course.course_name}</h1>
+                <h1 className="text-4xl font-extrabold text-gray-800 mb-6 border-b-2 border-blue-300 pb-2">
+                    Course Details for {course.Course.course_name} ({courseOfferingCode})
+                </h1>
                 <CustomTabs tabs={tabs} />
             </div>
         </>

@@ -1,128 +1,140 @@
-import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import CustomTabs from '../ui/CustomTabs';
+// front-end/src/routes/Courses.jsx
+import React, { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import CustomTabs from "../ui/CustomTabs";
 import Navbar from "../ui/NavBar";
 
-const Courses = () => {
-  const location = useLocation();
-  const allCoursesFromState = location.state?.allCourses || [];
-  const [courses, setCourses] = useState(allCoursesFromState);
+export default function Courses() {
+  /* ------------------------------------------------------------------ */
+  const location  = useLocation();
+  const navigate  = useNavigate();
+  const seed      = location.state?.allCourses ?? [];          // might be empty
+  const [courses, setCourses]   = useState(seed);              // enriched later
+  const [loading, setLoading]   = useState(!seed.length);
+  const [error,   setError]     = useState("");
 
+  /* ------------------------------------------------------------------ */
   useEffect(() => {
-    // If the data was not passed via state, or if it's empty, fetch it from the API
-    if (allCoursesFromState.length === 0) {
-      const fetchCourseOfferings = async () => {
-        try {
-          const token = sessionStorage.getItem("authToken");
-          if (!token) {
-            throw new Error("No authentication token found");
-          }
+    if (seed.length) return;                                   // already have data
 
-          const response = await fetch("http://localhost:3000/course-offerings", {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-          });
+    const token = sessionStorage.getItem("authToken");
+    if (!token) { setError("Login required"); return; }
 
-          if (!response.ok) {
-            throw new Error("Failed to fetch courses");
-          }
+    // fetch courses + users in parallel, then merge locally
+    (async () => {
+      try {
+        const [cRes, uRes] = await Promise.all([
+          fetch("http://localhost:3000/course-offerings", { headers: { Authorization:`Bearer ${token}` } }),
+          fetch("http://localhost:3000/users",             { headers: { Authorization:`Bearer ${token}` } })
+        ]);
 
-          const data = await response.json();
-          setCourses(data.data);
-        } catch (error) {
-          console.error("Error fetching courses:", error);
-          // Optionally set an error state to display a message to the user
-        }
-      };
+        if (!cRes.ok || !uRes.ok) throw new Error("API request failed");
 
-      fetchCourseOfferings();
+        const cJson = await cRes.json();
+        const uJson = await uRes.json();
+
+        const userMap = new Map(
+          uJson.data.map(u => [u.user_id, `${u.first_name} ${u.last_name}`])
+        );
+
+        const merged = cJson.data.map(c => ({
+          ...c,
+          instructor_name: userMap.get(c.user_id) ?? "Unknown"
+        }));
+
+        setCourses(merged);
+      } catch (e) {
+        console.error(e);
+        setError("Could not load courses.");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [seed.length]);
+
+  /* ------------------------------------------------------------------ */
+  const archiveToggle = async (offeringCode, currentFlag) => {
+    const token = sessionStorage.getItem("authToken");
+    try {
+      await fetch(
+        `http://localhost:3000/course-offerings/${offeringCode}/toggleArchived`,
+        { method:"PATCH", headers:{ Authorization:`Bearer ${token}` } }
+      );
+      setCourses(prev =>
+        prev.map(c =>
+          c.course_offering_code === offeringCode ? { ...c, archived: !currentFlag } : c
+        )
+      );
+    } catch (e) {
+      alert("Archive toggle failed");
     }
-  }, [allCoursesFromState.length]);
-
-  const activeCourses = courses.filter(course => !course.archived);
-  const archivedCourses = courses.filter(course => course.archived);
-
-  const handleComplete = (courseOfferingCode) => {
-    console.log(`Marking course ${courseOfferingCode} as complete`);
-    setCourses(courses.map(course =>
-      course.course_offering_code === courseOfferingCode ? { ...course, completed: true } : course
-    ));
   };
 
-  const handleArchiveToggle = (courseOfferingCode, archived) => {
-    console.log(`Toggling archive for course ${courseOfferingCode} to ${!archived}`);
-    setCourses(courses.map(course =>
-      course.course_offering_code === courseOfferingCode ? { ...course, archived: !archived } : course
-    ));
-  };
+  /* ------------------------------------------------------------------ */
+  if (loading) return <><Navbar/><div className="p-6">Loading…</div></>;
+  if (error)   return <><Navbar/><div className="p-6 text-red-600">{error}</div></>;
 
-  const activeCoursesContent = (
-    <div className="mt-4 space-y-4">
-      {activeCourses.map(course => (
-        <div
-          key={course.course_offering_code}
-          className={`p-4 rounded shadow border ${course.completed ? 'bg-gray-200 text-gray-500' : 'bg-white'}`}
+  const active   = courses.filter(c => !c.archived);
+  const archived = courses.filter(c =>  c.archived);
+
+  const Card = ({ c }) => (
+    <div className="p-4 border rounded shadow bg-white">
+      <h2 className="font-semibold text-lg">
+        <button
+          onClick={() => navigate(`/course/${c.course_offering_code}`)}
+          className="text-blue-600 hover:underline"
         >
-          <h2 className="text-lg font-semibold">{course.course_name} ({course.course_code})</h2>
-          <p className="text-gray-600 mb-2">Offering Code: {course.course_offering_code}</p>
-          {!course.completed && (
-            <button
-              onClick={() => handleComplete(course.course_offering_code)}
-              className="px-4 py-1 mt-2 mr-2 text-white bg-green-500 rounded hover:bg-green-600"
-            >
-              Mark as Complete
-            </button>
-          )}
-          <button
-            onClick={() => handleArchiveToggle(course.course_offering_code, course.archived)}
-            className="px-4 py-1 mt-2 text-white bg-red-500 rounded hover:bg-red-600"
-          >
-            Archive
-          </button>
-        </div>
-      ))}
-      {activeCourses.length === 0 && <p className="text-gray-500">No active courses.</p>}
+          {c.Course?.course_name ?? c.course_name} ({c.course_code}-{c.course_offering_code})
+        </button>
+      </h2>
+
+      <p className="text-gray-600">Instructor: {c.instructor_name}</p>
+      <p className="text-gray-600 mb-1">
+        Date Added: {c.date_added ? new Date(c.date_added).toLocaleDateString() : "N/A"}
+      </p>
+
+      <button
+        onClick={() => archiveToggle(c.course_offering_code, c.archived)}
+        className={`px-4 py-1 mt-2 text-white rounded ${
+          c.archived ? "bg-blue-500 hover:bg-blue-600" : "bg-red-500 hover:bg-red-600"
+        }`}
+      >
+        {c.archived ? "Unarchive" : "Archive"}
+      </button>
     </div>
   );
 
-  const archivedCoursesContent = (
-    <div className="mt-4 space-y-4">
-      {archivedCourses.map(course => (
-        <div
-          key={course.course_offering_code}
-          className={`p-4 rounded shadow border bg-gray-100 text-gray-700`}
-        >
-          <h2 className="text-lg font-semibold">{course.course_name} ({course.course_code})</h2>
-          <p className="text-gray-600 mb-2">Offering Code: {course.course_offering_code}</p>
-          <button
-            onClick={() => handleArchiveToggle(course.course_offering_code, course.archived)}
-            className="px-4 py-1 mt-2 text-white bg-blue-500 rounded hover:bg-blue-600"
-          >
-            Unarchive
-          </button>
+  const tabs = [
+    {
+      label: "Active Courses",
+      count: active.length,
+      content: (
+        <div className="space-y-4 mt-4">
+          {active.map(c => <Card key={c.course_offering_code} c={c} />)}
+          {!active.length && <p className="text-gray-500">No active courses.</p>}
         </div>
-      ))}
-      {archivedCourses.length === 0 && <p className="text-gray-500">No archived courses.</p>}
-    </div>
-  );
-
-  const tabsData = [
-    { label: 'Active Courses', content: activeCoursesContent, count: activeCourses.length },
-    { label: 'Archived Courses', content: archivedCoursesContent, count: archivedCourses.length },
+      ),
+    },
+    {
+      label: "Archived Courses",
+      count: archived.length,
+      content: (
+        <div className="space-y-4 mt-4">
+          {archived.map(c => <Card key={c.course_offering_code} c={c} />)}
+          {!archived.length && <p className="text-gray-500">No archived courses.</p>}
+        </div>
+      ),
+    },
   ];
 
+  /* ------------------------------------------------------------------ */
   return (
     <>
       <Navbar />
       <div className="p-4">
         <h1 className="text-2xl font-bold mb-4">Courses</h1>
-        <CustomTabs tabs={tabsData} />
+        <CustomTabs tabs={tabs} />
       </div>
     </>
   );
-};
-
-export default Courses;
+}
