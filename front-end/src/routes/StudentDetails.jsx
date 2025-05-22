@@ -9,6 +9,7 @@ import GradeCategoryChart from '../ui/GradeCategoryChart';
 import GradeComparisonChart from '../ui/GradeComparisonChart';
 import Navbar from "../ui/NavBar";
 import StudentNotesTable from '../ui/StudentNotesTable';
+import Swal from 'sweetalert2';
 
 export default function StudentDetails() {
     //#region Hooks and States
@@ -22,10 +23,7 @@ export default function StudentDetails() {
     const [errorStudent, setErrorStudent] = useState(null);
     const [apiEndpointBuilding, setApiEndpointBuilding] = useState(false);
     const [highestGrades, setHighestGrades] = useState({});
-    const [isReportPopupVisible, setIsReportPopupVisible] = useState(false);
-    const [aiReport, setAiReport] = useState(null);
     const [isAIReportLoading, setIsAIReportLoading] = useState(false);
-    const [aiReportError, setAiReportError] = useState(null);
 
     //#endregion
     const token = sessionStorage.getItem("authToken");
@@ -160,15 +158,17 @@ export default function StudentDetails() {
 
     //#endregion
 
-    //#region AI Report Generation
+    //#region AI Report Generation (using Swal)
     const fetchAIReport = useCallback(async () => {
         setIsAIReportLoading(true);
-        setAiReportError(null);
-        setAiReport(null); //Clear previous report
 
         if (!studentData?.org_defined_id) {
-            setAiReportError("Student ID not available for AI report generation.");
             setIsAIReportLoading(false);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: "Student ID not available for AI report generation.",
+            });
             return;
         }
 
@@ -192,13 +192,39 @@ export default function StudentDetails() {
             }
 
             const data = await response.json();
-            setAiReport(data.data);
+
+            let reportHtml = data.data;
+
+            // Remove first and last line if they are just ```html or ```
+            let lines = reportHtml.split('\n');
+            // Trim each line to catch lines that are just "```html" or "```"
+            if (lines.length > 2 && lines[0].trim().startsWith('```html')) {
+                lines = lines.slice(1);
+            }
+            if (lines.length > 1 && lines[lines.length - 1].trim() === '```') {
+                lines = lines.slice(0, -1);
+            }
+
+            reportHtml = lines.join('\n');
+
+            Swal.fire({
+                title: 'AI Generated Report',
+                html: `<pre style="white-space:pre-wrap;text-align:left;">${reportHtml}</pre>`,
+                width: 600,
+                customClass: { popup: 'swal2-popup-wide' },
+                confirmButtonText: 'Close',
+            });
         } catch (error) {
-            setAiReportError(error.message);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: error.message,
+            });
         } finally {
             setIsAIReportLoading(false);
         }
-    }, [studentData?.org_defined_id]); //Dependency on studentData to ensure org_defined_id is available
+    }, [studentData?.org_defined_id]);
+    //#endregion
 
     //#region Loading and Error Handling
     if (loadingStudent || loadingCourses) {
@@ -220,46 +246,6 @@ export default function StudentDetails() {
             </>
         );
     }
-
-    //functions to open and close the report popup
-    const openReportPopup = () => {
-        setIsReportPopupVisible(true);
-        fetchAIReport();
-    };
-    const closeReportPopup = () => {
-        setIsReportPopupVisible(false);
-        setAiReport(null); // Clear report content on close
-        setAiReportError(null); // Clear any errors on close
-    };
-    //#endregion
-
-    //#region Report Popup Component (defined inline)
-    const AIReportPopup = ({ report, isLoading, error, onClose }) => {
-        return (
-            <div
-                style={{
-                    position: 'fixed',
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    backgroundColor: 'white',
-                    padding: '20px',
-                    border: '1px solid #ccc',
-                    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
-                    zIndex: 1000,
-                    width: '80%',
-                    maxWidth: '600px',
-                    maxHeight: '80vh', //Added max height for scrollable content
-                    overflowY: 'auto',
-                }}>
-                <h3>AI Generated Report:</h3>
-                {isLoading && <p>Loading AI Report...</p>}
-                {error && <p style={{ color: 'red' }}>Error: {error}</p>}
-                {report && <pre style={{ whiteSpace: 'pre-wrap' }}>{report}</pre>}
-                <button onClick={onClose}>Close</button>
-            </div>
-        );
-    };
     //#endregion
 
     //#region Data Processing for Summary Tab
@@ -414,8 +400,16 @@ export default function StudentDetails() {
     const summaryContent = (
         <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="col-span-full flex justify-center mt-4">
-                <button onClick={openReportPopup} disabled={isAIReportLoading || !studentData?.org_defined_id}>
-                    Generate Report
+                <button
+                    onClick={fetchAIReport}
+                    disabled={isAIReportLoading || !studentData?.org_defined_id}
+                    className={`px-6 py-2 rounded-md font-semibold shadow transition-colors duration-200
+            ${isAIReportLoading || !studentData?.org_defined_id
+                            ? 'bg-gray-400 text-white cursor-not-allowed'
+                            : 'bg-blue-600 hover:bg-blue-700 text-white'}
+        `}
+                >
+                    {isAIReportLoading ? 'Generating...' : 'Generate Report'}
                 </button>
             </div>
             {/* Course Grade Summary (Table/List) */}
@@ -506,14 +500,6 @@ export default function StudentDetails() {
                     Student Details for {studentData?.first_name} {studentData?.last_name} (ID: {studentData?.org_defined_id})
                 </h1>
                 <CustomTabs tabs={tabsData} />
-
-                {isReportPopupVisible && (
-                    <AIReportPopup
-                        report={aiReport}
-                        isLoading={isAIReportLoading}
-                        error={aiReportError}
-                        onClose={closeReportPopup} />
-                )}
             </div>
         </>
     );
