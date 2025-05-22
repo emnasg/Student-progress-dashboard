@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import RichTextEditorTipTap from "../ui/RichTextEditorTipTap";
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import Swal from 'sweetalert2';
 
 export default function StudentNotesTable({ selectedStudentId }) {
 
@@ -266,7 +267,18 @@ export default function StudentNotesTable({ selectedStudentId }) {
     };
 
     const handleDeleteNote = async (noteIdToDelete) => {
-        if (!confirm("Are you sure you want to delete this note? This cannot be undone.")) {
+
+        const result = await Swal.fire({
+            title: 'Are you sure?',
+            text: "This cannot be undone!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Yes, delete it!',
+        });
+
+        if (!result.isConfirmed) {
             return;
         }
 

@@ -5,10 +5,11 @@ import { Link } from "react-router-dom";
 import RichTextEditorTipTap from "../ui/RichTextEditorTipTap";
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import Swal from 'sweetalert2';
+import sanitizeHtml from 'sanitize-html';
 
 export default function Students() {
   const location = useLocation();
-  //const allCoursesData = location.state?.allCourses || [];
 
   // State for search term, pagination
   const [studentSearchTerm, setStudentSearchTerm] = useState("");
@@ -305,13 +306,24 @@ export default function Students() {
     }
 
     const now = new Date().toISOString();
+    const currentUserId = Number(sessionStorage.getItem("user_id"));
+
+    const cleanEditorText = sanitizeHtml(formText, {
+      allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
+      allowedAttributes: {
+        ...sanitizeHtml.defaults.allowedAttributes,
+        img: ['src', 'alt', 'title', 'width', 'height'],
+      },
+      allowedSchemes: ['http', 'https', 'data'], // data URI for base64 images
+    });
 
     if (isAddingNewNote) {
+
       const newNote = {
-        text: formText,
+        text: cleanEditorText,
         date_added: now,
         date_modified: now,
-        user_id: 1, // grab current user's id
+        user_id: currentUserId,
         student_id: selectedStudentId,
         //course_offering_code: formCourse,
         //course_offering_code: formCourse ?? null, 
@@ -324,7 +336,7 @@ export default function Students() {
     } else if (isEditingNote && currentEditingNoteId) {
 
       const updatedNote = {
-        text: formText,
+        text: cleanEditorText,
         course_offering_code: formCourse,
         private: formPrivate,
         date_modified: new Date().toISOString(),
@@ -430,7 +442,21 @@ export default function Students() {
   };
 
   const handleDeleteNote = async (noteIdToDelete) => {
-    if (!confirm("Are you sure you want to delete this note? This cannot be undone.")) {
+    // if (!confirm("Are you sure you want to delete this note? This cannot be undone.")) {
+    //   return;
+    // }
+
+    const result = await Swal.fire({
+      title: 'Are you sure?',
+      text: "This cannot be undone!",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Yes, delete it!',
+    });
+
+    if (!result.isConfirmed) {
       return;
     }
 
@@ -722,7 +748,7 @@ export default function Students() {
                         <option value="">
                           General comment
                         </option>
-                        
+
                         {studentCourses.map((course) => (
                           <option key={course.course_offering_code} value={course.course_offering_code}>
                             {course.Course.course_name} - {course.course_code} - {course.course_offering_code} {/* Or course.name, or whatever your display property is */}
