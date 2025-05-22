@@ -8,50 +8,62 @@ import {
     XAxis, YAxis
 } from 'recharts';
 
-const GradeComparisonChart = ({ enrolledCourses }) => {
-    //Process data for Final Grade Comparison
-    const gradesData = enrolledCourses.map(enrollment => ({
-        courseName: enrollment.Course_offering?.Course?.course_name || 'N/A',
-        finalGrade: enrollment.calculated_final_grade || 0,
-        unfilledGrade: 100 - (enrollment.calculated_final_grade || 0),
-    }));
+/**
+ * It can be used for comparing student assignment grades or a student's final course grades.
+ *
+ * @param {Object[]} gradesData - An array of data objects to be plotted.
+ * @param {string} dataKey - The key in each data object that holds the primary grade value, like 'percentage' & 'finalGrade'.
+ * @param {string} yAxisKey - The key in each data object that holds the label for the Y-axis, like 'studentName' & 'courseName'.
+ * @param {string} xAxisLabel - The label to display for the X-axis, like 'Assignment Grade (%)' & 'Final Course Grade (%)'.
+ * @param {string} chartTitle - The main title for the chart.
+ * 
+ */
+const GradeComparisonChart = ({ gradesData, dataKey, yAxisKey, xAxisLabel, chartTitle, unfilledDataKey }) => {
 
     if (!gradesData || gradesData.length === 0) {
-        return <p className="text-center text-gray-500">No grade data available to display a comparison.</p>;
+        return <p className="text-center text-gray-500">No {xAxisLabel.toLowerCase()} data available to display a comparison.</p>;
     }
 
-    const progressColors = [
-        '#8884d8', //lavender/purple
-        '#05b547', //Green
-        '#b50472', //magenta
-        '#ff7300', //orange
-        '#0088FE' //blue
-    ];
+    //Sort data by the main dataKey for better visualization, highest to lowest
+    const sortedData = [...gradesData].sort((a, b) => (b[dataKey] || 0) - (a[dataKey] || 0));
 
-    //Custom YAxis Tick for Course Name
+    //Define colors for the main bar based on grade ranges
+    const getBarColor = (value) => {
+        if (value < 60) {
+            return ' #ef4444'; //red for below 60%
+        } else if (value >= 60 && value <= 75) {
+            return ' #fb923c'; //orange for 60% to 75%
+        }
+        return ' #21b300'; //green for 75% and above
+    };
+
+    //Custom YAxis Tick component for wrapping long labels (course names or student names)
     const CustomYAxisTick = (props) => {
         const { x, y, payload } = props;
-        const courseName = payload.value;
-        const MAX_CHARS_PER_LINE = 20; //line length
-        const words = courseName.split(' ');
+        const labelText = payload.value; //This will be the value from yAxisKey
+        const MAX_CHARS_PER_LINE = 15; //Max characters before wrapping
+
+        const words = labelText.split(' ');
         let lines = [];
         let currentLine = '';
 
         words.forEach(word => {
-            if ((currentLine + word).length <= MAX_CHARS_PER_LINE) {
-                currentLine += (currentLine === '' ? '' : ' ') + word;
+            //Check if adding the next word (plus a space if not the first word) exceeds the limit
+            const testLine = currentLine === '' ? word : `${currentLine} ${word}`;
+            if (testLine.length <= MAX_CHARS_PER_LINE) {
+                currentLine = testLine;
             } else {
                 lines.push(currentLine);
                 currentLine = word;
             }
         });
-        lines.push(currentLine);
+        lines.push(currentLine); //Add the last line
 
-        //Handle cases where a single word is too long
+        //Fallback for single, very long words that exceed MAX_CHARS_PER_LINE
         if (lines.length === 1 && lines[0].length > MAX_CHARS_PER_LINE) {
-            lines = []; //Reset to handle single long word
-            for (let i = 0; i < courseName.length; i += MAX_CHARS_PER_LINE) {
-                lines.push(courseName.substring(i, i + MAX_CHARS_PER_LINE));
+            lines = [];
+            for (let i = 0; i < labelText.length; i += MAX_CHARS_PER_LINE) {
+                lines.push(labelText.substring(i, i + MAX_CHARS_PER_LINE));
             }
         }
 
@@ -69,12 +81,12 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
     };
 
     //Custom Tooltip component
-    const CustomTooltip = ({ active, payload, label }) => {
+    const CustomTooltip = ({ active, payload, label, dataKey, xAxisLabel }) => {
         if (active && payload && payload.length) {
-            //Filter payload to only include 'finalGrade'
-            const finalGradePayload = payload.find(p => p.dataKey === 'finalGrade');
+            //Find the payload corresponding to the main dataKey
+            const primaryPayload = payload.find(p => p.dataKey === dataKey);
 
-            if (finalGradePayload) {
+            if (primaryPayload) {
                 return (
                     <div className="custom-tooltip" style={{
                         backgroundColor: '#fff',
@@ -83,8 +95,10 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
                         borderRadius: '4px',
                         fontSize: '0.875rem'
                     }}>
+                        {/* 'label' here is the value from yAxisKey (student name or course name) */}
                         <p className="label" style={{ fontWeight: 'bold', marginBottom: '5px' }}>{`${label}`}</p>
-                        <p style={{ color: finalGradePayload.color }}>{`Grade : ${finalGradePayload.value.toFixed(0)}%`}</p>
+                        {/* Display the primary grade value */}
+                        <p style={{ color: primaryPayload.color }}>{`${xAxisLabel}: ${primaryPayload.value?.toFixed(0) || 'N/A'}%`}</p>
                     </div>
                 );
             }
@@ -93,12 +107,12 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
     };
 
     return (
-        <div className="w-full h-[400px] flex flex-col items-center justify-center">
-            
-            <ResponsiveContainer width="90%" height="80%">
+        <div className="bg-white p-6 rounded shadow-md flex flex-col">
+            <h2 className="text-2xl font-bold mb-4 text-gray-800 text-center">{chartTitle}</h2>
+            <ResponsiveContainer width="100%" height={Math.max(300, sortedData.length * 40)}>
                 <BarChart
                     layout="vertical"
-                    data={gradesData}
+                    data={sortedData}
                     barCategoryGap="20%"
                     margin={{
                         top: 20,
@@ -111,50 +125,47 @@ const GradeComparisonChart = ({ enrolledCourses }) => {
                         type="number"
                         domain={[0, 100]}
                         tickFormatter={(value) => `${value}%`}
-                        label={{ value: 'Final Grade (%)', position: 'insideBottom', offset: 0, dy: 15 }}
+                        label={{ value: xAxisLabel, position: 'insideBottom', offset: 0, dy: 15 }}
                     />
                     <YAxis
-                        dataKey="courseName"
+                        dataKey={yAxisKey}
                         type="category"
-                        textAnchor='middle'
-                        width={100}
+                        textAnchor='end' //Changed to 'end' for better alignment with longer names
+                        width={120} //Increased width for longer names/course names
                         tickLine={false}
                         axisLine={false}
                         tick={<CustomYAxisTick />}
                     />
-                    <Tooltip content={<CustomTooltip />} />
+                    <Tooltip content={<CustomTooltip dataKey={dataKey} xAxisLabel={xAxisLabel} />} />
 
-                    {/*
-                        The main progress bar (colored, filled portion).
-                        This must be rendered *first* for a left-to-right fill effect with a background.
-                    */}
                     <Bar
-                        dataKey="finalGrade"
-                        stackId="a"
-                        barSize={20}
+                        dataKey={dataKey}
+                        stackId="a" //Use stackId so it can be combined with unfilled bar
+                        barSize={25}
                     >
                         {
-                            gradesData.map((entry, index) => (
+                            sortedData.map((entry, index) => (
                                 <Cell
                                     key={`cell-${index}`}
-                                    fill={progressColors[index % progressColors.length]}
-                                    radius={[5, 0, 0, 5]}
+                                    fill={getBarColor(entry[dataKey])}
+                                    //Apply radius only to the filled portion if no unfilledDataKey,
+                                    //or apply left radius if stacked.
+                                    radius={unfilledDataKey ? [5, 0, 0, 5] : [5, 5, 5, 5]}
                                 />
                             ))
                         }
                     </Bar>
 
-                    {/*
-                        The unfilled portion (grey background).
-                        This must be rendered *second* to appear behind the filled bar and complete the 100%.
-                    */}
-                    <Bar
-                        dataKey="unfilledGrade"
-                        stackId="a"
-                        fill="#E0E0E0"
-                        radius={[0, 5, 5, 0]}
-                        barSize={20}
-                    />
+                    {/* The unfilled portion (grey background) - conditionally rendered */}
+                    {unfilledDataKey && (
+                        <Bar
+                            dataKey={unfilledDataKey}
+                            stackId="a"
+                            fill="#E0E0E0" //Light grey for the unfilled part
+                            radius={[0, 5, 5, 0]} //Apply radius to the right side
+                            barSize={20}
+                        />
+                    )}
                 </BarChart>
             </ResponsiveContainer>
         </div>

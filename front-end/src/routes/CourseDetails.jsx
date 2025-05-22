@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import AttendancePieChart from '../ui/AttendancePieChart';
+import CourseStudentAttendanceComparisonChart from '../ui/CourseAttendanceComparisonChart';
 import CourseSummaryCard from "../ui/CourseSummaryCard";
 import CustomTabs from "../ui/CustomTabs";
 import Navbar from "../ui/NavBar";
-
 
 //This custom hook encapsulates all data fetching logic for the course details page.
 const useCourseData = (courseOfferingCode) => {
@@ -27,7 +28,6 @@ const useCourseData = (courseOfferingCode) => {
             }
 
             try {
-                //Use Promise.all to fetch all data concurrently
                 const [courseRes, studRes, highestGradeRes] = await Promise.all([
                     fetch(`http://localhost:3000/course-offerings/${courseOfferingCode}`, {
                         headers: { Authorization: `Bearer ${token}` },
@@ -40,7 +40,6 @@ const useCourseData = (courseOfferingCode) => {
                     }),
                 ]);
 
-                //Handle HTTP errors for core data
                 if (!courseRes.ok) {
                     const errorText = await courseRes.text();
                     throw new Error(`Course not found: ${errorText}`);
@@ -50,24 +49,19 @@ const useCourseData = (courseOfferingCode) => {
                     throw new Error(`Student list not found: ${errorText}`);
                 }
 
-                //Handle highest grade fetch gracefully, as it might not always exist or be critical
                 let highestGradeJson = null;
                 if (highestGradeRes.ok) {
                     highestGradeJson = await highestGradeRes.json();
                 } else {
-                    // console.warn(`Could not fetch highest grade for ${courseOfferingCode}. Status: ${highestGradeRes.status}`);
-                    // const errorText = await highestGradeRes.text();
-                    // console.warn(`Highest grade fetch error details: ${errorText}`);
+                    console.warn(`Could not fetch highest grade for ${courseOfferingCode}. Status: ${highestGradeRes.status}`);
                 }
 
                 const courseJson = await courseRes.json();
                 const studJson = await studRes.json();
 
                 setCourse(courseJson.data);
-                // Ensure studJson.data exists and has a 'data' property
+                //Ensure enrollments array is correctly set, handling nested 'data' property
                 setEnrollments(studJson.data && studJson.data.data ? studJson.data.data : []);
-
-                //Update the state for the highest grade for the current course
                 setHighestGradeForCurrentCourse(highestGradeJson?.data?.highest_calculated_final_grade || null);
 
             } catch (e) {
@@ -79,10 +73,29 @@ const useCourseData = (courseOfferingCode) => {
         };
 
         fetchData();
-    }, [courseOfferingCode, token]); //Re-run effect if courseOfferingCode or token changes
+    }, [courseOfferingCode, token]);
 
     return { course, enrollments, highestGradeForCurrentCourse, loading, error };
 };
+
+//Helper function to extract and aggregate course attendance data
+const extractCourseAttendanceData = (enrollments) => {
+    const allAttendanceItems = [];
+
+    enrollments.forEach(enrollment => {
+        if (Array.isArray(enrollment.Attendance_Item)) {
+            enrollment.Attendance_Item.forEach(item => {
+                allAttendanceItems.push(item);
+            });
+        }
+    });
+
+    return {
+        rawAttendanceItems: allAttendanceItems, //For Pie Chart
+        studentEnrollmentsForComparison: enrollments, //All enrollments passed to comparison chart
+    };
+};
+
 
 //This helper function calculates aggregated points for each grade category and stores unique individual items based on item_name.
 const processGradeCategories = (enrollments) => {
@@ -103,24 +116,18 @@ const processGradeCategories = (enrollments) => {
                                 category_weight: gradeItem.Grade_Category.category_weight,
                                 points: 0,
                                 max_points: 0,
-                                uniqueGradeItemNames: new Map(), // Use a Map to store unique grade items by item_name
+                                uniqueGradeItemNames: new Map(), //Use a Map to store unique grade items by item_name
                             });
                         }
                         const categoryEntry = categoriesMap.get(categoryId);
                         categoryEntry.points += gradeItem.points || 0;
                         categoryEntry.max_points += gradeItem.max_points || 0;
 
-                        // Store unique grade items based on item_name
-                        // Store the relevant properties needed for AssignmentDetails here
-                        // We will use item_name for the URL, and item_id will be available in the fetched data
                         if (!categoryEntry.uniqueGradeItemNames.has(gradeItem.item_name)) {
                             categoryEntry.uniqueGradeItemNames.set(gradeItem.item_name, {
-                                item_id: gradeItem.item_id, // Still include item_id, it's part of the data
+                                item_id: gradeItem.item_id,
                                 item_name: gradeItem.item_name,
                                 max_points: gradeItem.max_points,
-                                // If you had description/due_date and they were consistent, you'd add them here too
-                                // description: gradeItem.description,
-                                // due_date: gradeItem.date_added // Or a specific due_date field if it exists
                             });
                         }
                     }
@@ -129,7 +136,6 @@ const processGradeCategories = (enrollments) => {
         }
     });
 
-    // Convert the uniqueGradeItemNames Map back to an array for easier rendering
     const processedCategories = Array.from(categoriesMap.values()).map(category => ({
         ...category,
         gradeItems: Array.from(category.uniqueGradeItemNames.values()),
@@ -142,8 +148,13 @@ const processGradeCategories = (enrollments) => {
 export default function CourseDetails() {
     const { courseOfferingCode } = useParams();
 
-    //use the custom hook to fetch data
     const { course, enrollments, highestGradeForCurrentCourse, loading, error } = useCourseData(courseOfferingCode);
+
+    // Memoize the extracted attendance data
+    const courseAttendanceData = useMemo(() =>
+        extractCourseAttendanceData(enrollments),
+        [enrollments]
+    );
 
     //memoize the grade categories processing for performance
     const courseSpecificGradeCategories = useMemo(() =>
@@ -193,7 +204,7 @@ export default function CourseDetails() {
         );
     }
 
-    // If course data is still null after loading, handle this case (e.g., course not found)
+    //If course data is still null after loading, handle this case (e.g., course not found)
     if (!course) {
         return (
             <>
@@ -210,7 +221,7 @@ export default function CourseDetails() {
     const lowGradeStudents = enrollments.filter(s => {
         const highest = highestGradeForCurrentCourse;
         if (highest === null || highest === undefined || highest === 0 || s.calculated_final_grade === null || s.calculated_final_grade === undefined) {
-            return false; //cannot determine low grade if highest grade or student grade is missing
+            return false;
         }
         return (s.calculated_final_grade / highest) * 100 < 60;
     });
@@ -218,7 +229,7 @@ export default function CourseDetails() {
     const midGradeStudents = enrollments.filter(s => {
         const highest = highestGradeForCurrentCourse;
         if (highest === null || highest === undefined || highest === 0 || s.calculated_final_grade === null || s.calculated_final_grade === undefined) {
-            return false; //cannot determine mid grade if highest grade or student grade is missing
+            return false;
         }
         const percentage = (s.calculated_final_grade / highest) * 100;
         return percentage >= 60 && percentage < 75;
@@ -247,13 +258,13 @@ export default function CourseDetails() {
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Name</th>
                                 <th className="px-6 py-3 text-left text-xs font-xs font-medium text-gray-500 uppercase tracking-wider">Final Grade</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Flag</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200 print:break-inside-avoid">
                             {enrollments.map((enrollment) => {
                                 const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGradeForCurrentCourse);
 
-                                //Calculate and format the grade display
                                 const studentGrade = enrollment.calculated_final_grade;
                                 const highestGrade = highestGradeForCurrentCourse;
                                 let gradeDisplay = "N/A";
@@ -304,6 +315,15 @@ export default function CourseDetails() {
                                                 ></span>
                                             )}
                                         </td>
+                                        {/* Column for Notes button */}
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                            <Link
+                                                to={`/student/${enrollment.Student?.org_defined_id}?tab=Notes`}
+                                                className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+                                            >
+                                                View Notes
+                                            </Link>
+                                        </td>
                                     </tr>
                                 );
                             })}
@@ -315,6 +335,31 @@ export default function CourseDetails() {
             )}
         </div>
     );
+
+    // Attendance Tab Content
+    const attendanceTabContent = (
+        <div className="p-4 bg-white rounded shadow-sm text-gray-800">
+            <h3 className="text-xl font-semibold mb-4 text-gray-700">Course Attendance Overview</h3>
+            {/* Check if there's any raw attendance data from any student */}
+            {courseAttendanceData.rawAttendanceItems.length > 0 ? (
+                <div>
+                    <div className="mb-8 p-4 border rounded-lg shadow-md bg-white">
+                        <h4 className="text-lg font-semibold mb-2 text-center">Student Attendance Comparison in this Course</h4>
+                        {/* Pass all enrollments directly to the new comparison chart */}
+                        <CourseStudentAttendanceComparisonChart studentEnrollmentsInCourse={courseAttendanceData.studentEnrollmentsForComparison} />
+                    </div>
+                    <div className="mb-8 p-4 border rounded-lg shadow-md bg-white">
+                        <h4 className="text-lg font-semibold mb-2 text-center">Overall Course Attendance Distribution</h4>
+                        {/* Pass raw attendance items to Pie Chart */}
+                        <AttendancePieChart attendanceItems={courseAttendanceData.rawAttendanceItems} />
+                    </div>
+                </div>
+            ) : (
+                <p className="text-gray-600">No attendance data available for this course.</p>
+            )}
+        </div>
+    );
+
 
     const gradeCategoryTabs = courseSpecificGradeCategories.map(category => ({
         label: category.category_name,
@@ -330,8 +375,6 @@ export default function CourseDetails() {
                         <h4 className="text-lg font-semibold mb-2">Grade Items:</h4>
                         <ul className="list-disc pl-5">
                             {category.gradeItems.map(item => (
-                                // Use item.item_name as key for uniqueness here.
-                                // IMPORTANT: Link to AssignmentDetails, passing courseOfferingCode and ENCODED item.item_name.
                                 <li key={item.item_name} className="mb-1">
                                     <Link
                                         to={`/course/${courseOfferingCode}/assignment-name/${encodeURIComponent(item.item_name)}`}
@@ -354,6 +397,7 @@ export default function CourseDetails() {
     const tabs = [
         { label: "Summary", content: summaryTabContent },
         { label: "Students", content: studentsTabContent },
+        { label: "Attendance", content: attendanceTabContent },
         ...gradeCategoryTabs,
     ];
 

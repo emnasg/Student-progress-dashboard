@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 
 const AttendanceComparisonChart = ({ enrolledCourses }) => {
-    // Define values for attendance statuses
+    //Define values for attendance statuses
     const getStatusValue = (statusCode) => {
         switch (statusCode) {
             case 'A': return 0; // Absent
@@ -40,10 +40,10 @@ const AttendanceComparisonChart = ({ enrolledCourses }) => {
 
     //colors for different course lines in the chart
     const lineColors = [
-        '#8884d8', '#05b547', '#b50472', '#ff7300', '#0088FE'
+        ' #90544C', ' #4C9085', ' #5D708A', '  #7e01b8 ', ' #A49AB5'
     ];
 
-    // Initialize all lines as visible by default
+    //Initialize all lines as visible by default
     const [lineVisibility, setLineVisibility] = useState(() => {
         const initialVisibility = {};
         enrolledCourses.forEach(enrollment => {

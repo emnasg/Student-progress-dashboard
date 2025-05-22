@@ -9,6 +9,7 @@ import GradeCategoryChart from '../ui/GradeCategoryChart';
 import GradeComparisonChart from '../ui/GradeComparisonChart';
 import Navbar from "../ui/NavBar";
 import StudentNotesTable from '../ui/StudentNotesTable';
+import Swal from 'sweetalert2';
 
 export default function StudentDetails() {
     //#region Hooks and States
@@ -22,13 +23,10 @@ export default function StudentDetails() {
     const [errorStudent, setErrorStudent] = useState(null);
     const [apiEndpointBuilding, setApiEndpointBuilding] = useState(false);
     const [highestGrades, setHighestGrades] = useState({});
-    const [isReportPopupVisible, setIsReportPopupVisible] = useState(false);
-    const [aiReport, setAiReport] = useState(null);
     const [isAIReportLoading, setIsAIReportLoading] = useState(false);
-    const [aiReportError, setAiReportError] = useState(null);
 
     //#endregion
-
+    const token = sessionStorage.getItem("authToken");
     //#region Fetching Student and Course Data
     useEffect(() => {
         //#region fetch student details based on student ID
@@ -40,7 +38,6 @@ export default function StudentDetails() {
             setLoadingStudent(true);
             setErrorStudent(null);
             try {
-                const token = sessionStorage.getItem("authToken");
                 if (!token) {
                     throw new Error("No authentication token found");
                 }
@@ -77,7 +74,6 @@ export default function StudentDetails() {
             setErrorCourses(null);
             setApiEndpointBuilding(false); //Reset this
             try {
-                const token = sessionStorage.getItem("authToken");
                 if (!token) {
                     throw new Error("No authentication token found");
                 }
@@ -121,7 +117,6 @@ export default function StudentDetails() {
 
     //#region Fetch Highest Grades
     const fetchHighestGradeForCourse = useCallback(async (courseOfferingCode) => {
-        const token = sessionStorage.getItem("authToken");
         if (!token) {
             return null;
         }
@@ -163,15 +158,17 @@ export default function StudentDetails() {
 
     //#endregion
 
-    //#region AI Report Generation
+    //#region AI Report Generation (using Swal)
     const fetchAIReport = useCallback(async () => {
         setIsAIReportLoading(true);
-        setAiReportError(null);
-        setAiReport(null); // Clear previous report
 
         if (!studentData?.org_defined_id) {
-            setAiReportError("Student ID not available for AI report generation.");
             setIsAIReportLoading(false);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: "Student ID not available for AI report generation.",
+            });
             return;
         }
 
@@ -195,13 +192,39 @@ export default function StudentDetails() {
             }
 
             const data = await response.json();
-            setAiReport(data.data);
+
+            let reportHtml = data.data;
+
+            // Remove first and last line if they are just ```html or ```
+            let lines = reportHtml.split('\n');
+            // Trim each line to catch lines that are just "```html" or "```"
+            if (lines.length > 2 && lines[0].trim().startsWith('```html')) {
+                lines = lines.slice(1);
+            }
+            if (lines.length > 1 && lines[lines.length - 1].trim() === '```') {
+                lines = lines.slice(0, -1);
+            }
+
+            reportHtml = lines.join('\n');
+
+            Swal.fire({
+                title: 'AI Generated Report',
+                html: `<pre style="white-space:pre-wrap;text-align:left;">${reportHtml}</pre>`,
+                width: 600,
+                customClass: { popup: 'swal2-popup-wide' },
+                confirmButtonText: 'Close',
+            });
         } catch (error) {
-            setAiReportError(error.message);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: error.message,
+            });
         } finally {
             setIsAIReportLoading(false);
         }
-    }, [studentData?.org_defined_id]); //Dependency on studentData to ensure org_defined_id is available
+    }, [studentData?.org_defined_id]);
+    //#endregion
 
     //#region Loading and Error Handling
     if (loadingStudent || loadingCourses) {
@@ -223,46 +246,6 @@ export default function StudentDetails() {
             </>
         );
     }
-
-    //functions to open and close the report popup
-    const openReportPopup = () => {
-        setIsReportPopupVisible(true);
-        fetchAIReport();
-    };
-    const closeReportPopup = () => {
-        setIsReportPopupVisible(false);
-        setAiReport(null); // Clear report content on close
-        setAiReportError(null); // Clear any errors on close
-    };
-    //#endregion
-
-    //#region Report Popup Component (defined inline)
-    const AIReportPopup = ({ report, isLoading, error, onClose }) => {
-        return (
-            <div
-                style={{
-                    position: 'fixed',
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    backgroundColor: 'white',
-                    padding: '20px',
-                    border: '1px solid #ccc',
-                    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
-                    zIndex: 1000,
-                    width: '80%',
-                    maxWidth: '600px',
-                    maxHeight: '80vh', // Add max height for scrollable content
-                    overflowY: 'auto',
-                }}>
-                <h3>AI Generated Report:</h3>
-                {isLoading && <p>Loading AI Report...</p>}
-                {error && <p style={{ color: 'red' }}>Error: {error}</p>}
-                {report && <pre style={{ whiteSpace: 'pre-wrap' }}>{report}</pre>}
-                <button onClick={onClose}>Close</button>
-            </div>
-        );
-    };
     //#endregion
 
     //#region Data Processing for Summary Tab
@@ -284,6 +267,25 @@ export default function StudentDetails() {
             code: enrollment.Course_offering?.Course?.course_code || 'N/A',
             grade: enrollment.calculated_final_grade || 'N/A',
             percentage: gradePercentage
+        };
+    });
+
+    //Prepare data for GradeComparisonChart for final grades
+    const finalGradesForChart = enrolledCourses.map(enrollment => {
+        const highestGradeForCourse = highestGrades[enrollment.course_offering_code] || 0; //Default to 0 to avoid division by zero
+        const studentFinalGrade = enrollment.calculated_final_grade || 0; // Default to 0
+        let percentage = 0;
+        if (highestGradeForCourse > 0) {
+            //ask michael about this, if he wants the final grade or the percentage of the highest grade
+            percentage = (studentFinalGrade / highestGradeForCourse) * 100;
+            //percentage = studentFinalGrade;
+        }
+
+        return {
+            courseName: enrollment.Course_offering?.Course?.course_name || 'N/A',
+            finalGrade: studentFinalGrade,
+            percentage: percentage,
+            unfilledPercentage: 100 - percentage,
         };
     });
     //#endregion
@@ -318,7 +320,7 @@ export default function StudentDetails() {
 
         const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGrade);
 
-        // Calculate the percentage compared to the highest mark
+        //Calculate the percentage compared to the highest mark
         let gradeComparisonPercentage = 'N/A';
         if (enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined &&
             highestGrade !== null && highestGrade !== undefined && highestGrade !== 0) {
@@ -398,10 +400,18 @@ export default function StudentDetails() {
 
     //#region summary tab content
     const summaryContent = (
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8 print:gap-4 print:mt-2 print:p-2 print:bg-white print:leading-relaxed">
-            <div className="col-span-full flex justify-center mt-4 print:mt-2">
-                <button onClick={openReportPopup} disabled={isAIReportLoading || !studentData?.org_defined_id}>
-                    Generate Report
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="col-span-full flex justify-center mt-4">
+                <button
+                    onClick={fetchAIReport}
+                    disabled={isAIReportLoading || !studentData?.org_defined_id}
+                    className={`px-6 py-2 rounded-md font-semibold shadow transition-colors duration-200
+            ${isAIReportLoading || !studentData?.org_defined_id
+                            ? 'bg-gray-400 text-white cursor-not-allowed'
+                            : 'bg-blue-600 hover:bg-blue-700 text-white'}
+        `}
+                >
+                    {isAIReportLoading ? 'Generating...' : 'Generate Report'}
                 </button>
             </div>
             {/* Course Grade Summary (Table/List) */}
@@ -438,9 +448,16 @@ export default function StudentDetails() {
             <div className="p-4 border rounded-lg shadow-md bg-white col-span-full md:col-span-2 print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
                 <h2 className="text-xl font-semibold mb-4 text-center print:text-lg">Final Grade Comparison</h2>
                 {enrolledCourses.length > 0 ? (
-                    <GradeComparisonChart enrolledCourses={enrolledCourses} />
+                    <GradeComparisonChart
+                        gradesData={finalGradesForChart}
+                        dataKey="percentage"
+                        yAxisKey="courseName"
+                        xAxisLabel="Final Grade (%)"
+                        chartTitle=""
+                        unfilledDataKey="unfilledPercentage"
+                    />
                 ) : (
-                    <p className="text-center text-gray-500">Not enrolled in any courses to compare grades.</p>
+                    <p className="text-center text-gray-500">No enrolled courses to compare final grades.</p>
                 )}
             </div>
 
@@ -463,7 +480,7 @@ export default function StudentDetails() {
             <StudentNotesTable selectedStudentId={id}></StudentNotesTable>
         </div>
     );
-    //#endregion    
+    //#endregion
 
     //#region tab names
     const tabsData = [
@@ -485,14 +502,6 @@ export default function StudentDetails() {
                     Student Details for {studentData?.first_name} {studentData?.last_name} (ID: {studentData?.org_defined_id})
                 </h1>
                 <CustomTabs tabs={tabsData} />
-
-                {isReportPopupVisible && (
-                    <AIReportPopup
-                        report={aiReport}
-                        isLoading={isAIReportLoading}
-                        error={aiReportError}
-                        onClose={closeReportPopup} />
-                )}
             </div>
         </>
     );
