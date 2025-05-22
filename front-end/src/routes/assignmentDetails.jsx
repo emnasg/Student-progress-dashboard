@@ -1,39 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import Navbar from "../ui/NavBar"; // Assuming Navbar is in '../ui/NavBar'
+import GradeComparisonChart from "../ui/GradeComparisonChart";
+import Navbar from "../ui/NavBar";
 
 export default function AssignmentDetails() {
   const { courseOfferingCode, assignmentName } = useParams();
   const [assignmentDetails, setAssignmentDetails] = useState(null);
-  const [studentAssignmentGrades, setStudentAssignmentGrades] = useState([]); // New state for student grades on this assignment
+  const [studentAssignmentGrades, setStudentAssignmentGrades] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const token = sessionStorage.getItem("authToken");
 
-  console.log(
-    "AssignmentDetails component rendered. Initial state of assignmentDetails:",
-    assignmentDetails
-  );
-  console.log(
-    "URL Params: courseOfferingCode =",
-    courseOfferingCode,
-    "assignmentName =",
-    assignmentName
-  );
-
   useEffect(() => {
-    console.log(
-      "useEffect triggered in AssignmentDetails for course:",
-      courseOfferingCode,
-      "assignment:",
-      assignmentName
-    );
-
     const fetchAssignmentData = async () => {
       setLoading(true);
       setError("");
-      console.log("Attempting to fetch assignment data...");
 
       if (!token) {
         setError("Unauthorized - login required.");
@@ -48,9 +30,6 @@ export default function AssignmentDetails() {
       }
 
       try {
-        console.log(
-          `Workspaceing data from /course-students/course/${courseOfferingCode}`
-        );
         const response = await fetch(
           `http://localhost:3000/course-students/course/${courseOfferingCode}`,
           {
@@ -64,20 +43,14 @@ export default function AssignmentDetails() {
         }
 
         const rawData = await response.json();
-        console.log("Raw data from /course-students/course endpoint:", rawData);
 
         if (!rawData.data) {
-          console.warn("API response 'data' property is missing or null.");
           setError("Invalid data structure from API: 'data' property missing.");
           setLoading(false);
           return;
         }
 
         if (!rawData.data.data || !Array.isArray(rawData.data.data)) {
-          console.warn(
-            "API response 'rawData.data.data' is missing or not an array. Actual type of rawData.data.data:",
-            typeof rawData.data.data
-          );
           setError(
             "Invalid data structure from API: enrollments array not found."
           );
@@ -89,38 +62,19 @@ export default function AssignmentDetails() {
 
         let representativeAssignmentData = null;
         const decodedAssignmentName = decodeURIComponent(assignmentName);
-        console.log("Decoded Assignment Name from URL:", decodedAssignmentName);
 
-        if (enrollmentsArray.length === 0) {
-          console.warn(
-            "Enrollments array is empty. No enrollments to process."
-          );
-        } else {
-          console.log(
-            `Enrollments array contains ${enrollmentsArray.length} enrollments. Proceeding to loop.`
-          );
-        }
-
-        const gradesForThisAssignment = []; // Temporary array to collect student grades for this assignment
+        const gradesForThisAssignment = []; //Temporary array to collect student grades for this assignment
 
         for (const enrollment of enrollmentsArray) {
-          console.log(
-            "Inside enrollment loop for enrollment_id:",
-            enrollment.enrollment_id
-          );
+          //Ensure Student object exists before accessing its properties
+          if (!enrollment.Student) {
+            continue; //Skip this enrollment if student data is missing
+          }
 
           if (Array.isArray(enrollment.Grade_Item)) {
-            console.log(
-              "Enrollment has Grade_Item array. Grade_Item count:",
-              enrollment.Grade_Item.length
-            );
-
-            // Find the specific grade item for this assignment for the current student
+            //Find the specific grade item for this assignment for the current student
             const studentAssignmentGradeItem = enrollment.Grade_Item.find(
               (item) => {
-                console.log(
-                  `   Comparing item_name: "${item.item_name}" (length: ${item.item_name.length}) with decodedAssignmentName: "${decodedAssignmentName}" (length: ${decodedAssignmentName.length})`
-                );
                 return (
                   item.item_name.toLowerCase().trim() ===
                   decodedAssignmentName.toLowerCase().trim()
@@ -129,24 +83,18 @@ export default function AssignmentDetails() {
             );
 
             if (studentAssignmentGradeItem) {
-              // If this is the first time we find the representative assignment data, set it
+              //If this is the first time we find the representative assignment data, set it
               if (!representativeAssignmentData) {
                 representativeAssignmentData = studentAssignmentGradeItem;
-                console.log(
-                  "Representative Assignment Data found:",
-                  representativeAssignmentData
-                );
               }
-              // --- START OF UPDATED PERCENTAGE CALCULATION ---
-              const currentPoints = studentAssignmentGradeItem.points || 0; // Default to 0 if null/undefined
-              const maxPoints = studentAssignmentGradeItem.max_points || 0; // Default to 0 if null/undefined
+              
+              const currentPoints = studentAssignmentGradeItem.points || 0;
+              const maxPoints = studentAssignmentGradeItem.max_points || 0;
 
               let gradePercentage = 0;
               if (maxPoints > 0) {
-                // Only calculate if maxPoints is greater than 0 to avoid division by zero
                 gradePercentage = (currentPoints / maxPoints) * 100;
               }
-              // --- END OF UPDATED PERCENTAGE CALCULATION ---
 
               let flagColor = "transparent";
               if (gradePercentage < 60) {
@@ -156,53 +104,64 @@ export default function AssignmentDetails() {
               }
 
               gradesForThisAssignment.push({
-                studentId: enrollment.Student?.org_defined_id,
-                firstName: enrollment.Student?.first_name,
-                lastName: enrollment.Student?.last_name,
-                grade: currentPoints, // Use the potentially defaulted currentPoints
-                maxPoints: maxPoints, // Use the potentially defaulted maxPoints
+                studentId: enrollment.Student.org_defined_id,
+                firstName: enrollment.Student.first_name,
+                lastName: enrollment.Student.last_name,
+                studentName: `${enrollment.Student.first_name} ${enrollment.Student.last_name}`, //Added for Y-axis label in chart
+                grade: currentPoints, //This is the score that needs to be checked for 0
+                maxPoints: maxPoints,
                 percentage: gradePercentage,
                 flagColor: flagColor,
+                unfilledPercentage: 100 - gradePercentage //Added for the chart's 'unfilled' bar
               });
-              console.log(
-                `Added grade for student ${enrollment.Student?.first_name}: ${studentAssignmentGradeItem.points}`
-              );
             } else {
-              console.log(
-                `Assignment "${decodedAssignmentName}" not found for student ${enrollment.Student?.org_defined_id}.`
-              );
+              //If assignment is not found for a student, it means they didn't have a grade item for it.
+              //We should still include them in the table, potentially with a 0 grade, to highlight non-submission.
+              gradesForThisAssignment.push({
+                studentId: enrollment.Student.org_defined_id,
+                firstName: enrollment.Student.first_name,
+                lastName: enrollment.Student.last_name,
+                studentName: `${enrollment.Student.first_name} ${enrollment.Student.last_name}`,
+                grade: 0, //Default to 0 points if assignment grade item is missing
+                maxPoints: (representativeAssignmentData ? representativeAssignmentData.max_points : 0) || 0, //Use max_points from representative data or default to 0
+                percentage: 0, //0% if grade item is missing
+                flagColor: 'red', //Flag as red since it's effectively a 0
+                unfilledPercentage: 100 //Fully unfilled
+              });
             }
           } else {
-            console.log(
-              "Enrollment does NOT have a Grade_Item array or it's not an array for student:",
-              enrollment.Student?.org_defined_id
-            );
+            //Also include students without any grade items, assuming 0 for this assignment
+            gradesForThisAssignment.push({
+                studentId: enrollment.Student.org_defined_id,
+                firstName: enrollment.Student.first_name,
+                lastName: enrollment.Student.last_name,
+                studentName: `${enrollment.Student.first_name} ${enrollment.Student.last_name}`,
+                grade: 0,
+                maxPoints: (representativeAssignmentData ? representativeAssignmentData.max_points : 0) || 0,
+                percentage: 0,
+                flagColor: 'red',
+                unfilledPercentage: 100
+            });
           }
         }
 
-        // After iterating through all enrollments, set the states
+        //After iterating through all enrollments, set the states
         if (representativeAssignmentData) {
           setAssignmentDetails(representativeAssignmentData);
-          setStudentAssignmentGrades(gradesForThisAssignment); // Set the collected student grades
-          console.log(
-            "Assignment details and student grades successfully set."
-          );
+          //Sort the grades: optional, but often useful for tables
+          gradesForThisAssignment.sort((a, b) => a.lastName.localeCompare(b.lastName));
+          setStudentAssignmentGrades(gradesForThisAssignment);
         } else {
           setError(
             `Assignment "${decodedAssignmentName}" details not found in course "${courseOfferingCode}". This might be due to a case mismatch, whitespace, or missing data.`
           );
-          console.warn(
-            `Assignment "${decodedAssignmentName}" not found in fetched data for course ${courseOfferingCode}.`
-          );
         }
       } catch (e) {
-        console.error("Failed to fetch assignment details:", e);
         setError(
           e.message || "An unexpected error occurred while fetching data."
         );
       } finally {
         setLoading(false);
-        console.log("Loading state set to false after fetch attempt.");
       }
     };
 
@@ -245,8 +204,7 @@ export default function AssignmentDetails() {
       <>
         <Navbar />
         <div className="flex flex-col items-center justify-center h-screen text-lg text-gray-700">
-          Assignment details not found for "{decodeURIComponent(assignmentName)}
-          ".
+          Assignment details not found for "{decodeURIComponent(assignmentName)}".
         </div>
       </>
     );
@@ -254,80 +212,107 @@ export default function AssignmentDetails() {
 
   return (
     <>
-        <Navbar />
-        <div className="max-w-2xl mx-auto p-6 bg-white rounded shadow-md mt-10">
-            <h1 className="text-3xl font-bold mb-4 text-gray-800">
-                {assignmentDetails.item_name}
-            </h1>
-            <p className="text-gray-600 mb-2">
-                Course Offering Code: <span className="font-semibold">{courseOfferingCode}</span>
-            </p>
-            <p className="text-gray-600 mb-4">
-                Internal Item ID (Student-Specific): <span className="font-semibold">{assignmentDetails.item_id}</span>
-            </p>
-            <div className="border-t pt-4 mt-4">
-                <p className="mt-2">Max Points: <span className="font-medium">{assignmentDetails.max_points || 'N/A'}</span></p>
-                {assignmentDetails.Grade_Category && (
-                    <p>Category: <span className="font-medium">{assignmentDetails.Grade_Category.category_name} ({assignmentDetails.Grade_Category.category_weight}%)</span></p>
-                )}
-            </div>
-
-            <div className="mt-6 border-t pt-4">
-                <h2 className="text-2xl font-bold mb-4 text-gray-800">Student Grades</h2>
-                {studentAssignmentGrades.length > 0 ? (
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50">
-                                <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student ID</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grade</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Flag</th>
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                                {studentAssignmentGrades.map((student, index) => (
-                                    <tr key={index} className="hover:bg-gray-50">
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                            <Link
-                                                to={`/student/${student.studentId}`}
-                                                className="text-blue-600 hover:underline"
-                                            >
-                                                {student.studentId || 'N/A'}
-                                            </Link>
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                                            {student.firstName} {student.lastName}
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                                            {/* Ensure student.percentage is a number before calling toFixed() */}
-                                            {student.grade} / {student.maxPoints}
-                                            {typeof student.percentage === 'number' && ` (${student.percentage.toFixed(2)}%)`}
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                                            {student.flagColor !== 'transparent' && (
-                                                <span
-                                                    className={`inline-block w-4 h-4 rounded-full ${student.flagColor === 'red' ? 'bg-red-500' : 'bg-orange-400'}`}
-                                                    title={`Grade: ${student.percentage.toFixed(2)}%`}
-                                                ></span>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                ) : (
-                    <p className="text-gray-600">No student grades found for this assignment.</p>
-                )}
-            </div>
-
-            <div className="mt-6 text-center">
-                <Link to={`/course/${courseOfferingCode}`} className="text-blue-500 hover:underline">
-                    Back to Course Details
-                </Link>
-            </div>
+      <Navbar />
+      <div className="container mx-auto p-6 mt-10">
+        <div className="bg-white p-6 rounded shadow-md mb-6">
+          <h1 className="text-3xl font-bold mb-4 text-gray-800">
+            {assignmentDetails.item_name}
+          </h1>
+          <p className="text-gray-600 mb-2">
+            Course Offering Code: <span className="font-semibold">{courseOfferingCode}</span>
+          </p>
+          <p className="text-gray-600 mb-4">
+            Internal Item ID (Student-Specific): <span className="font-semibold">{assignmentDetails.item_id}</span>
+          </p>
+          <div className="border-t pt-4 mt-4">
+            <p className="mt-2">Max Points: <span className="font-medium">{assignmentDetails.max_points || 'N/A'}</span></p>
+            {assignmentDetails.Grade_Category && (
+              <p>Category: <span className="font-medium">{assignmentDetails.Grade_Category.category_name} ({assignmentDetails.Grade_Category.category_weight}%)</span></p>
+            )}
+          </div>
         </div>
+
+        {/* Flex container for two columns: table and chart */}
+        <div className="flex flex-wrap -mx-3">
+          <div className="w-full lg:w-1/2 px-3 mb-6 lg:mb-0">
+            <div className="bg-white p-6 rounded shadow-md h-full flex flex-col">
+              <h2 className="text-2xl font-bold mb-4 text-gray-800">Student Grades</h2>
+              {studentAssignmentGrades.length > 0 ? (
+                <div className="overflow-x-auto flex-grow">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student ID</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grade</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Flag</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {studentAssignmentGrades.map((student, index) => {
+                        //Determine the row background color: if student.grade is 0, apply #E57373
+                        const rowBackgroundColor = student.grade === 0 ? '#E57373' : '';
+
+                        return (
+                          <tr
+                            key={index}
+                            className="hover:bg-gray-50"
+                            style={{ backgroundColor: rowBackgroundColor }}
+                          >
+                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                              <Link
+                                to={`/student/${student.studentId}`}
+                                className="text-blue-600 hover:underline"
+                              >
+                                {student.studentId || 'N/A'}
+                              </Link>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                              {student.firstName} {student.lastName}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                              {student.grade} / {student.maxPoints}
+                              {typeof student.percentage === 'number' && ` (${student.percentage.toFixed(2)}%)`}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                              {student.flagColor !== 'transparent' && (
+                                <span
+                                  className={`inline-block w-4 h-4 rounded-full ${student.flagColor === 'red' ? 'bg-red-500' : 'bg-orange-400'}`}
+                                  title={`Grade: ${student.percentage.toFixed(2)}%`}
+                                ></span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-gray-600">No student grades found for this assignment.</p>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Grade Comparison Chart */}
+          <div className="w-full lg:w-1/2 px-3">
+            <GradeComparisonChart
+              gradesData={studentAssignmentGrades}
+              dataKey="percentage"
+              yAxisKey="studentName"
+              xAxisLabel="Assignment Grade (%)"
+              chartTitle="Student Assignment Grades Comparison"
+              unfilledDataKey="unfilledPercentage" //Pass this to enable the grey background bar
+            />
+          </div>
+        </div>
+
+        <div className="mt-6 text-center">
+          <Link to={`/course/${courseOfferingCode}`} className="text-blue-500 hover:underline">
+            Back to Course Details
+          </Link>
+        </div>
+      </div>
     </>
-);
+  );
 }
