@@ -49,12 +49,12 @@ export default function FailingAttendanceReport({
               continue;
             }
 
-            // Check if there are 3 consecutive absences
-            const hasThreeConsecutiveAbsences = recentAttendance.every(
+            // Check if there are 2 consecutive absences
+            const hasTwoConsecutiveAbsences = recentAttendance.every(
               (attendance) => attendance.Attendance_Status.status_code === "A"
             );
 
-            if (hasThreeConsecutiveAbsences) {
+            if (hasTwoConsecutiveAbsences) {
               coursesWithRecentAbsences.add(enrollment.course_offering_code);
             }
           }
