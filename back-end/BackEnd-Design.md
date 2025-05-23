@@ -1,5 +1,11 @@
 # Back-End Design Manual
 
+## Important Credentials
+
+- Google Account (owns Google Gemini API key)
+  - Username: student.progress.dashboard.devs@gmail.com
+  - Password: NSCC2025
+
 ## Models (Database Tables)
 
 - **Student**: Stores student personal information.
@@ -28,20 +34,23 @@
 
 | Package Name           | Purpose                                                                 |
 |------------------------|-------------------------------------------------------------------------|
-| express                | Web framework for Node.js REST APIs                                      |
-| @prisma/client         | Prisma ORM client for database queries                                   |
-| prisma                 | Prisma CLI for migrations and schema management                          |
-| multer                 | Middleware for handling multipart/form-data (file uploads)               |
-| papaparse              | CSV parsing in Node.js (for reading grade/attendance files)              |
+| express                | Web framework for Node.js REST APIs                                     |
+| @prisma/client         | Prisma ORM client for database queries                                  |
+| prisma                 | Prisma CLI for migrations and schema management                         |
+| multer                 | Middleware for handling multipart/form-data (file uploads)              |
+| papaparse              | CSV parsing in Node.js (for reading grade/attendance files)             |
 | swagger-jsdoc          | Generates Swagger/OpenAPI docs from JSDoc comments                      |
 | swagger-ui-express     | Serves Swagger UI for API documentation                                 |
 | cors                   | Enables CORS for cross-origin requests                                  |
 | helmet                 | Secures HTTP headers                                                    |
 | morgan                 | HTTP request logging                                                    |
-| dotenv                 | Loads environment variables from `.env` file                             |
-| bcrypt                 | Password hashing for user authentication                                 |
-| jsonwebtoken           | JWT authentication and authorization                                     |
-| nodemon (dev)          | Automatically restarts server on code changes (development only)         |
+| dotenv                 | Loads environment variables from `.env` file                            |
+| bcrypt                 | Password hashing for user authentication                                |
+| jsonwebtoken           | JWT authentication and authorization                                    |
+| nodemon (dev)          | Automatically restarts server on code changes (development only)        |
+| gem@google/genai       | Gemini AI generates student reports based on databse information        |
+| striptags              | Used to remove HTML content from the notes records, used in report gen  |
+| sanitize-html          | Sanitises Gemini generated reports to prevent injection vulnerability   |
 
 ## Project Structure Overview
 
