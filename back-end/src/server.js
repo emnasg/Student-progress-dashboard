@@ -155,6 +155,8 @@
 const app = require('./app');
 const PORT = process.env.PORT || 3000;
 
+console.log('Database Location:- ', process.env.DATABASE_URL);
+
 app.listen(PORT, () => {
   console.log(`Server is running on port http://localhost:${PORT}`);
 });

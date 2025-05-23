@@ -28,7 +28,7 @@ router.post('/userLogin', userLogin);
  *                 type: string
  *                 format: email
  *                 description: The user's email address.
- *                 example: test@example.com
+ *                 example: michael.crocker@nscc.ca
  *               password:
  *                 type: string
  *                 description: The user's password.
