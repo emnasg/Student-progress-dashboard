@@ -54,6 +54,14 @@ This project is organized into two main parts:
 
 ---
 
+## Environment Variables
+
+- Add the following to your `.env` file:
+- Change the path of DATABASE_URL
+- DATABASE_URL="file:<Your databse path goes here>"
+- Remember to have one set of Double Quotes ("") and remove space after **(file:)**.
+- Replace `/path/to/your/onedrive/folder` with the actual path to your OneDrive directory on your system.
+
 ## Useful Links
 - [Back-End Design](back-end/BackEnd-Design.md)
 - [Database ERD (drawio)](back-end/data/docs/erd_v3_April_28.drawio)
