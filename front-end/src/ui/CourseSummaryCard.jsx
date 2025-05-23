@@ -27,10 +27,11 @@ const CourseSummaryCard = ({ course, students, lowGradeStudents, midGradeStudent
                 </p>
                 <p>
                     <span className="inline-block w-3 h-3 bg-red-600 rounded-full mr-1" />
-                    &lt; 60 %: {lowGradeStudents.length}
+                    &lt; Number of student below 60%: {lowGradeStudents.length}
                     &nbsp;&nbsp;
+                    <br/>
                     <span className="inline-block w-3 h-3 bg-orange-500 rounded-full mr-1" />
-                    60‑75 %: {midGradeStudents.length}
+                    Number of student between 60-75 %: {midGradeStudents.length}
                 </p>
             </div>
         </div>
