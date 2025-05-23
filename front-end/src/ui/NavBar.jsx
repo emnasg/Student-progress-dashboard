@@ -33,7 +33,8 @@ export default function Navbar({
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, reset it!',
+      confirmButtonText: 'Yes, reset it',
+      cancelButtonText: 'No, keep my data',
     });
 
     if (!result1.isConfirmed) {
@@ -47,7 +48,8 @@ export default function Navbar({
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, reset it!',
+      confirmButtonText: 'Yes, reset it',
+      cancelButtonText: 'No, keep my data',
     });
 
     if (!result2.isConfirmed) {
@@ -58,22 +60,20 @@ export default function Navbar({
       title: '<strong>FINAL WARNING!</strong>',
       html: `
         <p style="color: #d33; font-weight: bold;">
-          This will <u>permanently delete ALL records</u> in the database.
-          This action <strong>CANNOT</strong> be undone!
+          This will permanently delete all records in the database.
+          This action cannot be undone.
         </p>
+        <p>&nbsp;</p>
         <p>Type <strong>RESET</strong> to confirm:</p>
         <input id="confirm-input" class="swal2-input" placeholder="Type RESET">
       `,
-      icon: 'warning',
+      icon: 'error',
       showCancelButton: true,
-      confirmButtonColor: '#d33', // Red for danger
-      cancelButtonColor: '#3085d6', // Blue for safety
-      confirmButtonText: 'Yes, reset it!',
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Yes, reset it',
       cancelButtonText: 'No, keep my data',
-      focusCancel: true, // Focus on cancel to discourage confirmation
-      customClass: {
-        popup: 'animated shake', // Add animation (requires SweetAlert2 animation CSS)
-      },
+      focusCancel: true,
       preConfirm: () => {
         const input = document.getElementById('confirm-input').value;
         if (input !== 'RESET') {
@@ -86,7 +86,7 @@ export default function Navbar({
 
     if (!result3.isConfirmed) {
       return;
-    }    
+    }
 
     runDatabaseReset();
 
@@ -101,19 +101,19 @@ export default function Navbar({
         throw new Error("No authentication token found");
       }
 
-      // const response = await fetch('http://localhost:3000/database-reset', {
-      //   method: 'POST',
-      //   headers: {
-      //     Authorization: `Bearer ${token}`,
-      //     "Content-Type": "application/json",
-      //   },
-      //   body: JSON.stringify("test")
-      // });
+      const response = await fetch('http://localhost:3000/api/reset-db', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        // body: JSON.stringify("test")
+      });
 
-      // if (!response.ok) {
-      //   const errorText = await response.text();
-      //   throw new Error(`Server error: ${response.status} - ${errorText}`);
-      // }
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Server error: ${response.status} - ${errorText}`);
+      }
 
       //const responseFromAPI = await response.json();
 
@@ -217,20 +217,23 @@ export default function Navbar({
 
                 <div className="group relative inline-block">
                   <button onClick={resetDatabase}>
-                    <div className="bg-red-500 rounded-lg w-8 h-8 flex items-center justify-center">
+                    <div className="bg-red-500 hover:bg-red-700 hover:scale-130 transform rounded-lg w-8 h-8 flex items-center justify-center transition-transform duration-100">
                       <FontAwesomeIcon icon={faTriangleExclamation} className="text-white text-lg" />
                     </div>
                   </button>
                   {/* Tooltip */}
                   <div className="absolute left-0 mt-2 -ml-45 w-100 hidden group-hover:block bg-gray-800 text-white text-sm rounded px-3 py-2 shadow-lg z-10 text-left">
-                    <div className="text-center text-lg font-bold text-red-400 mb-1">
-                      WARNING! RESET DATABASE
+                    <div className="pt-2 text-center">
+                      Reset the Student Progress Dashboard database.
+                    </div>
+                    <div className="pt-2 text-center text-lg font-bold text-red-400 mb-1">
+                      WARNING!
                     </div>
                     <div className="text-center">
-                      This operation deletes all student and course data in the Student Progress Dashboard database.
+                      Clicking this button deletes all student and course data in the Student Progress Dashboard database.
                     </div>
-                    <div className="text-center text-lg font-bold text-red-400 mb-1 pt-2">
-                      This action cannot be undone.
+                    <div className="pt-3 text-center text-lg font-bold text-red-400 mb-1 pt-2">
+                      THIS ACTION CANNOT BE UNDONE.
                     </div>
                   </div>
 
