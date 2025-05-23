@@ -23,6 +23,10 @@ Welcome to the **Student Progress Dashboard** back-end! This Node.js/Express ser
      ```sh
      npm start
      ```
+## 📖 Documentation & API Explorer
+- Swagger (OpenAPI) Docs:
+- When the server is running, view and interact with the full API documentation at:
+- http://localhost:3000/api-docs <br> (Port may vary—see your .env configuration.)
 
 The server will start on the port specified in your `.env` file (default: 3000).
 
