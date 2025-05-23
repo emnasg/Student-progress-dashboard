@@ -53,6 +53,16 @@ This project is organized into two main parts:
    - For more details on architecture, endpoints, and development, see the respective README files linked above.
 
 ---
+## Edit the database
+   - While the back-end is running
+     - Open a new terminal
+     - cd to the back-end
+     - Run
+       ```sh
+       npx prisma studio
+       ```
+     - Edit at will
+---
 
 ## Environment Variables
 
