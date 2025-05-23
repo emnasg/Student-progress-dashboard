@@ -1,111 +1,108 @@
-# Steps to Start the server for front-end folks
+# Student Progress Dashboard - Back-End
 
-# step-1
-	cd back-end
+Welcome to the **Student Progress Dashboard** back-end! This Node.js/Express server provides the API and data layer for the SPD project.
 
-# step-2
-	npm run dev	//(if you are starting for first time)
-	npm run start //(if you are starting second time)
+---
 
+## 🚀 Quick Start (for Front-End Developers)
 
-# Student Progress Dashboard - Yash
+1. **Navigate to the back-end folder:**
+   ```sh
+   cd back-end
+   ```
+2. **Install dependencies:**
+   ```sh
+   npm install
+   ```
+3. **Start the server:**
+   - For the first time (development mode):
+     ```sh
+     npm run dev
+     ```
+   - For subsequent runs (production mode):
+     ```sh
+     npm start
+     ```
 
-Welcome to the **Student Progress Dashboard** project! This repository is dedicated to tracking and visualizing student progress efficiently.
+The server will start on the port specified in your `.env` file (default: 3000).
 
-### 🔄 Steps to Sync and Commit Changes
+---
 
-<!-- ```bash -->
+## 📝 API & Data Structure
+
+- See [data/README.md](data/README.md) for database setup and migration instructions.
+- See [prisma/README.md](prisma/README.md) for Prisma schema and migration details.
+- See [BackEnd-Design.md](BackEnd-Design.md) for API design and architecture.
+- See [data/docs/README.md](data/docs/README.md) for ERD and data docs.
+
+---
+
+## 🔄 Git Workflow (Recommended)
+
+```sh
 # Create and switch to a new branch
-git switch -c your-feature-branch
-
+  git switch -c your-feature-branch
 # Do your coding changes here...
-
-
 # Stage your changes
-git add .
-
+  git add .
 # Commit your changes with a meaningful message
-git commit -m "Describe your changes here"
-
+  git commit -m "Describe your changes here"
 # Push your changes to your remote feature branch
-git push --set-upstream origin your-branch-name
-
+  git push --set-upstream origin your-feature-branch
 # Switch to the main branch to ensure it's up to date
-git switch main
-
-# Pull the latest changes from the remote main branch
-git pull main
-
-# Now switch to your working (feature) branch
-git switch your-branch-name
-
+  git switch main
+  git pull origin main
+# Now switch back to your working (feature) branch
+  git switch your-feature-branch
 # Merge the latest changes from main into your branch
-git merge main
-
+  git merge main
 # Check build status to ensure nothing is broken
-npm run build
-
+  npm run build
 # Switch back to the main branch
-git switch main
-
+  git switch main
 # Merge your feature branch into main
-git merge your-branch-name
-
+  git merge your-feature-branch
 # Push final changes
-git push
+  git push
+```
 
-# List of API Backend Functions
-### Login Function:
-	Pass:
-		login:(email, password)
-	Return: 
-		Object: { {status: success/failure},
-			data: 
-			{	isAdmin: true/false,
-				jwt: token
-			}
-		}
-### Upload CSV Function:
-	Pass:
-		uploadCsvFile: (Full file path:) // Get userId: from the session
-	Return:
-		Object: { {status: success/failure},
-		data: {	
-				attendanceCsvDetected: boolean,
-				newCourseAdd: boolean,
-				newStudents: [],
-				missingStudents: [], // Support later functionality
-				attendanceRecordAdded: [],
-				gradeItemsAdded: []
-			} }
-### Load Students
-	Pass:
-		getStudents: (Course Offering code / optional) // Get userId: from the session
-	Return:
-		studentsObject: [
-			org_defined_id: id,
-			first_name: string,
-			last_name: string,
-			date_added: Date,
-			coursesObject: [
-				course_offering_code: int [pk],
-				course_code: varchar [not  null],
-				course_name: varchar [not  null],
-				faculty_user_id: int [not  null,  ref: > User.user_id]
-				is_archived: boolean [not  null],
-				date_added: datetime [not  null],
-				calculated_final_grade: float,
-				attendanceReportObject: [// WE NEED to DEFINE this BETTER
-					prcentageAttendance: float,
-					currentStreak: string	
-				],
-				gradeReportObject: [// WE NEED to DEFINE this BETTER
-					category_id int [pk,  increment]
-					category_name varchar [not  null]
-				],
-			], [] // Array of Courses Object, 
-		],[] // Array of Students Object
-		
-### 
-		
-> Written with [StackEdit](https://stackedit.io/).
+---
+
+## 🔗 API Endpoints (Summary)
+
+- **Login:**
+  - `POST /login` — Authenticate user, returns JWT and admin status.
+- **Upload CSV:**
+  - `POST /upload-csv` — Uploads and processes CSV files (attendance, grades, etc.).
+- **Students:**
+  - `GET /students` — List all students (optionally filter by course).
+  - `GET /students/:id` — Get details for a specific student.
+- **Courses:**
+  - `GET /course-offerings` — List all course offerings for the user.
+  - `GET /course-students/course/:courseOfferingCode` — Get all students in a course.
+- **Attendance & Grades:**
+  - See Swagger docs at `/api-docs` when server is running for full endpoint list.
+
+---
+
+## 📂 Project Structure
+
+- `src/` — Main server code (controllers, routes, models, services, middleware)
+- `data/` — SQLite database, SQL scripts, and data docs
+- `prisma/` — Prisma schema and migrations
+
+---
+
+## 🛠️ Useful Scripts
+- `npm run dev` — Start server in development mode (nodemon)
+- `npm start` — Start server in production mode
+- `npm run build` — (If applicable) Build for production
+
+---
+
+## 📄 License
+See LICENSE file if present.
+
+---
+
+> For more details, see the internal README files linked above and the main [project README](../README.md).
