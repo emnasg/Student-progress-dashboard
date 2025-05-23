@@ -1,10 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Swal from 'sweetalert2';
+import { useNavigate } from 'react-router-dom';
 import {
   faPuzzlePiece,
   faEye,
   faEyeSlash,
+  faTriangleExclamation
 } from "@fortawesome/free-solid-svg-icons";
 
 export default function Navbar({
@@ -15,9 +18,126 @@ export default function Navbar({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const location = useLocation();
+  const navigate = useNavigate();
 
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
+  };
+
+  const resetDatabase = async () => {
+
+    const result1 = await Swal.fire({
+      title: 'Reset Database - Are you sure?',
+      text: "All records will be deleted. This cannot be undone!",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Yes, reset it',
+      cancelButtonText: 'No, keep my data',
+    });
+
+    if (!result1.isConfirmed) {
+      return;
+    }
+
+    const result2 = await Swal.fire({
+      title: 'SECOND WARNING!',
+      text: "Are you sure? The database reset cannot be undone!",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Yes, reset it',
+      cancelButtonText: 'No, keep my data',
+    });
+
+    if (!result2.isConfirmed) {
+      return;
+    }
+
+    const result3 = await Swal.fire({
+      title: '<strong>FINAL WARNING!</strong>',
+      html: `
+        <p style="color: #d33; font-weight: bold;">
+          This will permanently delete all records in the database.
+          This action cannot be undone.
+        </p>
+        <p>&nbsp;</p>
+        <p>Type <strong>RESET</strong> to confirm:</p>
+        <input id="confirm-input" class="swal2-input" placeholder="Type RESET">
+      `,
+      icon: 'error',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Yes, reset it',
+      cancelButtonText: 'No, keep my data',
+      focusCancel: true,
+      preConfirm: () => {
+        const input = document.getElementById('confirm-input').value;
+        if (input !== 'RESET') {
+          Swal.showValidationMessage('You must type "RESET" to proceed');
+          return false;
+        }
+        return true;
+      },
+    });
+
+    if (!result3.isConfirmed) {
+      return;
+    }
+
+    runDatabaseReset();
+
+  };
+
+  // start post request example
+  const runDatabaseReset = async () => {
+
+    try {
+      const token = sessionStorage.getItem("authToken");
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+
+      const response = await fetch('http://localhost:3000/api/reset-db', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        // body: JSON.stringify("test")
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Server error: ${response.status} - ${errorText}`);
+      }
+
+      //const responseFromAPI = await response.json();
+
+      const resultSuccess = await Swal.fire({
+        title: 'Reset Success',
+        text: "The database has been reset",
+        icon: 'success',
+        showCancelButton: false,
+      });
+
+      // add redirect reset here
+      //alert("redirect / reset now executes");
+      navigate(0); // Refreshes current route
+
+    } catch (err) {
+
+      const resultFailure = await Swal.fire({
+        title: 'Database Reset Failed',
+        text: "Database reset failed. Please contact your system administrator.",
+        icon: 'warning',
+      });
+
+      console.error('Reset database post failed:', err.message);
+    }
   };
 
   const handleClickOutside = (event) => {
@@ -91,13 +211,43 @@ export default function Navbar({
                 </button>
               </li>
             )}
+
+            {location.pathname === "/home" && ( // Only show on Home page
+              <li className="flex items-center space-x-2">
+
+                <div className="group relative inline-block">
+                  <button onClick={resetDatabase}>
+                    <div className="bg-red-500 hover:bg-red-700 hover:scale-130 transform rounded-lg w-8 h-8 flex items-center justify-center transition-transform duration-100">
+                      <FontAwesomeIcon icon={faTriangleExclamation} className="text-white text-lg" />
+                    </div>
+                  </button>
+                  {/* Tooltip */}
+                  <div className="absolute left-0 mt-2 -ml-45 w-100 hidden group-hover:block bg-gray-800 text-white text-sm rounded px-3 py-2 shadow-lg z-10 text-left">
+                    <div className="pt-2 text-center">
+                      Reset the Student Progress Dashboard database.
+                    </div>
+                    <div className="pt-2 text-center text-lg font-bold text-red-400 mb-1">
+                      WARNING!
+                    </div>
+                    <div className="text-center">
+                      Clicking this button deletes all student and course data in the Student Progress Dashboard database.
+                    </div>
+                    <div className="pt-3 text-center text-lg font-bold text-red-400 mb-1 pt-2">
+                      THIS ACTION CANNOT BE UNDONE.
+                    </div>
+                  </div>
+
+                </div>
+
+              </li>
+            )}
+
           </ul>
         </div>
         <div
           ref={menuRef}
-          className={`fixed top-0 right-0 h-full w-64 bg-gray-100 shadow-lg transform ${
-            isMenuOpen ? "translate-x-0" : "translate-x-full"
-          } transition-transform duration-300`}
+          className={`fixed top-0 right-0 h-full w-64 bg-gray-100 shadow-lg transform ${isMenuOpen ? "translate-x-0" : "translate-x-full"
+            } transition-transform duration-300`}
         >
           <div className="p-4 border-b">
             <h3 className="text-lg font-semibold text-gray-800">

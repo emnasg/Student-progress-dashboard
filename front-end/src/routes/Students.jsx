@@ -5,10 +5,14 @@ import { Link } from "react-router-dom";
 import RichTextEditorTipTap from "../ui/RichTextEditorTipTap";
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import Swal from 'sweetalert2';
+import sanitizeHtml from 'sanitize-html';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPenToSquare, faTrash, faPlus } from '@fortawesome/free-solid-svg-icons';
+
 
 export default function Students() {
   const location = useLocation();
-  //const allCoursesData = location.state?.allCourses || [];
 
   // State for search term, pagination
   const [studentSearchTerm, setStudentSearchTerm] = useState("");
@@ -299,22 +303,46 @@ export default function Students() {
   const handleFormSubmit = (e) => {
     e.preventDefault();
 
-    if (!formText.trim()) {
-      alert("Note text cannot be empty.");
+    if (!formText.trim() || formText === "<p></p>") {
+      Swal.fire({
+        title: '',
+        text: "Student note cannot be empty.",
+        icon: 'warning',
+      });
       return;
     }
 
     const now = new Date().toISOString();
+    const currentUserId = Number(sessionStorage.getItem("user_id"));
+
+    const cleanEditorText = sanitizeHtml(formText, {
+      allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'span']),
+      allowedAttributes: {
+        ...sanitizeHtml.defaults.allowedAttributes,
+        img: ['src'],
+        span: ['style'],
+      },
+      allowedStyles: {
+        span: {
+          // hex colors
+          color: [/^#[0-9A-Fa-f]{3,6}$/,
+            // rgb(...) colors
+            /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/,
+            // rgba(...) colors
+            /^rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(0|1|0?\.\d+)\s*\)$/],
+        },
+      },
+      allowedSchemes: ['data'], // data URI for base64 images
+    });
 
     if (isAddingNewNote) {
+
       const newNote = {
-        text: formText,
+        text: cleanEditorText,
         date_added: now,
         date_modified: now,
-        user_id: 1, // grab current user's id
+        user_id: currentUserId,
         student_id: selectedStudentId,
-        //course_offering_code: formCourse,
-        //course_offering_code: formCourse ?? null, 
         course_offering_code: formCourse?.trim() ? formCourse.trim() : null,
         attachments: null,
         private: formPrivate,
@@ -324,7 +352,7 @@ export default function Students() {
     } else if (isEditingNote && currentEditingNoteId) {
 
       const updatedNote = {
-        text: formText,
+        text: cleanEditorText,
         course_offering_code: formCourse,
         private: formPrivate,
         date_modified: new Date().toISOString(),
@@ -430,7 +458,18 @@ export default function Students() {
   };
 
   const handleDeleteNote = async (noteIdToDelete) => {
-    if (!confirm("Are you sure you want to delete this note? This cannot be undone.")) {
+
+    const result = await Swal.fire({
+      title: 'Are you sure?',
+      text: "This cannot be undone!",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Yes, delete it!',
+    });
+
+    if (!result.isConfirmed) {
       return;
     }
 
@@ -698,9 +737,10 @@ export default function Students() {
                   {!formActive && (
                     <button
                       onClick={handleShowNewNoteForm}
-                      className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-m"
+                      className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-m flex items-center gap-2"
                     >
-                      + New Note
+                      <FontAwesomeIcon icon={faPlus} />
+                      New Note
                     </button>
                   )}
                 </div>
@@ -728,7 +768,7 @@ export default function Students() {
                         <option value="">
                           General comment
                         </option>
-                        
+
                         {studentCourses.map((course) => (
                           <option key={course.course_offering_code} value={course.course_offering_code}>
                             {course.Course.course_name} - {course.course_code} - {course.course_offering_code} {/* Or course.name, or whatever your display property is */}
@@ -768,38 +808,55 @@ export default function Students() {
                 ) : (
                   // Notes List
                   selectStudentNotes.length > 0 ? (
-                    <ul className="list-none p-0 space-y-4 max-h-[70vh] overflow-y-auto">
+
+                    <ul className="list-none p-0 space-y-6 max-h-[70vh] overflow-y-auto">
                       {selectStudentNotes.map((note) => (
-                        <li key={note.note_id} className="p-4 border border-blue-500 rounded-lg bg-gray-50 hover:shadow-md transition-shadow">
-                          <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: note.text }} />
-                          <div className="text-sm mt-3 space-y-1 text-gray-700">
-                            <p><strong>Course:</strong>&nbsp; {getCourseDisplayName(note.course_offering_code)}</p>
-                            <p><strong>Added:</strong>&nbsp;  {new Date(note.date_added).toLocaleString()}</p>
-                            <p><strong>Modified:</strong>&nbsp;  {new Date(note.date_modified).toLocaleString()}</p>
-                            <p><strong>Private:</strong>&nbsp;  {note.private ? 'Yes' : 'No'}</p>
+                        <li
+                          key={note.note_id}
+                          className="p-5 border border-blue-200 rounded-xl bg-white shadow-sm hover:shadow-md transition-shadow"
+                        >
+                          {/* Note Content */}
+                          <div className="rich-text-content text-gray-800 leading-relaxed mb-4" dangerouslySetInnerHTML={{ __html: note.text }} />
+
+                          <div className="text-xs sm:text-sm text-gray-600 flex flex-wrap gap-x-6 gap-y-1">
+                            <div className="w-full sm:w-1/2">
+                              <span className="font-semibold">Course:</span> {getCourseDisplayName(note.course_offering_code)}
+                            </div>
+                            <div className="w-full sm:w-1/2">
+                              <span className="font-semibold">Added:</span> {new Date(note.date_added).toLocaleString()}
+                            </div>
+                            <div className="w-full sm:w-1/2">
+                              <span className="font-semibold">Modified:</span> {new Date(note.date_modified).toLocaleString()}
+                            </div>
+                            <div className="w-full sm:w-1/2">
+                              <span className="font-semibold">Private:</span> {note.private ? 'Yes' : 'No'}
+                            </div>
                           </div>
-                          <div className="mt-4 flex justify-end space-x-2">
-                            {!formActive && ( // Only show Edit if no form is active
-                              <div>
-                                <button
-                                  onClick={() => handleShowEditNoteForm(note)}
-                                  className="px-4 w-[90px] py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-sm"
-                                >
-                                  Edit
-                                </button>
-                                &nbsp;
-                                <button
-                                  onClick={() => handleDeleteNote(note.note_id)}
-                                  className="px-4 w-[90px] py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm"
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            )}
-                          </div>
+
+
+                          {/* Actions */}
+                          {!formActive && (
+                            <div className="mt-4 flex justify-end gap-2">
+                              <button
+                                onClick={() => handleShowEditNoteForm(note)}
+                                className="px-3 py-1.5 bg-yellow-500 text-white rounded-md hover:bg-yellow-600 text-sm font-medium shadow-sm flex items-center gap-1"
+                              >
+                                <FontAwesomeIcon icon={faPenToSquare} />
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => handleDeleteNote(note.note_id)}
+                                className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 text-sm font-medium shadow-sm flex items-center gap-1"
+                              >
+                                <FontAwesomeIcon icon={faTrash} />
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </li>
                       ))}
                     </ul>
+
                   ) : (
                     <p className="text-gray-500 italic">No notes found for this student. Click "+ New Note" to add one.</p>
                   )

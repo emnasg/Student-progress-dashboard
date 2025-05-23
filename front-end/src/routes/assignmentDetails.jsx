@@ -221,9 +221,6 @@ export default function AssignmentDetails() {
           <p className="text-gray-600 mb-2">
             Course Offering Code: <span className="font-semibold">{courseOfferingCode}</span>
           </p>
-          <p className="text-gray-600 mb-4">
-            Internal Item ID (Student-Specific): <span className="font-semibold">{assignmentDetails.item_id}</span>
-          </p>
           <div className="border-t pt-4 mt-4">
             <p className="mt-2">Max Points: <span className="font-medium">{assignmentDetails.max_points || 'N/A'}</span></p>
             {assignmentDetails.Grade_Category && (
