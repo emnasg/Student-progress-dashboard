@@ -1,10 +1,11 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  engineType      = "binary"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = "file:../data/database.db"
+  url      = env("DATABASE_URL")
 }
 
 model Attendance_Item {
