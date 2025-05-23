@@ -7,6 +7,8 @@ import TextStyle from '@tiptap/extension-text-style'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faBold, faItalic, faStrikethrough, faImage, faListUl, faListOl, faCode, faMinus, faLevelDownAlt, faUndo, faRedo } from '@fortawesome/free-solid-svg-icons';
 
 const insertImage = (file, editor) => {
     const reader = new FileReader()
@@ -26,7 +28,60 @@ const MenuBar = ({ editor }) => {
     return (
         <div className="control-group">
             <div className="button-group">
-                <button
+
+
+                <div className="relative group inline-block">
+                    <button
+                        type="button"
+                        onClick={() => editor.chain().focus().toggleBold().run()}
+                        disabled={!editor.can().chain().focus().toggleBold().run()}
+                        className={`p-2 rounded border ${editor.isActive('bold') ? 'bg-gray-200 text-black' : 'text-gray-700'
+                            }`}
+                    >
+                        <FontAwesomeIcon icon={faBold} />
+                    </button>
+
+                    {/* Tooltip */}
+                    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+                        Bold
+                    </div>
+                </div>
+
+                <div className="relative group inline-block">
+                    <button
+                        type="button"
+                        onClick={() => editor.chain().focus().toggleItalic().run()}
+                        disabled={!editor.can().chain().focus().toggleItalic().run()}
+                        className={`p-2 rounded border ${editor.isActive('italic') ? 'bg-gray-200 text-black' : 'text-gray-700'
+                            }`}
+                    >
+                        <FontAwesomeIcon icon={faItalic} />
+                    </button>
+
+                    {/* Tooltip (no mt-2, very close to button) */}
+                    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+                        Italic
+                    </div>
+                </div>
+
+                <div className="relative group inline-block">
+                    <button
+                        type="button"
+                        onClick={() => editor.chain().focus().toggleStrike().run()}
+                        disabled={!editor.can().chain().focus().toggleStrike().run()}
+                        className={`p-2 rounded border ${editor.isActive('strike') ? 'bg-gray-200 text-black' : 'text-gray-700'
+                            }`}
+                    >
+                        <FontAwesomeIcon icon={faStrikethrough} />
+                    </button>
+
+                    {/* Tooltip */}
+                    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+                        Strikethrough
+                    </div>
+                </div>
+
+                {/* <button
                     type="button"
                     onClick={() => editor.chain().focus().toggleBold().run()}
                     disabled={
@@ -67,7 +122,7 @@ const MenuBar = ({ editor }) => {
                     className={editor.isActive('strike') ? 'is-active' : ''}
                 >
                     Strike
-                </button>
+                </button> */}
                 {/* <button
                     type="button"
                     onClick={() => editor.chain().focus().setParagraph().run()}
@@ -117,27 +172,133 @@ const MenuBar = ({ editor }) => {
                 >
                     H6
                 </button> */}
-                <button
+                {/* <button
                     type="button"
                     onClick={() => editor.chain().focus().toggleBulletList().run()}
                     className={editor.isActive('bulletList') ? 'is-active' : ''}
                 >
                     Bullet list
-                </button>
-                <button
+                </button> */}
+
+                <div className="relative group inline-block">
+                    <button
+                        type="button"
+                        onClick={() => editor.chain().focus().toggleBulletList().run()}
+                        disabled={!editor.can().chain().focus().toggleBulletList().run()}
+                        className={`p-2 rounded border ${editor.isActive('bulletList') ? 'bg-gray-200 text-black' : 'text-gray-700'
+                            }`}
+                    >
+                        <FontAwesomeIcon icon={faListUl} />
+                    </button>
+
+                    {/* Tooltip */}
+                    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+                        Bullet List
+                    </div>
+                </div>
+
+                <div className="relative group inline-block">
+                    <button
+                        type="button"
+                        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                        disabled={!editor.can().chain().focus().toggleOrderedList().run()}
+                        className={`p-2 rounded border ${editor.isActive('orderedList') ? 'bg-gray-200 text-black' : 'text-gray-700'
+                            }`}
+                    >
+                        <FontAwesomeIcon icon={faListOl} />
+                    </button>
+                    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+                        Ordered List
+                    </div>
+                </div>
+
+                <div className="relative group inline-block">
+                    <button
+                        type="button"
+                        onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+                        disabled={!editor.can().chain().focus().toggleCodeBlock().run()}
+                        className={`p-2 rounded border ${editor.isActive('codeBlock') ? 'bg-gray-200 text-black' : 'text-gray-700'
+                            }`}
+                    >
+                        <FontAwesomeIcon icon={faCode} />
+                    </button>
+                    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+                        Code Block
+                    </div>
+                </div>
+
+                <div className="relative group inline-block">
+                    <button
+                        type="button"
+                        onClick={() => editor.chain().focus().setHorizontalRule().run()}
+                        className="p-2 rounded border text-gray-700 bg-gray-200 hover:bg-gray-300"
+                    >
+                        <FontAwesomeIcon icon={faMinus} />
+                    </button>
+                    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+                        Horizontal Rule
+                    </div>
+                </div>
+
+                <div className="relative group inline-block">
+                    <button
+                        type="button"
+                        onClick={() => editor.chain().focus().setHardBreak().run()}
+                        className="p-2 rounded border text-gray-700 bg-gray-200 hover:bg-gray-300"
+                    >
+                        <FontAwesomeIcon icon={faLevelDownAlt} />
+                    </button>
+                    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+                        Hard Break
+                    </div>
+                </div>
+
+  <div className="relative group inline-block">
+    <button
+      type="button"
+      onClick={() => editor.chain().focus().undo().run()}
+      disabled={!editor.can().undo()}
+      className={`p-2 rounded border ${
+        editor.can().undo() ? 'text-gray-700 bg-gray-200 hover:bg-gray-300' : 'text-gray-400 cursor-not-allowed bg-gray-100'
+      }`}
+    >
+      <FontAwesomeIcon icon={faUndo} />
+    </button>
+    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+      Undo
+    </div>
+  </div>     
+
+  <div className="relative group inline-block">
+    <button
+      type="button"
+      onClick={() => editor.chain().focus().redo().run()}
+      disabled={!editor.can().redo()}
+      className={`p-2 rounded border ${
+        editor.can().redo() ? 'text-gray-700 bg-gray-200 hover:bg-gray-300' : 'text-gray-400 cursor-not-allowed bg-gray-100'
+      }`}
+    >
+      <FontAwesomeIcon icon={faRedo} />
+    </button>
+    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+      Redo
+    </div>
+  </div>             
+
+                {/* <button
                     type="button"
                     onClick={() => editor.chain().focus().toggleOrderedList().run()}
                     className={editor.isActive('orderedList') ? 'is-active' : ''}
                 >
                     Ordered list
-                </button>
-                <button
+                </button> */}
+                {/* <button
                     type="button"
                     onClick={() => editor.chain().focus().toggleCodeBlock().run()}
                     className={editor.isActive('codeBlock') ? 'is-active' : ''}
                 >
                     Code block
-                </button>
+                </button> */}
                 {/* <button
                     type="button"
                     onClick={() => editor.chain().focus().toggleBlockquote().run()}
@@ -145,13 +306,13 @@ const MenuBar = ({ editor }) => {
                 >
                     Blockquote
                 </button> */}
-                <button type="button" onClick={() => editor.chain().focus().setHorizontalRule().run()}>
+                {/* <button type="button" onClick={() => editor.chain().focus().setHorizontalRule().run()}>
                     Horizontal rule
-                </button>
-                <button type="button" onClick={() => editor.chain().focus().setHardBreak().run()}>
+                </button> */}
+                {/* <button type="button" onClick={() => editor.chain().focus().setHardBreak().run()}>
                     Hard break
-                </button>
-                <button
+                </button> */}
+                {/* <button
                     type="button"
                     onClick={() => editor.chain().focus().undo().run()}
                     disabled={
@@ -176,22 +337,48 @@ const MenuBar = ({ editor }) => {
                     }
                 >
                     Redo
-                </button>
-                <button
+                </button> */}
+                {/* <button
                     type="button"
                     onClick={() => editor.chain().focus().setColor('#FF0000').run()}
                     className={editor.isActive('textStyle', { color: '#FF0000' }) ? 'is-active' : ''}
                 >
                     Red
-                </button>
+                </button> */}
 
                 <button
+                    type="button"
+                    onClick={() => {
+                        const isRed = editor.isActive('textStyle', { color: '#FF0000' });
+                        editor.chain().focus()[isRed ? 'unsetColor' : 'setColor']('#FF0000').run();
+                    }}
+                    className={editor.isActive('textStyle', { color: '#FF0000' }) ? 'is-active' : ''}
+                >
+                    Red
+                </button>
+
+
+                {/* <button
                     type="button"
                     onClick={() => document.getElementById('image-upload-input').click()}
                     className="px-2 py-1 border rounded bg-gray-200 hover:bg-gray-300 text-sm"
                 >
                     Insert Image
-                </button>
+                </button> */}
+
+                <div className="relative group inline-block">
+                    <button
+                        type="button"
+                        onClick={() => document.getElementById('image-upload-input')?.click()}
+                        className="p-2 rounded border bg-gray-200 hover:bg-gray-300 text-gray-700"
+                    >
+                        <FontAwesomeIcon icon={faImage} />
+                    </button>
+                    <div className="absolute left-1/2 -translate-x-1/2 w-max px-2 py-1 text-sm text-white bg-black rounded opacity-0 group-hover:opacity-100 transition pointer-events-none z-10">
+                        Insert Image
+                    </div>
+                </div>
+
                 <input
                     id="image-upload-input"
                     type="file"
