@@ -132,8 +132,10 @@ export default function Courses() {
     <>
       <Navbar />
       <div className="p-4">
-        <h1 className="text-2xl font-bold mb-4">Courses</h1>
-        <CustomTabs tabs={tabs} />
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-2xl font-bold mb-4">Courses</h1>
+          <CustomTabs tabs={tabs} />
+        </div>
       </div>
     </>
   );
