@@ -109,7 +109,7 @@ export default function FailingGradesReport({
           ) : (
             <FontAwesomeIcon icon={faCaretRight} />
           )}{" "}
-          Courses with Failing Students
+          Courses with grade issues
         </button>
         {showFailingCourses && ( // Render the list only if showFailingCourses is true
           <ul className="mt-4">
