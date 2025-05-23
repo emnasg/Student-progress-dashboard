@@ -70,31 +70,11 @@ const MenuBar = ({ editor }) => {
                 </button>
                 {/* <button
                     type="button"
-                    onClick={() => editor.chain().focus().toggleCode().run()}
-                    disabled={
-                        !editor.can()
-                            .chain()
-                            .focus()
-                            .toggleCode()
-                            .run()
-                    }
-                    className={editor.isActive('code') ? 'is-active' : ''}
-                >
-                    Code
-                </button> */}
-                {/* <button onClick={() => editor.chain().focus().unsetAllMarks().run()}>
-                    Clear marks
-                </button>
-                <button onClick={() => editor.chain().focus().clearNodes().run()}>
-                    Clear nodes
-                </button> */}
-                <button
-                    type="button"
                     onClick={() => editor.chain().focus().setParagraph().run()}
                     className={editor.isActive('paragraph') ? 'is-active' : ''}
                 >
                     Paragraph
-                </button>
+                </button> */}
                 <button
                     type="button"
                     onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
