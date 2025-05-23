@@ -137,8 +137,26 @@ On completion, a **summary prompt** shows counts of:
 ## Components
 
 - **AttendanceChart**
+  - Visualizes attendance data over time using Recharts line chart.
+  - **Individual Student Mode**: Displays an individual student's attendance trend, plotting specific attendance statuses like **Present**, **Late**, and **Absent** for each session.
+  - **Course Average Mode**: Shows the **average attendance trend** across an entire course.
+  - The chart provides clear visual cues for different attendance statuses through distinct colors and includes **reference lines** to easily identify common attendance thresholds (Absent, Late, Present), offering a quick overview of attendance patterns.
+
+
 - **AttendanceComparisonChart**
-- **CollapsibleSection**
+  - Generates a **multi-line chart** using Recharts to compare a student's attendance trends across multiple enrolled courses.
+  - Processes attendance items for each course, converts status codes (like **'Present'**, **'Late'**, **'Absent'**) into numerical values for plotting, and displays them on a shared **"session number"** x-axis.
+  - **Interactive legends**: Users can toggle the visibility of individual course attendance lines.
+  - **Custom tooltip**: Displays detailed attendance status information on hover.
+
+- **AttendancePieChart**
+  - Generates a **pie chart** to visually represent the distribution of attendance statuses (e.g., **Present**, **Absent**, **Late**) from a given set of attendance records.
+  - Categorizes each attendance item based on its status code and date.
+  - Aggregates the counts for each category.
+  - Renders a **responsive pie chart** using Recharts.
+  - **Legend**: Displays each attendance category.
+  - **Custom tooltip**: Shows the **count** and **percentage** for each attendance category.
+
 - **CourseList**  
   - Displays searchable list of uploaded courses.
   - Archive icon (red) or Revert icon (blue) changes the `archived` state.
@@ -147,13 +165,39 @@ On completion, a **summary prompt** shows counts of:
     ```
     PATCH http://localhost:3000/course-offerings/${course.course_offering_code}/toggleArchived
     ```
+- **CollapsibleSection**
+  - **Reusable React UI element** that creates a section of content which can be **expanded or collapsed**.
+  - **Clickable header** displaying a **title** and an **arrow icon** indicating the current open/closed state.
+  - **Conditional rendering**: the section’s children are only rendered when the section is open.
+  - Optional `flagColor` prop to **visually highlight the header** with a specific color — useful for drawing attention to important sections.
+
+- **CourseAttendanceComparisonChart**
+  - Visualizes and compares the **attendance trends of multiple students** within a single course using a **Recharts line chart**.
+  - **Conversion of attendance statuses** into numerical values for plotting.
+  - Each student’s attendance is represented as a **separate line** on the chart.
+  - **Interactive legend** allows users to toggle the visibility of individual student lines.
 
 - **CourseSummaryCard**
-- **CourseTabContent**
+  - Presents **key summary information about a course**.
+  - Displays the **offering code**, **course code**, **course name**, and **archived status**.
+  - Displays a **high-level overview of student performance**, including:
+    - **Total number of enrolled students**.
+    - Count of **low-grade students** (final grade below 60%).
+    - Count of **mid-grade students** (final grade between 60–75%).
+    
 - **CourseUpdatesReport**  
   - Displays courses with no updates in the last 2 weeks.
 
 - **CustomTabs**
+  - Provides a **dynamic and versatile tabbed navigation interface** for React applications.
+  - - **Tabbed interface** that renders:
+  - Clickable tabs with a **label** and an optional **count**.
+    - Only the **content associated with the active tab**.
+  - **URL synchronization** using `react-router-dom`’s `useSearchParams`:
+    - The active tab is stored in the `tab` query parameter.
+    - This enables **persistent tab state across page loads**.
+    - Allows **direct linking** to specific tab views.
+ 
 - **FailingAttendanceReport**  
   - Shows courses with students absent in the last 2 classes.
   - Uses `GET` calls to:
@@ -162,8 +206,21 @@ On completion, a **summary prompt** shows counts of:
     ```
 
 - **FailingGradesReport**
+  - Shows courses with students enrolled who have grade issues.
+  - Uses `GET` calls to:
+    ```
+    http://localhost:3000/course-offerings/${course_offering_code}
+    ```   
 - **GradeCategoryChart**
+  -   Displays student performance within specific grade categories (e.g., "Homework", "Quizzes") by charting **Points Scored** vs. **Max Points** for each item.
+  -   Automatically renders as a LineChart for "In-class Activities" and a BarChart for all other categories.
+  -   Provides detailed information on hover.
+  
 - **GradeComparisonChart**
+  - Creates horizontal bar charts to compare grade data, suitable for displaying either individual assignment grades or overall final course grades.
+  - Bars are automatically colored (red, orange, green) based on grade percentage ranges, and the data is sorted from highest to lowest for clear visualization.
+  - Accepts props for **dataKey** (e.g., 'percentage'), **yAxisKey** (e.g., 'studentName' or 'courseName'), **xAxisLabel** (e.g., 'Assignment Grade (%)'), and **chartTitle** for flexible use.
+  
 - **NavBar**  
   - Navigation across all pages.
   - Clicking the logo redirects to Home.
@@ -175,13 +232,22 @@ On completion, a **summary prompt** shows counts of:
   - Rich text editor for student notes using TipTap
 
 - **StudentNotesTable**
+  - Displayed in the **student details page**, will display **notes** and allow **adding new notes** for a specific student
+  - Takes student ID as a prop and queries for student notes
+  - Uses `GET` calls to:
+    ```
+    "http://localhost:3000/student-notes/student/" + selectedStudentId
+    ```   
+  - Displays all notes on a table
+  - Import **RichTextEditorTipTap** component to allow addning new notes to a specific student
+  
 - **StudentTable**  
   - Sortable/searchable table of students in non-archived courses
   - Shows:
     - Average grade across all courses
     - Lowest grade
   - Grades shown as % of top average and top grade
-  - Color-coded flags (yellow/red)
+  - Color-coded flags for lowest grade (yellow/red)
 
 ---
 
