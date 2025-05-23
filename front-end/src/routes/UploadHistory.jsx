@@ -5,6 +5,7 @@ export default function UploadHistory() {
   const [history, setHistory] = useState([]);
   const [sortConfig, setSortConfig] = useState({ key: "upload_date", direction: "desc" });
   const [searchTerm, setSearchTerm] = useState(""); // <-- Add search term state
+  // Test Comment
 
   useEffect(() => {
     const fetchHistory = async () => {
@@ -84,8 +85,8 @@ export default function UploadHistory() {
             className="border border-gray-300 rounded px-3 py-2 w-full max-w-xs focus:outline-none focus:ring focus:border-blue-300"
           />
         </div>
-        <table className="min-w-full border-collapse bg-white shadow rounded">
-          <thead>
+        <table className="min-w-full border-collapse bg-white shadow rounded print:w-full print:text-xs print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+          <thead className="print:table-header-group">
             <tr>
               {headers.map((header) => (
                 <th
@@ -101,7 +102,7 @@ export default function UploadHistory() {
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="print:break-inside-avoid">
             {filteredHistory.map((row) => (
               <tr key={row.upload_id} className="hover:bg-gray-50">
                 <td className="px-4 py-2 border-b border-gray-100">{row.file_name}</td>

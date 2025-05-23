@@ -583,9 +583,9 @@ export default function Students() {
               </select>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full border border-gray-300 border-collapse">
-                <thead>
+            <div className="overflow-x-auto print:overflow-visible print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+              <table className="w-full border border-gray-300 border-collapse print:w-full print:text-xs print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                <thead className="print:table-header-group">
                   <tr className="bg-gray-100">
                     <th
                       className="px-2 py-2 cursor-pointer"
@@ -623,7 +623,7 @@ export default function Students() {
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="print:break-inside-avoid">
 
                   {currentStudents.map((student) => {
 
@@ -719,9 +719,15 @@ export default function Students() {
           {/* students table added end */}
 
           {/* Notes/Form Section (Right Column) */}
-          <div className="flex-1 notes-table">
+          <div className="flex-1 notes-table print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
             {selectedStudentId ? (
-              <div className="p-4 min-h-[200px]">
+              <div className="p-4 min-h-[200px] print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                {/* Print-only header for notes section */}
+                <h2 className="hidden print:block print:font-bold print:text-lg print:mb-2">
+                  {isAddingNewNote ? `New Note for:  W${selectedStudentId} - ${selectedStudentName}`
+                    : isEditingNote ? `Edit Note for:  W${selectedStudentId} - ${selectedStudentName}`
+                      : `Notes for:  ${selectedStudentId} - ${selectedStudentName}`}
+                </h2>
                 <div className="flex justify-between items-center mb-4">
                   <h2 className="text-xl font-bold">
                     {isAddingNewNote ? `New Note for:  W${selectedStudentId} - ${selectedStudentName}`

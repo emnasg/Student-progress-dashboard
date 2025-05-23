@@ -246,12 +246,12 @@ export default function CourseDetails() {
     );
 
     const studentsTabContent = (
-        <div className="p-4 bg-white rounded shadow-sm text-gray-800">
-            <h3 className="text-xl font-semibold mb-4 text-gray-700">Enrolled Students</h3>
+        <div className="p-4 bg-white rounded shadow-sm text-gray-800 print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+            <h3 className="text-xl font-semibold mb-4 text-gray-700 print:text-lg print:font-bold print:mb-2">Enrolled Students</h3>
             {enrollments.length > 0 ? (
-                <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
+                <div className="overflow-x-auto print:overflow-visible print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                    <table className="min-w-full divide-y divide-gray-200 print:w-full print:text-xs print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                        <thead className="bg-gray-50 print:table-header-group">
                             <tr>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">First Name</th>
@@ -261,7 +261,7 @@ export default function CourseDetails() {
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
+                        <tbody className="bg-white divide-y divide-gray-200 print:break-inside-avoid">
                             {enrollments.map((enrollment) => {
                                 const flagColor = determineGradeFlagColor(enrollment.calculated_final_grade, highestGradeForCurrentCourse);
 
