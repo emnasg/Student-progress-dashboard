@@ -350,22 +350,22 @@ export default function StudentDetails() {
         }
 
         return (
-            <div className="mt-4 print:mt-6 print:p-4 print:bg-white print:leading-relaxed print:break-inside-avoid">
-                <h2 className="text-xl font-semibold mb-2 print:text-2xl">{enrollment.Course_offering?.Course?.course_name}</h2>
+            <div className="mt-4 print:mt-2 print:p-2 print:bg-white print:leading-relaxed print:break-inside-avoid print:mb-2 print:rounded-none print:shadow-none">
+                <h2 className="text-xl font-semibold mb-2 print:text-2xl print:mb-2">{enrollment.Course_offering?.Course?.course_name}</h2>
                 <p>Course Code: {enrollment.Course_offering?.Course?.course_code}</p>
                 <p>Offering Code: {enrollment.course_offering_code}</p>
                 <p>Date Added: {enrollment.date_added ? new Date(enrollment.date_added).toLocaleDateString() : 'N/A'}</p>
-                <p className="font-bold mt-5 text-lg">
+                <p className="font-bold mt-5 text-lg print:mt-2 print:text-base">
                     Final Grade: {enrollment.calculated_final_grade || 'N/A'}
                     {highestGrade !== null && highestGrade !== undefined && highestGrade !== 0 && enrollment.calculated_final_grade !== null && enrollment.calculated_final_grade !== undefined && ` (${gradeComparisonPercentage})`}
                 </p>
 
                 {/* Collapsible Section for Grades */}
                 {Object.entries(gradesByCategory).length > 0 ? (
-                    <CollapsibleSection title="View Grade Breakdown by Category" defaultOpen={false} flagColor={flagColor}>
-                        <div className="mt-4 print:mt-6 print:p-4 print:bg-white print:leading-relaxed print:break-inside-avoid">
+                    <CollapsibleSection title="View Grade Breakdown by Category" defaultOpen={false} flagColor={flagColor} className="print:break-inside-avoid print:mb-2 print:rounded-none print:shadow-none print:p-1">
+                        <div className="mt-4 print:mt-1 print:p-1 print:bg-white print:leading-relaxed print:break-inside-avoid">
                             {Object.entries(gradesByCategory).map(([categoryName, items]) => (
-                                <div key={categoryName} className="mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                                <div key={categoryName} className="mb-4 p-2 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-2 print:page-break-inside-avoid print:rounded-none print:p-1">
                                     {/* GradeCategoryChart for each category */}
                                     <GradeCategoryChart categoryItems={items} categoryName={categoryName} />
                                 </div>
@@ -378,14 +378,14 @@ export default function StudentDetails() {
 
                 {/* Collapsible Section for Attendance */}
                 {enrollment.Attendance_Item && enrollment.Attendance_Item.length > 0 ? (
-                    <CollapsibleSection title="View Attendance Trend" defaultOpen={false} flagColor={attendanceFlagColor}>
+                    <CollapsibleSection title="View Attendance Trend" defaultOpen={false} flagColor={attendanceFlagColor} className="print:break-inside-avoid print:mb-2 print:rounded-none print:shadow-none print:p-1">
                         {/* This div wraps the attendance charts */}
-                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
-                            <h3 className="text-lg font-semibold mb-2 text-center print:text-xl">Attendance Trend Chart</h3>
+                        <div className="mt-4 mb-4 p-2 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-2 print:page-break-inside-avoid print:rounded-none print:p-1">
+                            <h3 className="text-lg font-semibold mb-2 text-center print:text-xl print:mb-2">Attendance Trend Chart</h3>
                             <AttendanceTrendChart attendanceItems={enrollment.Attendance_Item} />
                         </div>
-                        <div className="mt-6 mb-8 p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
-                            <h3 className="text-lg font-semibold mb-2 text-center print:text-xl">Attendance Distribution</h3>
+                        <div className="mt-4 mb-4 p-2 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-2 print:page-break-inside-avoid print:rounded-none print:p-1">
+                            <h3 className="text-lg font-semibold mb-2 text-center print:text-xl print:mb-2">Attendance Distribution</h3>
                             {/* Pie Chart for Attendance */}
                             <AttendancePieChart attendanceItems={enrollment.Attendance_Item} />
                         </div>
@@ -400,33 +400,33 @@ export default function StudentDetails() {
 
     //#region summary tab content
     const summaryContent = (
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="col-span-full flex justify-center mt-4">
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8 print:gap-4 print:mt-2 print:p-2 print:bg-white print:leading-relaxed">
+            <div className="col-span-full flex justify-center mt-4 print:mt-2 print:mb-2">
                 <button
                     onClick={fetchAIReport}
                     disabled={isAIReportLoading || !studentData?.org_defined_id}
-                    className={`px-6 py-2 rounded-md font-semibold shadow transition-colors duration-200
+                    className={`px-6 py-2 rounded-md font-semibold shadow transition-colors duration-200 print:hidden
             ${isAIReportLoading || !studentData?.org_defined_id
                             ? 'bg-gray-400 text-white cursor-not-allowed'
                             : 'bg-blue-600 hover:bg-blue-700 text-white'}
-        `}
+            `}
                 >
                     {isAIReportLoading ? 'Generating...' : 'Generate Report'}
                 </button>
             </div>
             {/* Course Grade Summary (Table/List) */}
-            <div className="p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
-                <h2 className="text-xl font-semibold mb-4 text-center print:text-lg">Course Grade Summary</h2>
+            <div className="p-4 border rounded-lg shadow-md bg-white print:shadow-none print:border print:break-inside-avoid print:mb-4 print:page-break-inside-avoid print:p-2 print:rounded-none">
+                <h2 className="text-xl font-semibold mb-4 text-center print:text-lg print:mb-2">Course Grade Summary</h2>
                 {enrolledCourses.length > 0 ? (
                     <div className="overflow-x-auto print:overflow-visible">
-                        <table className="min-w-full bg-white print:w-full print:text-xs">
-                            <thead>
+                        <table className="min-w-full bg-white print:w-full print:text-xs print:mb-0">
+                            <thead className="print:table-header-group">
                                 <tr>
                                     <th className="py-2 px-4 border-b text-left">Course Name</th>
                                     <th className="py-2 px-4 border-b text-left">Grade</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="print:break-inside-avoid">
                                 {courseGradeSummaryTable.map((item, index) => (
                                     <tr key={index}>
                                         <td className="py-2 px-4 border-b">{item.course}</td>
@@ -445,8 +445,8 @@ export default function StudentDetails() {
             </div>
 
             {/* Final Grade Comparison (Chart) */}
-            <div className="p-4 border rounded-lg shadow-md bg-white col-span-full md:col-span-2 print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
-                <h2 className="text-xl font-semibold mb-4 text-center print:text-lg">Final Grade Comparison</h2>
+            <div className="p-4 border rounded-lg shadow-md bg-white col-span-full md:col-span-2 print:shadow-none print:border print:break-inside-avoid print:mb-4 print:page-break-inside-avoid print:p-2 print:rounded-none">
+                <h2 className="text-xl font-semibold mb-4 text-center print:text-lg print:mb-2">Final Grade Comparison</h2>
                 {enrolledCourses.length > 0 ? (
                     <GradeComparisonChart
                         gradesData={finalGradesForChart}
@@ -462,8 +462,8 @@ export default function StudentDetails() {
             </div>
 
             {/* Attendance Comparison (Line Chart) */}
-            <div className="p-4 border rounded-lg shadow-md bg-white col-span-full print:shadow-none print:border print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
-                <h2 className="text-xl font-semibold mb-4 text-center print:text-lg">Attendance Trend Comparison</h2>
+            <div className="p-4 border rounded-lg shadow-md bg-white col-span-full print:shadow-none print:border print:break-inside-avoid print:mb-4 print:page-break-inside-avoid print:p-2 print:rounded-none">
+                <h2 className="text-xl font-semibold mb-4 text-center print:text-lg print:mb-2">Attendance Trend Comparison</h2>
                 {enrolledCourses.length > 0 ? (
                     <AttendanceComparisonChart enrolledCourses={enrolledCourses} />
                 ) : (
@@ -497,8 +497,8 @@ export default function StudentDetails() {
     return (
         <>
             <Navbar />
-            <div className="container mx-auto p-4">
-                <h1 className="text-2xl font-bold mb-4">
+            <div className="container mx-auto p-4 print:p-2 print:m-0 print:bg-white print:max-w-full">
+                <h1 className="text-2xl font-bold mb-4 print:text-lg print:mb-2">
                     Student Details for {studentData?.first_name} {studentData?.last_name} (ID: {studentData?.org_defined_id})
                 </h1>
                 <CustomTabs tabs={tabsData} />

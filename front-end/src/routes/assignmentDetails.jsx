@@ -233,14 +233,14 @@ export default function AssignmentDetails() {
         </div>
 
         {/* Flex container for two columns: table and chart */}
-        <div className="flex flex-wrap -mx-3">
-          <div className="w-full lg:w-1/2 px-3 mb-6 lg:mb-0">
-            <div className="bg-white p-6 rounded shadow-md h-full flex flex-col">
-              <h2 className="text-2xl font-bold mb-4 text-gray-800">Student Grades</h2>
+        <div className="flex flex-wrap -mx-3 print:flex-col print:block print:mx-0">
+          <div className="w-full lg:w-1/2 px-3 mb-6 lg:mb-0 print:w-full print:px-0 print:mb-2 print:break-inside-avoid print:page-break-inside-avoid">
+            <div className="bg-white p-6 rounded shadow-md h-full flex flex-col print:p-2 print:rounded-none print:shadow-none print:bg-white">
+              <h2 className="text-2xl font-bold mb-4 text-gray-800 print:text-lg print:mb-2">Student Grades</h2>
               {studentAssignmentGrades.length > 0 ? (
-                <div className="overflow-x-auto flex-grow">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
+                <div className="overflow-x-auto flex-grow print:overflow-visible print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                  <table className="min-w-full divide-y divide-gray-200 print:w-full print:text-xs print:break-inside-avoid print:mb-8 print:page-break-inside-avoid">
+                    <thead className="bg-gray-50 print:table-header-group">
                       <tr>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student ID</th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
@@ -248,18 +248,16 @@ export default function AssignmentDetails() {
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Flag</th>
                       </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
+                    <tbody className="bg-white divide-y divide-gray-200 print:break-inside-avoid">
                       {studentAssignmentGrades.map((student, index) => {
-                        //Determine the row background color: if student.grade is 0, apply #E57373
-                        const rowBackgroundColor = student.grade === 0 ? '#E57373' : '';
-
+                        const isZeroGrade = student.grade === 0;
+                        const tdClass = isZeroGrade ? "bg-[#E57373] print:bg-[#E57373]" : "";
                         return (
                           <tr
                             key={index}
                             className="hover:bg-gray-50"
-                            style={{ backgroundColor: rowBackgroundColor }}
                           >
-                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            <td className={`px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 ${tdClass}`}>
                               <Link
                                 to={`/student/${student.studentId}`}
                                 className="text-blue-600 hover:underline"
@@ -267,14 +265,14 @@ export default function AssignmentDetails() {
                                 {student.studentId || 'N/A'}
                               </Link>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                            <td className={`px-6 py-4 whitespace-nowrap text-sm text-gray-700 ${tdClass}`}>
                               {student.firstName} {student.lastName}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                            <td className={`px-6 py-4 whitespace-nowrap text-sm text-gray-700 ${tdClass}`}>
                               {student.grade} / {student.maxPoints}
                               {typeof student.percentage === 'number' && ` (${student.percentage.toFixed(2)}%)`}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                            <td className={`px-6 py-4 whitespace-nowrap text-sm text-gray-700 ${tdClass}`}>
                               {student.flagColor !== 'transparent' && (
                                 <span
                                   className={`inline-block w-4 h-4 rounded-full ${student.flagColor === 'red' ? 'bg-red-500' : 'bg-orange-400'}`}
@@ -295,7 +293,7 @@ export default function AssignmentDetails() {
           </div>
 
           {/* Right Column: Grade Comparison Chart */}
-          <div className="w-full lg:w-1/2 px-3">
+          <div className="w-full lg:w-1/2 px-3 print:w-full print:px-0 print:break-inside-avoid print:page-break-inside-avoid print:page-break-before-always">
             <GradeComparisonChart
               gradesData={studentAssignmentGrades}
               dataKey="percentage"
